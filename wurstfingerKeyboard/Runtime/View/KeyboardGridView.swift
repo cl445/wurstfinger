@@ -17,7 +17,7 @@ import SwiftUI
 struct KeyboardGridView: View {
     let arrangement: GridArrangement
     let keys: [String: KeyDefinition]
-    let onGesture: (KeyDefinition, GestureType, Bool) -> Void
+    let onGesture: (KeyDefinition, GestureClassification) -> Void
     var onTouchDown: (() -> Void)?
     var onSlide: ((KeyDefinition, SlidePhase) -> Void)?
     /// Forwarded to `KeyView`; returns whether the long press was handled.

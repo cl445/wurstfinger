@@ -43,7 +43,7 @@ struct KeyRenderSettings: Equatable {
 /// swipe/tap/circular gesture classification.
 struct KeyView: View {
     let key: KeyDefinition
-    let onGesture: (KeyDefinition, GestureType, Bool) -> Void
+    let onGesture: (KeyDefinition, GestureClassification) -> Void
     var onTouchDown: (() -> Void)?
     var onSlide: ((KeyDefinition, SlidePhase) -> Void)?
     /// Handles a long press on this key; returns whether it dispatched an
@@ -159,7 +159,7 @@ struct KeyView: View {
         } else {
             base.modifier(KeyGestureRecognizer(
                 onGestureRecognized: { classification in
-                    onGesture(key, classification.gesture, classification.isReturn)
+                    onGesture(key, classification)
                 },
                 onTouchDown: { onTouchDown?() },
                 // Account for the spanned cell: a multi-row/-column key is not
