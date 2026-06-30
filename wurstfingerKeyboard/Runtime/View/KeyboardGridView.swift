@@ -37,6 +37,13 @@ struct KeyboardGridView: View {
 
     @Environment(\.keyboardTheme) private var theme
 
+    /// Learned per-key offsets in pitch fractions, driving Key-Target-Resizing
+    /// (§5.4). Empty = no correction.
+    var offsets: [String: CGVector] = [:]
+    /// The width available to the grid (= the layout's `bounds.width`), needed to
+    /// compute the visible compensation in points so drawn keys stay put (§5.5).
+    var availableWidth: CGFloat = 0
+
     /// Resolved layout metrics injected by `DataDrivenKeyboardRootView` from
     /// the view model rather than read via `@AppStorage`: the root view
     /// derives the keyboard *width* from the same metrics, and reading the
@@ -57,9 +64,31 @@ struct KeyboardGridView: View {
         trailStore.recorder
     }
 
+    /// The offsets that actually drive resizing: the validation spike when
+    /// enabled (UI tests / device), otherwise the learned `offsets`.
+    private var effectiveOffsets: [String: CGVector] {
+        Self.spikeEnabled ? spikeOffsets : offsets
+    }
+
+    private var columnWidth: CGFloat {
+        let columns = max(arrangement.columns, 1)
+        let spacing = CGFloat(columns - 1) * KeyboardConstants.Layout.gridHorizontalSpacing
+        return max((availableWidth - spacing) / CGFloat(columns), 0)
+    }
+
     var body: some View {
         let cells = GridLayoutSolver.solve(arrangement)
         let totalRows = cells.map { $0.row + $0.rowSpan }.max() ?? 0
+        let offs = effectiveOffsets
+        // Same per-line shifts the layout applies to the touch frames; used here
+        // to produce the matching *inverse* visible compensation (§5.5).
+        let lines: (vertical: [CGFloat], horizontal: [CGFloat]) =
+            offs.isEmpty || columnWidth <= 0
+                ? (Array(repeating: 0, count: arrangement.columns + 1), Array(repeating: 0, count: totalRows + 1))
+                : KeyboardGridLayout.lineShifts(
+                    cells: cells, columns: arrangement.columns, totalRows: totalRows,
+                    offsets: offs, clamp: 0.35, columnWidth: columnWidth, rowHeight: metrics.rowHeight
+                )
         glassWrapped {
             KeyboardGridLayout(
                 cells: cells,
@@ -67,11 +96,14 @@ struct KeyboardGridView: View {
                 rowHeight: metrics.rowHeight,
                 horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
                 verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing,
-                offsets: spikeOffsets,
-                offsetClamp: spikeClamp
+                offsets: offs,
+                offsetClamp: 0.35
             ) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                    cellContent(for: cell, totalRows: totalRows)
+                    cellContent(
+                        for: cell, totalRows: totalRows,
+                        resizingCompensation: Self.resizingCompensation(for: cell, lines: lines)
+                    )
                 }
             }
         }
@@ -106,7 +138,9 @@ struct KeyboardGridView: View {
 
     /// Not private so that a test can follow the callbacks through it.
     @ViewBuilder
-    func cellContent(for cell: SolvedCell, totalRows: Int) -> some View {
+    func cellContent(
+        for cell: SolvedCell, totalRows: Int, resizingCompensation: EdgeInsets = .init()
+    ) -> some View {
         if let key = keys[cell.keyId] {
             KeyView(
                 key: key,
@@ -122,6 +156,7 @@ struct KeyboardGridView: View {
                     totalRows: totalRows,
                     keyOutset: metrics.keyOutset
                 ),
+                resizingCompensation: resizingCompensation,
                 settings: renderSettings,
                 metrics: metrics,
                 languageLabel: languageLabel,
@@ -131,6 +166,21 @@ struct KeyboardGridView: View {
         } else {
             Color.clear
         }
+    }
+
+    /// Insets that **cancel** the Key-Target-Resizing line shift, so the drawn
+    /// key stays put while its touch frame moves (§5.5). Only the drawing may
+    /// use them: a touch target that followed would undo the resizing. The
+    /// outer grid lines never shift, so the keyboard's edges need none.
+    private static func resizingCompensation(
+        for cell: SolvedCell, lines: (vertical: [CGFloat], horizontal: [CGFloat])
+    ) -> EdgeInsets {
+        EdgeInsets(
+            top: -lines.horizontal[cell.row],
+            leading: -lines.vertical[cell.column],
+            bottom: lines.horizontal[cell.row + cell.rowSpan],
+            trailing: lines.vertical[cell.column + cell.columnSpan]
+        )
     }
 
     // MARK: - Resizing Spike (validation hook — TEMPORARY)
@@ -165,10 +215,6 @@ struct KeyboardGridView: View {
             GridSlot.center: shift,
             GridSlot.bottomCenter: shift,
         ]
-    }
-
-    private var spikeClamp: CGFloat {
-        0.35
     }
 
     // MARK: - Span Inspection (Test Hooks)
