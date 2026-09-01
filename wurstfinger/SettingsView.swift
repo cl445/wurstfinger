@@ -171,7 +171,7 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         Section {
             NavigationLink(destination: StyleSettingsView()) {
-                SettingsRow(icon: "paintbrush", color: .cyan, title: "Style", subtitle: keyboardStyleDescription)
+                SettingsRow(icon: "paintbrush", color: .cyan, title: "Themes", subtitle: keyboardStyleDescription)
             }
 
             NavigationLink(destination: LabelVisibilitySettingsView()) {

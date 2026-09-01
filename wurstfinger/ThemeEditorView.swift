@@ -27,12 +27,22 @@ struct ThemeEditorView: View {
     /// freeze whatever they were seeded with.
     let appearanceOverride: ColorScheme?
 
-    /// The user's real keyboard geometry, threaded through from the gallery so
-    /// the preview here matches the one there — and so the corner-radius
-    /// slider is judged against the key size the user actually types on.
-    @Binding var previewAspectRatio: Double
-    @Binding var previewWidth: Double
-    @Binding var previewPosition: Double
+    /// The user's real keyboard geometry, so the corner-radius slider is
+    /// judged against the key size they actually type on.
+    ///
+    /// Read here rather than threaded in as bindings: the gallery no longer
+    /// carries a preview of its own, and this screen only ever reads the
+    /// geometry — `InteractiveKeyboardPreview` wants bindings, which is a
+    /// property of that view, not a reason to put three parameters into this
+    /// one's API.
+    @AppStorage(SettingsKey.keyAspectRatio.rawValue, store: SharedDefaults.store)
+    private var previewAspectRatio = DeviceLayout.defaultKeyAspectRatio
+
+    @AppStorage(SettingsKey.keyboardWidthPoints.rawValue, store: SharedDefaults.store)
+    private var previewWidth = DeviceLayout.defaultKeyboardWidth
+
+    @AppStorage(SettingsKey.keyboardHorizontalPosition.rawValue, store: SharedDefaults.store)
+    private var previewPosition = DeviceLayout.defaultKeyboardPosition
 
     let onSave: (KeyboardThemeDefinition) -> Void
     let onDelete: (String) -> Void
@@ -46,24 +56,20 @@ struct ThemeEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemColorScheme
     @State private var showDeleteConfirmation = false
-    @FocusState private var isNameFocused: Bool
+
+    /// Whether the rarely-touched label roles are unfolded.
+    @State private var areMoreColorsShown = false
 
     init(
         theme: KeyboardThemeDefinition,
         isNewTheme: Bool,
         appearanceOverride: ColorScheme? = nil,
-        previewAspectRatio: Binding<Double> = .constant(DeviceLayout.defaultKeyAspectRatio),
-        previewWidth: Binding<Double> = .constant(DeviceLayout.defaultKeyboardWidth),
-        previewPosition: Binding<Double> = .constant(DeviceLayout.defaultKeyboardPosition),
         onSave: @escaping (KeyboardThemeDefinition) -> Void,
         onDelete: @escaping (String) -> Void
     ) {
         _theme = State(initialValue: theme)
         self.isNewTheme = isNewTheme
         self.appearanceOverride = appearanceOverride
-        _previewAspectRatio = previewAspectRatio
-        _previewWidth = previewWidth
-        _previewPosition = previewPosition
         self.onSave = onSave
         self.onDelete = onDelete
     }
@@ -96,29 +102,25 @@ struct ThemeEditorView: View {
                     .listRowBackground(Color.clear)
                 }
 
+                // Not auto-focused: the system keyboard that focus raises
+                // covers the live preview, which is the one thing this screen
+                // exists to show. A duplicate arrives with a usable name
+                // already, so naming is a choice, not a gate.
                 Section("Name") {
                     TextField("Theme name", text: $theme.name)
-                        .focused($isNameFocused)
                 }
 
                 keysSection
                 backgroundSection
-
-                Section("Labels") {
-                    colorRow(title: "Main letter", color: $theme.mainLabel)
-                    colorRow(title: "Function label", color: $theme.utilityLabel)
-                    colorRow(title: "Hint letter", color: $theme.hintLetter)
-                    colorRow(title: "Hint symbol", color: $theme.hintSymbol)
-                    colorRow(title: "Prominent icon", color: $theme.hintIconProminent)
-                    colorRow(title: "Subtle icon", color: $theme.hintIconSubtle)
-                }
-
+                labelsSection
                 gestureTrailSection
                 deleteSection
             }
-            // Passed as `Text` rather than a ternary over two string literals
-            // so the localization coverage test can see both keys.
-            .navigationTitle(isNewTheme ? Text("New Theme") : Text("Edit Theme"))
+            // The theme's own name for an existing theme: it fits an inline
+            // title between Cancel and Save, which "Edit Theme" does not in
+            // every language, and it says *which* theme rather than repeating
+            // what the sheet obviously is.
+            .navigationTitle(isNewTheme ? Text("New Theme") : Text(theme.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -141,13 +143,6 @@ struct ThemeEditorView: View {
                     onDelete(theme.id)
                     dismiss()
                 }
-            }
-            .onAppear {
-                guard isNewTheme else { return }
-                // A sheet's text field is not in the responder chain yet on the
-                // run-loop pass that presents it, so the focus request has to
-                // wait for the next one.
-                DispatchQueue.main.async { isNameFocused = true }
             }
         }
     }
@@ -223,6 +218,30 @@ struct ThemeEditorView: View {
         } footer: {
             if theme.boardSurface == .glass {
                 Text("A glass background lets the app behind the keyboard show through, so the background color does not apply.")
+            }
+        }
+    }
+
+    /// Labels: the two colors that decide how the keyboard reads, and behind a
+    /// disclosure the four that fine-tune it.
+    ///
+    /// Six equally-weighted color wells named after model roles was the wrong
+    /// shape for this: "Prominent icon" and "Subtle icon" name a prominence,
+    /// not a thing on screen, so there was no way to tell from the row which
+    /// glyphs it paints. The two that matter stay up front; the rest are named
+    /// after the keys they actually colour.
+    private var labelsSection: some View {
+        Section("Labels") {
+            colorRow(title: "Main letter", color: $theme.mainLabel)
+            colorRow(title: "Function label", color: $theme.utilityLabel)
+
+            DisclosureGroup(isExpanded: $areMoreColorsShown) {
+                colorRow(title: "Hint letter", color: $theme.hintLetter)
+                colorRow(title: "Hint symbol", color: $theme.hintSymbol)
+                colorRow(title: "Globe and hide icons", color: $theme.hintIconProminent)
+                colorRow(title: "Copy and paste icons", color: $theme.hintIconSubtle)
+            } label: {
+                Text("More colors")
             }
         }
     }

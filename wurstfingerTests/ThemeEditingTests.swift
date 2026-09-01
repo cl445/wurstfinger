@@ -9,16 +9,15 @@
 
 import SwiftUI
 import Testing
-import UIKit
 @testable import WurstfingerApp
 
-// MARK: - Row affordances
+// MARK: - Card affordances
 
-struct ThemeRowActionTests {
+struct ThemeCardActionTests {
     @Test func builtInOffersNeitherEditNorDelete() {
         for theme in BuiltInThemes.all {
-            let actions = StyleSettingsView.rowActions(for: theme)
-            #expect(actions == [.select, .duplicate])
+            let actions = StyleSettingsView.cardActions(for: theme)
+            #expect(actions == [.duplicate])
             #expect(!actions.contains(.edit))
             #expect(!actions.contains(.delete))
         }
@@ -27,23 +26,18 @@ struct ThemeRowActionTests {
     @Test func userThemeOffersEveryAction() {
         var theme = BuiltInThemes.darkGold
         theme.id = UUID().uuidString
-        #expect(StyleSettingsView.rowActions(for: theme) == [.select, .duplicate, .edit, .delete])
+        #expect(StyleSettingsView.cardActions(for: theme) == [.edit, .duplicate, .delete])
     }
 
-    /// Delete is the only irreversible action in the row and the tint is its
-    /// only cue apart from the glyph. It has to reach the button as data, since
-    /// a `.foregroundStyle` wrapped around the button is overridden by the one
-    /// applied inside it.
-    @Test func onlyTheDestructiveActionCarriesADistinctTint() throws {
-        #expect(StyleSettingsView.icon(for: .select) == nil)
-        let delete = try #require(StyleSettingsView.icon(for: .delete))
-        let duplicate = try #require(StyleSettingsView.icon(for: .duplicate))
-        let edit = try #require(StyleSettingsView.icon(for: .edit))
-        #expect(delete.tint == .red)
-        #expect(duplicate.tint == .accentColor)
-        #expect(edit.tint == .accentColor)
-        #expect(delete.tint != duplicate.tint)
-        #expect(delete.tint != edit.tint)
+    /// The menu is built by mapping over `cardActions(for:)`, so a case nobody
+    /// hands out is a case with no route to it at all — which is how an action
+    /// gets added to the enum and silently never appears.
+    @Test func everyActionIsReachableFromSomeCard() {
+        var userTheme = BuiltInThemes.classic
+        userTheme.id = UUID().uuidString
+        let offered = Set(StyleSettingsView.cardActions(for: BuiltInThemes.classic))
+            .union(StyleSettingsView.cardActions(for: userTheme))
+        #expect(offered == Set(ThemeCardAction.allCases))
     }
 }
 
@@ -202,7 +196,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: false,
-            editingAppearance: .light
+            previewAppearance: .light
         )
         #expect(slots.light == "user-new")
         // Saving follows the same rule as selecting: with the slots joined the
@@ -217,7 +211,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: true,
-            editingAppearance: .light
+            previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.classic.id)
         #expect(slots.dark == BuiltInThemes.darkGold.id)
@@ -232,7 +226,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: true,
-            editingAppearance: .dark
+            previewAppearance: .dark
         )
         #expect(slots.light == BuiltInThemes.classic.id)
         #expect(slots.dark == "user-new")
@@ -248,7 +242,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: true,
-            editingAppearance: .light
+            previewAppearance: .light
         )
         #expect(slots.light == "user-new")
         #expect(slots.dark == BuiltInThemes.darkGold.id)
@@ -260,7 +254,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: true,
-            editingAppearance: .light
+            previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.liquidGlass.id)
         #expect(slots.dark == BuiltInThemes.darkGold.id)
@@ -272,7 +266,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: true,
-            editingAppearance: .dark
+            previewAppearance: .dark
         )
         #expect(slots.light == BuiltInThemes.classic.id)
         #expect(slots.dark == BuiltInThemes.liquidGlass.id)
@@ -288,7 +282,7 @@ struct ThemeEditingFlowTests {
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
             hasSeparateDarkSlot: false,
-            editingAppearance: .light
+            previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.liquidGlass.id)
         #expect(slots.dark == BuiltInThemes.darkGold.id)
@@ -359,19 +353,21 @@ struct SeparateDarkSlotTests {
         #expect(resolved.id == BuiltInThemes.classic.id)
     }
 
-    /// The read side of the same flag. Nil is not "light": it means the device
-    /// decides, and it is what keeps the preview and every color well following
-    /// the user's actual appearance. Returning `.light` instead would seed a
-    /// dark-device user's whole palette from light-mode values — and the wells
-    /// freeze what they are seeded with as fixed hex.
-    @Test func theGalleryPreviewsTheDeviceAppearanceWhileTheSlotsShareOneSelection() {
-        #expect(StyleSettingsView.appearanceOverride(hasSeparateDarkSlot: false, editingAppearance: .light) == nil)
-        #expect(StyleSettingsView.appearanceOverride(hasSeparateDarkSlot: false, editingAppearance: .dark) == nil)
-    }
-
-    @Test func theGalleryPreviewsTheEditedSlotWhileTheSlotsAreSeparate() {
-        #expect(StyleSettingsView.appearanceOverride(hasSeparateDarkSlot: true, editingAppearance: .light) == .light)
-        #expect(StyleSettingsView.appearanceOverride(hasSeparateDarkSlot: true, editingAppearance: .dark) == .dark)
+    /// The invariant the light/dark segment rests on now that it is shown
+    /// unconditionally: while the slots share one selection, *looking* at a
+    /// theme in the dark must not change where the next tap writes. Without
+    /// this, previewing dark would silently retarget the dark slot and the
+    /// user's light theme would stop changing.
+    @Test func previewingDarkWhileTheSlotsShareOneSelectionStillWritesTheLightSlot() {
+        let slots = StyleSettingsView.slots(
+            selecting: BuiltInThemes.liquidGlass.id,
+            light: BuiltInThemes.classic.id,
+            dark: BuiltInThemes.darkGold.id,
+            hasSeparateDarkSlot: false,
+            previewAppearance: .dark
+        )
+        #expect(slots.light == BuiltInThemes.liquidGlass.id)
+        #expect(slots.dark == BuiltInThemes.darkGold.id)
     }
 
     /// Which row wears the checkmark, and which theme the preview and the
@@ -379,12 +375,12 @@ struct SeparateDarkSlotTests {
     @Test func theActiveThemeIsTheEditedSlot() {
         let light = BuiltInThemes.classic.id
         let dark = BuiltInThemes.darkGold.id
-        func active(_ hasSeparateDarkSlot: Bool, _ editingAppearance: ColorScheme) -> String {
+        func active(_ hasSeparateDarkSlot: Bool, _ previewAppearance: ColorScheme) -> String {
             StyleSettingsView.activeThemeId(
                 light: light,
                 dark: dark,
                 hasSeparateDarkSlot: hasSeparateDarkSlot,
-                editingAppearance: editingAppearance
+                previewAppearance: previewAppearance
             )
         }
         #expect(active(true, .dark) == dark)
@@ -396,53 +392,43 @@ struct SeparateDarkSlotTests {
     }
 }
 
-// MARK: - Row controls
+// MARK: - Miniature scaling
 
-struct ThemeRowControlTests {
-    /// The hit area has to stay a real target at the small text sizes and stay
-    /// on screen at the large ones: three unclamped AX5 targets do not fit a
-    /// phone's width.
-    @Test func iconTargetStaysWithinItsBounds() {
-        #expect(StyleSettingsView.iconTargetSide(scaledFrom: 36) == 44)
-        #expect(StyleSettingsView.iconTargetSide(scaledFrom: 44) == 44)
-        #expect(StyleSettingsView.iconTargetSide(scaledFrom: 137) == 64)
-    }
-
-    /// The glyph must fit inside its own hit area, or it overflows into the
-    /// neighbouring button's — the bug that let a tap on the trash open the
-    /// editor.
-    ///
-    /// Measured on the rendered symbol, not on the point size: `.frame` does
-    /// not clip a non-resizable `Image`, and an SF Symbol's bounding box runs
-    /// to roughly 1.3× its point size (`plus.square.on.square` is the widest of
-    /// the three at ~1.30, `trash` the tallest at ~1.24). Comparing the point
-    /// size to the side it was derived from would hold for any fraction below
-    /// 1 and miss exactly that overflow.
-    @Test func iconGlyphFitsItsTargetAtEveryTextSize() throws {
-        let icons = ThemeRowAction.allCases.compactMap(StyleSettingsView.icon(for:))
-        #expect(icons.count == 3)
-        for scaled in stride(from: CGFloat(20), through: 200, by: 10) {
-            let side = StyleSettingsView.iconTargetSide(scaledFrom: scaled)
-            let configuration = UIImage.SymbolConfiguration(pointSize: side * StyleSettingsView.iconGlyphFraction)
-            for icon in icons {
-                let rendered = try #require(UIImage(systemName: icon.systemImage, withConfiguration: configuration))
-                #expect(rendered.size.width <= side, "\(icon.systemImage) is \(rendered.size.width) pt wide in a \(side) pt target")
-                #expect(rendered.size.height <= side, "\(icon.systemImage) is \(rendered.size.height) pt tall in a \(side) pt target")
-            }
-        }
-    }
-
+struct ThemeMiniatureTests {
     /// Two copies that differ only in radius or border must not render as the
-    /// same grey square in the list.
-    @Test func swatchScalesRadiusAndBorderToItsKey() {
-        #expect(ThemeSwatch.swatchRadius(forKeyRadius: 0) == 0)
-        #expect(ThemeSwatch.swatchRadius(forKeyRadius: 24) > ThemeSwatch.swatchRadius(forKeyRadius: 8))
-        // 24 pt is the slider maximum; scaled it must stay under half the
-        // 30 pt key, or every rounded theme collapses into the same pill.
-        #expect(ThemeSwatch.swatchRadius(forKeyRadius: 24) < 15)
+    /// same rounded rectangle on their cards.
+    @Test func miniatureScalesRadiusAndBorderToItsKey() {
+        let width: CGFloat = 160
+        let keySide = ThemeMiniature.keySide(forBoardWidth: width)
+        #expect(ThemeMiniature.miniatureRadius(forKeyRadius: 0, boardWidth: width) == 0)
+        #expect(
+            ThemeMiniature.miniatureRadius(forKeyRadius: 24, boardWidth: width)
+                > ThemeMiniature.miniatureRadius(forKeyRadius: 8, boardWidth: width)
+        )
+        // 24 pt is the slider maximum; scaled it must stay under half the key,
+        // or every rounded theme collapses into the same pill.
+        #expect(ThemeMiniature.miniatureRadius(forKeyRadius: 24, boardWidth: width) < keySide / 2)
         // A hairline border stays visible instead of scaling into nothing.
-        #expect(ThemeSwatch.swatchBorderWidth(forKeyBorderWidth: 0.5) >= 0.5)
-        #expect(ThemeSwatch.swatchBorderWidth(forKeyBorderWidth: 4) > ThemeSwatch.swatchBorderWidth(forKeyBorderWidth: 0.5))
+        #expect(ThemeMiniature.miniatureBorderWidth(forKeyBorderWidth: 0.5, boardWidth: width) >= 0.5)
+        #expect(
+            ThemeMiniature.miniatureBorderWidth(forKeyBorderWidth: 4, boardWidth: width)
+                > ThemeMiniature.miniatureBorderWidth(forKeyBorderWidth: 0.5, boardWidth: width)
+        )
+    }
+
+    /// The keys plus the gaps plus the board inset have to add up to the width
+    /// the card hands in, or the miniature either overflows its card or leaves
+    /// a stripe of board along one edge.
+    @Test func keysAndGapsFillTheBoardExactly() {
+        for width in stride(from: CGFloat(56), through: 320, by: 8) {
+            let side = ThemeMiniature.keySide(forBoardWidth: width)
+            let inset = width * ThemeMiniature.boardInsetFraction
+            let gap = width * ThemeMiniature.keyGapFraction
+            let used = 2 * inset + CGFloat(ThemeMiniature.columns) * side
+                + CGFloat(ThemeMiniature.columns - 1) * gap
+            #expect(abs(used - width) < 0.001, "at \(width) pt the row spans \(used) pt")
+            #expect(side > 0)
+        }
     }
 }
 
