@@ -17,7 +17,11 @@ jobs:
 
     steps:
       - name: Checkout
+        # The SwiftLint container below sees the whole checkout, so no token
+        # is left behind in .git/config.
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       # Pinned by version and checksum, so a new release cannot turn an
       # unrelated pull request red.
@@ -43,7 +47,7 @@ jobs:
         env:
           SWIFTLINT_IMAGE: ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057
         run: |
-          docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" "$SWIFTLINT_IMAGE" \
+          docker run --rm --network none -v "$PWD:$PWD:ro" -w "$PWD" "$SWIFTLINT_IMAGE" \
             lint --strict --no-cache --reporter github-actions-logging
 
   naming:
