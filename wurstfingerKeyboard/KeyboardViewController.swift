@@ -19,17 +19,18 @@ final class KeyboardViewController: UIInputViewController {
     /// while the host app is backgrounded (see `installSuspensionPlaceholder`).
     private var suspensionPlaceholder: UIView?
 
-    /// The language selected in the host app, normalised to an id that is
-    /// guaranteed to exist in the registry (falling back to the system language,
-    /// then English). Determines which definition is loaded.
+    private let languageSelection = LanguageSelection(
+        sharedDefaults: SharedDefaults.store, extensionDefaults: .standard
+    )
+
+    /// The language the keyboard shows, guaranteed to exist in the registry.
+    /// Determines which definition is loaded.
     private var selectedLanguageId: String {
-        LanguageSettings.resolvedLanguageId(
-            SharedDefaults.store.string(forKey: SettingsKey.selectedLanguageId.rawValue)
-        )
+        languageSelection.languageId
     }
 
     /// Reports the active keyboard language to iOS (shown in Settings > Keyboards).
-    /// Reads directly from SharedDefaults to pick up language changes made in the host app,
+    /// Reads directly from the stores to pick up language changes made in the host app,
     /// since the LanguageSettings singleton may hold a stale value from its init.
     override var primaryLanguage: String? {
         get {
@@ -63,7 +64,8 @@ final class KeyboardViewController: UIInputViewController {
         // Honor a pinned startup language on cold start so the keyboard always
         // opens with it. In-keyboard cycling afterwards updates the selection
         // normally (subsequent reloads follow selectedLanguageId, not the pin).
-        LanguageSettings(userDefaults: SharedDefaults.store).applyStartupLanguage()
+        languageSelection.applyStartupLanguage(hasFullAccess: hasFullAccess)
+        viewModel.languageSelection = languageSelection
 
         // Load the keyboard definition for the selected language
         loadDefinitionIfNeeded()
@@ -148,6 +150,7 @@ final class KeyboardViewController: UIInputViewController {
             SharedDefaults.store.set(hasFullAccess, forKey: fullAccessKey)
         }
         viewModel.reloadSettings()
+        languageSelection.discardOutdatedRecord()
         // Reload definition only if language (or numpad style) changed while the
         // keyboard was backgrounded — avoids rebuilding the pipeline every time.
         loadDefinitionIfNeeded()

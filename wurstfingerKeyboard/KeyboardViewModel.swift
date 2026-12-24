@@ -98,6 +98,10 @@ final class KeyboardViewModel: ObservableObject {
     var onDismissKeyboard: (() -> Void)?
     /// Locale used by the pipeline (set from the keyboard definition).
     var pipelineLocale: Locale?
+    /// Where an in-keyboard language switch is recorded. Set by the keyboard
+    /// extension; without it (previews, showcases) the switch goes straight to
+    /// `sharedDefaults`.
+    var languageSelection: LanguageSelection?
     /// Published so the globe hint (`hasMultipleLanguages`) re-renders when the
     /// enabled-language set changes in Settings without the active language
     /// changing. `private(set)` keeps the normalisation invariants intact.
@@ -329,7 +333,11 @@ final class KeyboardViewModel: ObservableObject {
         let nextId = LanguageSettings.nextLanguageId(after: currentId, in: enabledLanguageIds)
 
         if nextId != currentId {
-            sharedDefaults.set(nextId, forKey: SettingsKey.selectedLanguageId.rawValue)
+            if let languageSelection {
+                languageSelection.record(nextId, hasFullAccess: textInputTarget?.hasFullAccess ?? false)
+            } else {
+                sharedDefaults.set(nextId, forKey: SettingsKey.selectedLanguageId.rawValue)
+            }
             loadDefinition(for: nextId)
         }
     }

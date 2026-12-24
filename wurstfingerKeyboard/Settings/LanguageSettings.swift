@@ -74,7 +74,7 @@ class LanguageSettings: ObservableObject {
     }
 
     /// Snapshot of the persisted language state after normalization.
-    private struct NormalizedState {
+    struct NormalizedState {
         let selected: String
         let enabled: [String]
         let pinned: String?
@@ -88,7 +88,7 @@ class LanguageSettings: ObservableObject {
     /// the host app subsequently disabled — the selection falls back to the
     /// first enabled language instead of re-inserting the disabled one, so an
     /// explicit disable is never silently undone.
-    private static func loadNormalizedState(from defaults: UserDefaults) -> NormalizedState {
+    static func loadNormalizedState(from defaults: UserDefaults) -> NormalizedState {
         // Normalize the saved language through the shared resolver (stale/nil →
         // system language → English) so the host app and the keyboard extension
         // always resolve the same active language.
