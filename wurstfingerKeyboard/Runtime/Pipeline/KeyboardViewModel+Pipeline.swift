@@ -21,7 +21,7 @@ extension KeyboardViewModel {
         guard let base = KeyboardRegistry.load(id: id)
             ?? KeyboardRegistry.load(id: LanguageMetadata.english.id)
         else { return }
-        let definition = applyNumpadType(to: base)
+        let definition = applyNumpadType(to: applyDigitSet(to: base))
         currentDefinition = definition
         // Record the signature of what was actually loaded (the id may differ
         // from the requested one after the English fallback) so the controller
@@ -56,6 +56,38 @@ extension KeyboardViewModel {
             backToAlphaLabel: definition.numericBackToAlphaLabel
         )
         return definition.replacingMode(ModeNames.numeric, with: classicNumeric)
+    }
+
+    /// Whether a layout with native digits types 0–9 instead: because the user
+    /// chose so, or because the active field takes numeric input, where native
+    /// digits are commonly rejected.
+    private var shouldUseWesternDigits: Bool {
+        sharedDefaults.bool(forKey: SettingsKey.areWesternDigitsEnabled.rawValue)
+            || textInputTarget?.isNumericField == true
+    }
+
+    /// Like `applyNumpadType`, derives a copy and leaves the cached definition alone.
+    private func applyDigitSet(to definition: KeyboardDefinition) -> KeyboardDefinition {
+        shouldUseWesternDigits ? definition.replacingDigits(with: NumericLayouts.westernDigits) : definition
+    }
+
+    /// Brings the loaded definition in line with the digits the setting and the
+    /// active field call for. Runs on every settings reload and host text
+    /// change, so it returns early unless the digit set really changes. Unlike
+    /// `loadDefinition(for:)` it keeps the active mode: a field change can
+    /// arrive while the keyboard stays on screen.
+    func refreshDigits() {
+        guard let loaded = currentDefinition,
+              KeyboardRegistry.available.first(where: { $0.id == loaded.id })?.hasNativeDigits == true,
+              shouldUseWesternDigits != (loaded.numericDigits == NumericLayouts.westernDigits),
+              let base = KeyboardRegistry.load(id: loaded.id)
+        else { return }
+        // `currentDefinition` is not published, and no published property
+        // changes along with it here.
+        objectWillChange.send()
+        currentDefinition = applyNumpadType(to: applyDigitSet(to: base))
+        rebuildResolverChain()
+        rebuildPipeline()
     }
 
     /// Injects the text input target (typically a `DocumentProxyTarget`).

@@ -31,6 +31,9 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.numpadStyle.rawValue, store: SharedDefaults.store)
     private var numpadTypeRaw = NumpadType.phone.rawValue
 
+    @AppStorage(SettingsKey.areWesternDigitsEnabled.rawValue, store: SharedDefaults.store)
+    private var areWesternDigitsEnabled = false
+
     @AppStorage(SettingsKey.cursorMovementStyle.rawValue, store: SharedDefaults.store)
     private var cursorMovementTypeRaw = CursorMovementType.continuous.rawValue
 
@@ -204,6 +207,16 @@ struct SettingsView: View {
                 Text("Classic (7-8-9)").tag(NumpadType.classic.rawValue)
             } label: {
                 SettingsRow(icon: "number.square", color: .purple, title: "Numpad Style", subtitle: numpadTypeDescription)
+            }
+
+            if languageSettings.hasLanguageWithNativeDigits {
+                Toggle(isOn: $areWesternDigitsEnabled) {
+                    SettingsRow(
+                        icon: "1.square", color: .brown,
+                        title: "Western Digits",
+                        subtitle: String(localized: "Type 123 instead of native digits")
+                    )
+                }
             }
         } header: {
             Text("Appearance")

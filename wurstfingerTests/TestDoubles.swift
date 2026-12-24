@@ -24,6 +24,7 @@ final class MockTextTarget: TextInputTarget {
     var documentContextAfterInput: String?
     var documentIdentifier: UUID?
     var selectedText: String?
+    var isNumericField: Bool = false
     var hasFullAccess: Bool = false
 
     func insertText(_ text: String) {
@@ -130,6 +131,10 @@ class InMemoryUserDefaults: UserDefaults {
 
     override func string(forKey defaultName: String) -> String? {
         object(forKey: defaultName) as? String
+    }
+
+    override func stringArray(forKey defaultName: String) -> [String]? {
+        object(forKey: defaultName) as? [String]
     }
 
     override func bool(forKey defaultName: String) -> Bool {

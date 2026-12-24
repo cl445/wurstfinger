@@ -134,7 +134,8 @@ extension LanguageDefinitions {
     static let arabic = LanguageDescriptor(
         id: "ar",
         title: "العربية (Arabic)",
-        localeIdentifier: "ar"
+        localeIdentifier: "ar",
+        numericDigits: NumericLayouts.arabicIndicDigits
     ) { meta in
         GridKeyboardFactory.layout(
             id: meta.id,
@@ -180,14 +181,15 @@ extension LanguageDefinitions {
             ]),
             supportsCapitalization: false,
             numericBackToAlphaLabel: "ابت",
-            numericDigits: NumericLayouts.arabicIndicDigits
+            numericDigits: meta.numericDigits
         )
     }
 
     static let persian = LanguageDescriptor(
         id: "fa_IR",
         title: "فارسی (Persian)",
-        localeIdentifier: "fa_IR"
+        localeIdentifier: "fa_IR",
+        numericDigits: NumericLayouts.persianDigits
     ) { meta in
         GridKeyboardFactory.layout(
             id: meta.id,
@@ -248,14 +250,15 @@ extension LanguageDefinitions {
             ]),
             supportsCapitalization: false,
             numericBackToAlphaLabel: "ابپ",
-            numericDigits: NumericLayouts.persianDigits
+            numericDigits: meta.numericDigits
         )
     }
 
     static let urdu = LanguageDescriptor(
         id: "ur",
         title: "اردو (Urdu)",
-        localeIdentifier: "ur"
+        localeIdentifier: "ur",
+        numericDigits: NumericLayouts.persianDigits
     ) { meta in
         GridKeyboardFactory.layout(
             id: meta.id,
@@ -315,7 +318,7 @@ extension LanguageDefinitions {
             circularOverrides: [GridSlot.topLeft: "ه"],
             supportsCapitalization: false,
             numericBackToAlphaLabel: "ابپ",
-            numericDigits: NumericLayouts.persianDigits
+            numericDigits: meta.numericDigits
         )
     }
 
@@ -324,7 +327,8 @@ extension LanguageDefinitions {
     static let thai = LanguageDescriptor(
         id: "th_TH",
         title: "ไทย (Thai)",
-        localeIdentifier: "th_TH"
+        localeIdentifier: "th_TH",
+        numericDigits: NumericLayouts.thaiDigits
     ) { meta in
         GridKeyboardFactory.layout(
             id: meta.id,
@@ -417,7 +421,7 @@ extension LanguageDefinitions {
             ],
             supportsCapitalization: false,
             numericBackToAlphaLabel: "กขค",
-            numericDigits: NumericLayouts.thaiDigits
+            numericDigits: meta.numericDigits
         )
     }
 
@@ -426,7 +430,8 @@ extension LanguageDefinitions {
     static let hindi = LanguageDescriptor(
         id: "hi_IN",
         title: "हिन्दी (Hindi)",
-        localeIdentifier: "hi_IN"
+        localeIdentifier: "hi_IN",
+        numericDigits: NumericLayouts.devanagariDigits
     ) { meta in
         GridKeyboardFactory.layout(
             id: meta.id,
@@ -478,7 +483,7 @@ extension LanguageDefinitions {
             ],
             supportsCapitalization: false,
             numericBackToAlphaLabel: "कखग",
-            numericDigits: NumericLayouts.devanagariDigits,
+            numericDigits: meta.numericDigits,
             combineRuleSet: hindiCombineRules
         )
     }

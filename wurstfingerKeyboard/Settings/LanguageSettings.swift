@@ -183,6 +183,12 @@ class LanguageSettings: ObservableObject {
         enabledLanguageIds.count > 1
     }
 
+    /// Whether any enabled language types digits of its own script, which is
+    /// what makes the choice between those and 0–9 worth showing.
+    var hasLanguageWithNativeDigits: Bool {
+        enabledLanguages.contains(where: \.hasNativeDigits)
+    }
+
     /// Short uppercase label for the current language, e.g. "EN", "RU", "DE"
     var currentLanguageLabel: String {
         Self.label(for: selectedLanguage.locale, fallback: selectedLanguageId)

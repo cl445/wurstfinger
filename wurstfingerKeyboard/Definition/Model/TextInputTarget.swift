@@ -40,6 +40,10 @@ protocol TextInputTarget: AnyObject {
     /// Currently selected text, if any.
     var selectedText: String? { get }
 
+    /// Whether the active field asks for numeric input (number pad, decimal pad,
+    /// phone pad, …). Such fields commonly accept only the digits 0–9.
+    var isNumericField: Bool { get }
+
     /// Whether Full Access (Open Access) is enabled for the keyboard.
     /// Clipboard operations require this.
     var hasFullAccess: Bool { get }
@@ -49,5 +53,10 @@ extension TextInputTarget {
     /// Preview and in-memory targets each represent a single document.
     var documentIdentifier: UUID? {
         nil
+    }
+
+    /// Preview and in-memory targets carry no keyboard type.
+    var isNumericField: Bool {
+        false
     }
 }

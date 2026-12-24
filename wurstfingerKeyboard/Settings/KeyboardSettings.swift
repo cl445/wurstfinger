@@ -34,6 +34,9 @@ enum SettingsKey: String, CaseIterable {
     case keyboardWidthPoints
     case keyboardHorizontalPosition
     case numpadStyle
+    /// Types the digits 0–9 on layouts whose script has native digits.
+    /// Off by default: those layouts keep typing their own digits.
+    case areWesternDigitsEnabled
     case selectedLanguageId
     case enabledLanguageIds
     case pinnedLanguageId

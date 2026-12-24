@@ -306,6 +306,7 @@ final class KeyboardViewModel: ObservableObject {
         if enabledLanguageIds != newEnabledLanguageIds {
             enabledLanguageIds = newEnabledLanguageIds
         }
+        refreshDigits()
     }
 
     func switchToNextLanguage() {

@@ -158,7 +158,9 @@ final class KeyboardViewController: UIInputViewController {
         // Fires when the host text or caret position changes outside our own
         // key actions (field switch, caret relocation, external edits) — and
         // on keyboard appearance. Re-evaluate so stale shift state is
-        // corrected (e.g. caret moved from a sentence start into a word).
+        // corrected (e.g. caret moved from a sentence start into a word). The
+        // digits follow the new field's keyboard type.
+        viewModel.refreshDigits()
         viewModel.refreshAutoCapitalization()
     }
 

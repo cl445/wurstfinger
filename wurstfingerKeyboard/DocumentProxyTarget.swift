@@ -57,7 +57,22 @@ final class DocumentProxyTarget: TextInputTarget {
         proxy?.selectedText
     }
 
+    var isNumericField: Bool {
+        proxy?.keyboardType?.isNumeric ?? false
+    }
+
     var hasFullAccess: Bool {
         controller?.hasFullAccess ?? false
+    }
+}
+
+extension UIKeyboardType {
+    /// Whether the type asks for numbers rather than text. `namePhonePad` does
+    /// not count: it opens on letters and takes a name as readily as a number.
+    var isNumeric: Bool {
+        switch self {
+        case .numberPad, .decimalPad, .numbersAndPunctuation, .asciiCapableNumberPad, .phonePad: true
+        default: false
+        }
     }
 }
