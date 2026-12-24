@@ -34,7 +34,7 @@ extension LanguageDefinitions {
                 ["е", "р", "н"],
             ],
             directionalOverrides: [
-                GridSlot.topLeft: [.swipeDown: "ц", .swipeDownRight: "п"],
+                GridSlot.topLeft: [.swipeUp: "₴", .swipeDown: "ц", .swipeDownRight: "п"],
                 GridSlot.topCenter: [.swipeUp: "й", .swipeDown: "к"],
                 GridSlot.topRight: [.swipeDownLeft: "ь"],
                 GridSlot.midLeft: [.swipeUp: "б", .swipeDown: "ґ", .swipeRight: "і"],
@@ -261,15 +261,19 @@ extension LanguageDefinitions {
             id: meta.id,
             title: meta.title,
             localeIdentifier: meta.localeIdentifier,
+            // Urdu splits what Arabic writes as ه into ہ (ہے, ہم) and ھ, which
+            // marks aspiration (بھ, تھ). ہ is one of the most frequent letters
+            // and takes the tap, ھ a swipe on the same key; ه itself, for Arabic
+            // spellings, is the key's circle output.
             centerCharacters: [
-                ["ه", "ب", "م"],
+                ["ہ", "ب", "م"],
                 ["ی", "ا", "ر"],
                 ["و", "ن", "د"],
             ],
             directionalOverrides: ScriptPunctuation.arabicScript(adding: [
                 GridSlot.topLeft: [
-                    .swipeUp: "ٹ", .swipeRight: "ـ", .swipeDown: "ۀ",
-                    .swipeDownRight: "ق",
+                    .swipeUp: "ٹ", .swipeUpRight: "ھ", .swipeRight: "ـ",
+                    .swipeDown: "ۀ", .swipeDownRight: "ق",
                 ],
                 GridSlot.topCenter: [
                     .swipeUp: "ُ", .swipeUpLeft: "ِ", .swipeUpRight: "َ",
@@ -293,6 +297,9 @@ extension LanguageDefinitions {
                 GridSlot.bottomCenter: [
                     .swipeUp: "ث", .swipeUpLeft: "ظ", .swipeUpRight: "غ",
                     .swipeLeft: "ء", .swipeRight: "ں", .swipeDownRight: "ئ",
+                    // Arabic and Persian write the Western full stop, so ۔ is
+                    // not part of the shared Arabic-script punctuation.
+                    .swipeDown: "۔",
                 ],
                 GridSlot.bottomRight: [
                     .swipeUp: "ً", .swipeUpLeft: "گ", .swipeUpRight: "ْ",
@@ -303,7 +310,9 @@ extension LanguageDefinitions {
                 // See the Persian layout: the tatweel return types ZWNJ (U+200C).
                 GridSlot.topLeft: [.swipeRight: "\u{200C}", .swipeDown: "ة"],
                 GridSlot.topCenter: [.swipeUp: "ٌ", .swipeUpLeft: "ٍ", .swipeUpRight: "ً"],
+                GridSlot.bottomCenter: [.swipeDown: "."],
             ]),
+            circularOverrides: [GridSlot.topLeft: "ه"],
             supportsCapitalization: false,
             numericBackToAlphaLabel: "ابپ",
             numericDigits: NumericLayouts.persianDigits
@@ -512,12 +521,12 @@ extension LanguageDefinitions {
     ]
 
     private static let hiraganaDirectionalOverrides: [String: [GestureType: String]] = [
-        GridSlot.topLeft: [.swipeRight: "ー", .swipeDown: "や", .swipeDownRight: "さ"],
+        GridSlot.topLeft: [.swipeUp: "「", .swipeRight: "ー", .swipeDown: "や", .swipeDownRight: "さ"],
         GridSlot.topCenter: [
             .swipeUp: "そ", .swipeUpLeft: "め", .swipeUpRight: "も",
             .swipeDown: "ま",
         ],
-        GridSlot.topRight: [.swipeDownLeft: "ひ"],
+        GridSlot.topRight: [.swipeUp: "」", .swipeDownLeft: "ひ"],
         GridSlot.midLeft: [
             .swipeLeft: "せ", .swipeRight: "き", .swipeDown: "わ",
             .swipeDownLeft: "へ", .swipeDownRight: "に",
@@ -535,13 +544,14 @@ extension LanguageDefinitions {
             .swipeUp: "の", .swipeUpLeft: "ゝ", .swipeUpRight: "む",
             .swipeLeft: "を", .swipeRight: "う", .swipeDown: "な",
         ],
-        // 、 and 。 replace the shared Latin comma and full stop, which stay one
-        // return swipe away (see `hiraganaReturnOverrides`) and keep their
-        // positions in numeric mode. `AutoCapitalization` counts 。 as a
-        // sentence ender.
+        // 、 。 and the separator ・ replace the shared Latin comma, full stop and
+        // colon, which stay one return swipe away (see
+        // `hiraganaReturnOverrides`) and keep their positions in numeric mode.
+        // `AutoCapitalization` counts 。 as a sentence ender.
         GridSlot.bottomCenter: [
             .swipeUp: "て", .swipeUpLeft: "゛", .swipeLeft: "ね",
             .swipeRight: "け", .swipeDown: "。", .swipeDownLeft: "、",
+            .swipeDownRight: "・",
         ],
         GridSlot.bottomRight: [
             .swipeUp: "え", .swipeUpLeft: "こ", .swipeLeft: "よ",
@@ -555,13 +565,13 @@ extension LanguageDefinitions {
     /// without these a return swipe just repeats the plain kana and the small
     /// and voiced forms are reachable only through the accent-cycle key.
     /// Consonant voicing stays on the ゛ key (`hiraganaCombineRules`).
-    /// `bottomCenter` keeps the Latin comma and full stop that 、 and 。 displace.
+    /// `bottomCenter` keeps the Latin marks that 、 。 and ・ displace.
     private static let hiraganaReturnOverrides: [String: [GestureType: String]] = [
         GridSlot.topLeft: [.swipeDown: "ゃ"],
         GridSlot.center: [.swipeUp: "ぁ"],
         GridSlot.midRight: [.swipeUpLeft: "ゅ"],
         GridSlot.bottomLeft: [.swipeUpLeft: "ゞ", .swipeRight: "ぅ"],
-        GridSlot.bottomCenter: [.swipeDown: ".", .swipeDownLeft: ","],
+        GridSlot.bottomCenter: [.swipeDown: ".", .swipeDownLeft: ",", .swipeDownRight: ":"],
         GridSlot.bottomRight: [.swipeUp: "ぇ", .swipeLeft: "ょ", .swipeDownLeft: "ぉ"],
     ]
 
@@ -616,32 +626,21 @@ extension LanguageDefinitions {
     /// (`KatakanaDerivationTests`) pins the derived tables to the previously
     /// hand-authored values, proving zero behavior change.
     ///
-    /// Four genuine katakana-only deltas are layered on top: the ・ separator on
-    /// `bottomCenter.swipeDownRight` (below), the ":" it displaces on that
-    /// gesture's return swipe, the small ヮ on `midLeft.swipeDown`, and the
-    /// wa-row voiced combine entries in `katakanaCombineRules` (which the
-    /// transform cannot supply).
+    /// Two genuine katakana-only deltas are layered on top: the small ヮ on the
+    /// return swipe of `midLeft.swipeDown`, and the wa-row voiced combine entries
+    /// in `katakanaCombineRules` (which the transform cannot supply).
     static let katakanaCenterCharacters: [[String]] =
         hiraganaCenterCharacters.map { $0.map(katakanize) }
 
-    static let katakanaDirectionalOverrides: [String: [GestureType: String]] = {
-        var derived = hiraganaDirectionalOverrides.mapValues { overrides in
-            overrides.mapValues(katakanize)
-        }
-        // Katakana-only delta: the ・ (nakaguro) separator has no hiragana
-        // counterpart, so it is added rather than derived.
-        derived[GridSlot.bottomCenter, default: [:]][.swipeDownRight] = "・"
-        return derived
-    }()
+    static let katakanaDirectionalOverrides: [String: [GestureType: String]] =
+        hiraganaDirectionalOverrides.mapValues { $0.mapValues(katakanize) }
 
     static let katakanaReturnOverrides: [String: [GestureType: String]] = {
         var derived = hiraganaReturnOverrides.mapValues { returns in
             returns.mapValues(katakanize)
         }
-        // Katakana-only deltas, both from the reference: ヮ has no hiragana
-        // counterpart on this key, and the ・ separator keeps the ":" it displaces.
+        // Katakana-only delta: ヮ has no hiragana counterpart on this key.
         derived[GridSlot.midLeft, default: [:]][.swipeDown] = "ヮ"
-        derived[GridSlot.bottomCenter, default: [:]][.swipeDownRight] = ":"
         return derived
     }()
 
@@ -649,9 +648,9 @@ extension LanguageDefinitions {
         hiraganaCircularOverrides.mapValues(katakanize)
 
     /// Maps a single hiragana glyph to its katakana counterpart. The shared
-    /// sound/iteration marks (゛ ゜ → unchanged, ゝ → ヽ) and the prolonged-sound
-    /// mark ー are handled by the ICU transform; a glyph the transform cannot
-    /// map is returned unchanged.
+    /// sound/iteration marks (゛ ゜ → unchanged, ゝ → ヽ), the prolonged-sound
+    /// mark ー and the punctuation are handled by the ICU transform; a glyph the
+    /// transform cannot map is returned unchanged.
     private static func katakanize(_ glyph: String) -> String {
         glyph.applyingTransform(.hiraganaToKatakana, reverse: false) ?? glyph
     }

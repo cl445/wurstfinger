@@ -6,8 +6,8 @@
 //  the hiragana tables via ICU `.hiraganaToKatakana` instead of a hand-authored
 //  glyph-for-glyph mirror. The expected values below spell the tables out in
 //  katakana, so equality proves the derivation maps every kana glyph-for-glyph.
-//  Also pins the genuine katakana-only deltas (the ・ separator, the small ヮ,
-//  and the wa-row voiced combine entries) and the #268 ゛-cascade / ja_JP locale.
+//  Also pins the genuine katakana-only deltas (the small ヮ and the wa-row
+//  voiced combine entries), the punctuation both layouts share, and the #268 ゛-cascade / ja_JP locale.
 //
 
 import Foundation
@@ -28,12 +28,12 @@ struct KatakanaDerivationTests {
 
     @Test func derivedDirectionalOverridesMatchHandAuthored() {
         let expected: [String: [GestureType: String]] = [
-            GridSlot.topLeft: [.swipeRight: "ー", .swipeDown: "ヤ", .swipeDownRight: "サ"],
+            GridSlot.topLeft: [.swipeUp: "「", .swipeRight: "ー", .swipeDown: "ヤ", .swipeDownRight: "サ"],
             GridSlot.topCenter: [
                 .swipeUp: "ソ", .swipeUpLeft: "メ", .swipeUpRight: "モ",
                 .swipeDown: "マ",
             ],
-            GridSlot.topRight: [.swipeDownLeft: "ヒ"],
+            GridSlot.topRight: [.swipeUp: "」", .swipeDownLeft: "ヒ"],
             GridSlot.midLeft: [
                 .swipeLeft: "セ", .swipeRight: "キ", .swipeDown: "ワ",
                 .swipeDownLeft: "ヘ", .swipeDownRight: "ニ",
@@ -85,19 +85,22 @@ struct KatakanaDerivationTests {
         #expect(LanguageDefinitions.katakanaCircularOverrides == expected)
     }
 
-    // MARK: - Genuine katakana-only deltas survive
+    // MARK: - Shared punctuation passes the transform unchanged
 
-    @Test func nakaguroSeparatorIsPresent() {
-        // The ・ separator has no hiragana counterpart; it must be layered on.
-        #expect(
-            LanguageDefinitions.katakanaDirectionalOverrides[GridSlot.bottomCenter]?[.swipeDownRight] == "・"
-        )
-        // …and it must not have leaked into the hiragana layout: hiragana has
-        // no override there, so it keeps the shared default (":") instead.
-        let hiraganaDef = KeyboardRegistry.load(id: "ja_JP")
-        let hiraBottomCenter = hiraganaDef?.modes[ModeNames.main]?.key(for: GridSlot.bottomCenter)
-        #expect(hiraBottomCenter?.bindings[.swipeDownRight]?.action == .commitText(":"))
+    /// The ICU transform must leave the marks both kana layouts share alone.
+    @Test func punctuationIsIdenticalInBothKanaLayouts() throws {
+        let hiragana = try #require(KeyboardRegistry.load(id: "ja_JP")?.mode(ModeNames.main))
+        let katakana = try #require(KeyboardRegistry.load(id: "ja_JP_katakana")?.mode(ModeNames.main))
+        for (keyId, gesture) in [
+            (GridSlot.bottomCenter, GestureType.swipeDown), (GridSlot.bottomCenter, .swipeDownLeft),
+            (GridSlot.bottomCenter, .swipeDownRight), (GridSlot.topLeft, .swipeUp), (GridSlot.topRight, .swipeUp),
+        ] {
+            let binding = try #require(hiragana.key(for: keyId)?.bindings[gesture], "\(keyId) \(gesture)")
+            #expect(katakana.key(for: keyId)?.bindings[gesture] == binding, "\(keyId) \(gesture)")
+        }
     }
+
+    // MARK: - Genuine katakana-only deltas survive
 
     @Test func waRowVoicedCombineEntriesSurvive() throws {
         let def = try #require(KeyboardRegistry.load(id: "ja_JP_katakana"))

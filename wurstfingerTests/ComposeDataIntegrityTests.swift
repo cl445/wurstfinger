@@ -40,6 +40,27 @@ struct ComposeDataIntegrityTests {
         }
     }
 
+    /// A vowel that composes in lowercase has to compose as a capital too, or
+    /// the accent key commits its bare trigger at every sentence start.
+    /// Pairs without a single-scalar capital (ΰ, ẗ, j́) are exempt.
+    @Test func everyLowercaseRuleHasItsUppercaseCounterpart() {
+        let locale = Locale(identifier: "en_US")
+        func capital(of character: String) -> String? {
+            let uppercased = character.keyboardUppercased(with: locale)
+            guard uppercased != character, uppercased.unicodeScalars.count == 1 else { return nil }
+            return uppercased
+        }
+        for (trigger, map) in rules {
+            for (previous, result) in map {
+                guard let capitalPrevious = capital(of: previous), let capitalResult = capital(of: result) else { continue }
+                #expect(
+                    map[capitalPrevious] == capitalResult,
+                    "\(trigger)+\(previous) → \(result), but \(trigger)+\(capitalPrevious) does not give \(capitalResult)"
+                )
+            }
+        }
+    }
+
     @Test func everyLayoutComposeTriggerHasRules() {
         var triggers = Set<String>()
         for info in KeyboardRegistry.available {
