@@ -2,8 +2,8 @@
 //  LanguageDefinitions+MessagEase.swift
 //  Wurstfinger
 //
-//  Keyboard layouts ported 1:1 from the decompiled MessagEase reference,
-//  kept out of the primary LanguageDefinitions file to stay within SwiftLint's
+//  Keyboard layouts that follow MessagEase's letter positions, kept out
+//  of the primary LanguageDefinitions file to stay within SwiftLint's
 //  file_length / type_body_length limits.
 //
 
@@ -11,14 +11,14 @@ import Foundation
 
 // MARK: - Additional MessagEase Layouts
 
-/// Layouts ported 1:1 from the decompiled MessagEase reference. Kept in a
+/// Layouts that follow MessagEase's letter positions. Kept in a
 /// separate extension so the primary `LanguageDefinitions` body stays within
 /// SwiftLint's `type_body_length` limit.
 extension LanguageDefinitions {
     // MARK: Ukrainian
 
     /// Ukrainian reuses the Russian Cyrillic layout with MessagEase's four
-    /// letter substitutions (ъёэы → ґїєі), matching the decompiled reference.
+    /// letter substitutions (ъёэы → ґїєі).
     static let ukrainian = LanguageDescriptor(
         id: "uk_UA",
         title: "Українська (Ukrainian)",
