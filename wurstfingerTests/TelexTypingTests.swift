@@ -179,10 +179,10 @@ struct TelexTypingTests {
         #expect(target.documentContextBeforeInput == "uw")
     }
 
-    /// A host that never reports context: the shortcut and its escape still
-    /// work in the empty field, and later keys stay literal.
+    /// A host that never reports context: the shortcut works in the
+    /// empty field, and later keys stay literal.
     @Test(arguments: [
-        ("w", "ư"), ("ww", "w"), ("wweb", "web"), ("www", "www"), ("new", "new"), ("a w", "a w"), ("news view", "news view"),
+        ("w", "ư"), ("ww", "ưw"), ("www", "ưww"), ("new", "new"), ("a w", "a w"), ("news view", "news view"),
     ])
     func typingWithoutDocumentContext(keys: String, expected: String) {
         let (vm, _) = makeViewModel(languageId: "vi_VN")
@@ -194,20 +194,27 @@ struct TelexTypingTests {
         #expect(target.text == expected)
     }
 
-    /// Without context a moved caret goes unnoticed, so a late second `w` must
-    /// not delete the character in front of it.
-    @Test(arguments: [(0.5, "w"), (5.0, "ưw"), (-3.0, "ưw")])
-    func escapeWithoutDocumentContextExpires(delay: TimeInterval, expected: String) {
+    /// Nothing proves there that the caret still stands behind the `ư`, or
+    /// that the host accepted it, so a second `w` must not delete anything.
+    @Test func repeatedWWithoutDocumentContextDeletesNothing() {
+        let (vm, _) = makeViewModel(languageId: "vi_VN")
         let target = ContextlessTextTarget()
-        var time: TimeInterval = 100
-        let middleware = TelexInputMiddleware(target: { target }, now: { time })
-        for _ in 0 ..< 2 {
-            middleware.process(ActionContext(action: .commitText("w"), binding: nil, mode: ModeNames.main)) { context in
-                if case let .commitText(text) = context.action { target.insertText(text) }
-            }
-            time += delay
-        }
-        #expect(target.text == expected)
+        vm.bindTextInputTarget(target)
+        vm.dispatchAction(.commitText("w"))
+        target.text = "ab"
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.text == "abw")
+    }
+
+    /// The way to a leading `w` in such a field: delete the `ư`, type it again.
+    @Test func retypedWWithoutDocumentContextStaysLiteral() {
+        let (vm, _) = makeViewModel(languageId: "vi_VN")
+        let target = ContextlessTextTarget()
+        vm.bindTextInputTarget(target)
+        vm.dispatchAction(.commitText("w"))
+        vm.dispatchAction(.deleteBackward)
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.text == "w")
     }
 
     @Test func withheldContextIsForgottenInAnotherField() {

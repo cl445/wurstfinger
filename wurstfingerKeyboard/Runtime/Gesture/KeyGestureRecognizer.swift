@@ -338,11 +338,17 @@ struct KeyGestureRecognizer: ViewModifier {
         thresholds: GestureClassificationThresholds,
         trailingGap: TimeInterval? = nil
     ) -> GestureClassification {
-        let preprocessor = GesturePreprocessor(config: config)
-        let processed = preprocessor.preprocess(positions, trailingGap: trailingGap)
-        let features = GestureFeatures.extract(from: processed, thresholds: thresholds)
+        func classification(gap: TimeInterval?) -> GestureClassification {
+            let processed = GesturePreprocessor(config: config).preprocess(positions, trailingGap: gap)
+            return classify(features: GestureFeatures.extract(from: processed, thresholds: thresholds))
+        }
 
-        return classify(features: features)
+        let established = classification(gap: nil)
+        guard trailingGap != nil else { return established }
+        // A sample let in by the gap may turn a swipe into a return swipe, but
+        // the path before it decides which gesture was drawn.
+        let withGap = classification(gap: trailingGap)
+        return withGap.gesture == established.gesture ? withGap : established
     }
 
     /// Classifies already-extracted features. Useful for testing with

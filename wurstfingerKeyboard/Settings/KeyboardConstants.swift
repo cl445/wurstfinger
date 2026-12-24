@@ -253,11 +253,6 @@ enum KeyboardConstants {
         /// double tap: two spaces on a gesture keyboard are a typing rhythm,
         /// not a double tap.
         static let doubleSpacePeriodWindow: TimeInterval = 1.1
-
-        /// How long after a Telex `w` a second one still replaces it in a field
-        /// that withholds its text. The caret cannot be checked there, so time
-        /// stands in for it: tapping elsewhere and typing on takes longer.
-        static let telexRepeatWindow: TimeInterval = 1.1
     }
 
     // MARK: - Preview Settings

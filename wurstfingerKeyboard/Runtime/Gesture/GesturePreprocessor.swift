@@ -370,11 +370,9 @@ struct GesturePreprocessor {
     /// as does every trailing jump when the timing is unknown.
     ///
     /// The jump must also point back at the origin to within the same 45° as
-    /// `isSameMovement` and land closer to it, so a sample accepted here can
-    /// turn a swipe into a return swipe but never change its direction. Closer
-    /// holds on screen and after `normalizeAspectRatio`: on a wide key that step
-    /// shortens horizontal travel only, which could leave a sample off the axis
-    /// as the farthest point.
+    /// `isSameMovement` and land closer to it. Normalizing and smoothing
+    /// can still make the sample the farthest point, so
+    /// `KeyGestureRecognizer.classify` keeps it only if the gesture stays the same.
     private func returnsAcrossSamplingGap(
         from lastAccepted: CGPoint,
         to current: CGPoint,
@@ -386,8 +384,6 @@ struct GesturePreprocessor {
         let distance = lastAccepted.distance(to: current)
         let outward = lastAccepted.distance(to: origin)
         guard distance <= reach, current.distance(to: origin) < outward else { return false }
-        let normalized = normalizeAspectRatio([origin, lastAccepted, current])
-        guard normalized[2].distance(to: normalized[0]) < normalized[1].distance(to: normalized[0]) else { return false }
         let alignment = (origin.x - lastAccepted.x) * (current.x - lastAccepted.x)
             + (origin.y - lastAccepted.y) * (current.y - lastAccepted.y)
         return alignment >= Self.minimumDirectionCosine * outward * distance
