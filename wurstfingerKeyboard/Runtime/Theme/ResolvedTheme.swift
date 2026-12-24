@@ -39,9 +39,9 @@ extension KeyboardThemeDefinition {
     static let minimumBoardOpacity = 0.02
 
     /// The board a glass theme paints: nearly clear so the backdrop comes
-    /// through, but still rendered (#198). The literal is the value of the
-    /// shipped Liquid Glass look; that it coincides with `minimumBoardOpacity`
-    /// is a coincidence, not a derivation.
+    /// through, but still rendered (#198). The opacity is the one Liquid Glass
+    /// shipped with, over a neutral gray instead of `systemBackground`; that it
+    /// coincides with `minimumBoardOpacity` is a coincidence, not a derivation.
     static let glassBoardColor: ThemeColor = .semantic(.gray, opacity: 0.02)
 
     /// Resolves the definition into renderable values. Unparsable hex colors

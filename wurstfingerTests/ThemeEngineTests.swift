@@ -257,15 +257,38 @@ struct ThemeCodableTests {
         #expect(archive.themes.map(\.id) == ["user-1"])
     }
 
-    @Test func archiveEncodingIsStable() throws {
+    /// Pins the bytes the store writes: key names, value shapes and key order
+    /// are the persisted format, and a round trip alone would not notice a
+    /// renamed key.
+    @Test func storedArchiveMatchesTheWireFormat() throws {
+        let name = "theme-wire-format-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
         var theme = BuiltInThemes.darkGold
         theme.id = "user-stable"
-        let archive = ThemeStore.Archive(schemaVersion: 1, themes: [theme])
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let first = try encoder.encode(archive)
-        let second = try encoder.encode(archive)
-        #expect(first == second)
+        theme.boardColor = .semantic(.systemBackground, opacity: 0.5)
+        theme.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
+        #expect(ThemeStore.writeUserThemes([theme], defaults: defaults))
+
+        let stored = try #require(defaults.data(forKey: SettingsKey.userThemes.rawValue))
+        let expected = [
+            ##"{"schemaVersion":1,"themes":[{"boardColor":{"opacity":0.5,"token":"systemBackground","type":"semantic"}"##,
+            ##""boardSurface":"color","cornerRadius":\##(Int(theme.cornerRadius))"##,
+            ##""gestureTrail":{"hex":"#D1AA05A6","type":"fixed"}"##,
+            ##""hintIconProminent":{"hex":"#FFFFFF80","type":"fixed"}"##,
+            ##""hintIconSubtle":{"hex":"#FFFFFF73","type":"fixed"}"##,
+            ##""hintLetter":{"hex":"#FFFFFFE6","type":"fixed"}"##,
+            ##""hintSymbol":{"hex":"#FFFFFFB3","type":"fixed"}"##,
+            ##""id":"user-stable""##,
+            ##""keyBorder":{"hex":"#FFFFFF1F","type":"fixed"},"keyBorderWidth":0.5"##,
+            ##""keyColor":{"dark":"#000000","light":"#FFFFFF","type":"adaptive"}"##,
+            ##""keyColorActive":{"hex":"#4A5468","type":"fixed"}"##,
+            ##""keySurface":"color""##,
+            ##""mainLabel":{"hex":"#D1AA05","type":"fixed"}"##,
+            ##""name":"Dark Gold""##,
+            ##""utilityLabel":{"hex":"#FFFFFF","type":"fixed"}}]}"##,
+        ].joined(separator: ",")
+        #expect(String(bytes: stored, encoding: .utf8) == expected)
     }
 }
 
@@ -421,6 +444,23 @@ struct ThemeResolverTests {
         #expect((components?.alpha ?? 0) >= KeyboardThemeDefinition.minimumBoardOpacity - 0.001)
     }
 
+    /// The floor has to be *applied*, not just available: the two tests around
+    /// this one call the helper directly and stayed green without it.
+    @Test(arguments: [
+        ThemeColor.fixed(hex: "#00000000"),
+        .semantic(.systemBackground, opacity: 0),
+        .adaptive(light: "#FFFFFF00", dark: "#00000000"),
+    ])
+    func aTransparentBoardStaysTouchableOnceResolved(boardColor: ThemeColor) {
+        var theme = BuiltInThemes.classic
+        theme.boardColor = boardColor
+        for appearance in [UIUserInterfaceStyle.light, .dark] {
+            let resolved = UIColor(theme.resolved().boardBackground)
+                .resolvedColor(with: UITraitCollection(userInterfaceStyle: appearance))
+            #expect(resolved.cgColor.alpha >= KeyboardThemeDefinition.minimumBoardOpacity - 0.001)
+        }
+    }
+
     @Test func boardOpacityFloorKeepsOpaqueColors() {
         let untouched = ThemeColor.fixed(hex: "#252A34")
             .withMinimumOpacity(KeyboardThemeDefinition.minimumBoardOpacity)
@@ -456,7 +496,9 @@ struct ThemeMigrationTests {
             defaults.set(testCase.legacy, forKey: SettingsKey.keyboardStyle.rawValue)
             ThemeStore.migrateIfNeeded(defaults: defaults)
             #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == testCase.expected)
-            #expect(defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == testCase.expected)
+            // Never chosen, so never written: absent means "same as light".
+            #expect(defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == nil)
+            #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == testCase.expected)
             #expect(defaults.string(forKey: SettingsKey.keyboardStyle.rawValue) == nil)
         }
     }
@@ -478,11 +520,42 @@ struct ThemeMigrationTests {
         #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil)
     }
 
+    /// Without Full Access the extension cannot write the migration, so the
+    /// legacy style has to be honoured by reading alone.
+    @Test func anUnmigratedLegacyStyleStillRenders() throws {
+        let defaults = try isolatedDefaults()
+        defaults.set("liquidGlass", forKey: SettingsKey.keyboardStyle.rawValue)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == "liquid-glass")
+        defaults.set("classic", forKey: SettingsKey.selectedThemeLight.rawValue)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == "classic")
+    }
+
+    @Test func anUnassignedDarkThemeFollowsTheLightOne() throws {
+        let defaults = try isolatedDefaults()
+        defaults.set("dark-gold", forKey: SettingsKey.selectedThemeLight.rawValue)
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+        #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == "dark-gold")
+    }
+
+    @Test func onlyATranslucentBoardNeedsTheBackdrop() throws {
+        let defaults = try isolatedDefaults()
+        #expect(!ThemeStore.needsBackdrop(defaults: defaults))
+        defaults.set("liquid-glass", forKey: SettingsKey.selectedThemeDark.rawValue)
+        #expect(!ThemeStore.needsBackdrop(defaults: defaults))
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+        #expect(ThemeStore.needsBackdrop(defaults: defaults))
+
+        var theme = BuiltInThemes.classic
+        #expect(!theme.isBoardTranslucent)
+        theme.boardColor = .adaptive(light: "#FFFFFF", dark: "#00000080")
+        #expect(theme.isBoardTranslucent)
+    }
+
     @Test func selectionFallsBackThroughCascade() throws {
         let defaults = try isolatedDefaults()
         // The flag has to be on, or the resolver never reads the dark slot at
         // all and the cascade below is never entered.
-        defaults.set(true, forKey: SettingsKey.themeSeparateDarkSlot.rawValue)
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
         // Dark slot points at a nonexistent theme → falls back to the light
         // slot, then Classic.
         defaults.set("dark-gold", forKey: SettingsKey.selectedThemeLight.rawValue)
@@ -504,7 +577,7 @@ struct ThemeMigrationTests {
         ]}
         """.utf8)
         defaults.set(stored, forKey: SettingsKey.userThemes.rawValue)
-        defaults.set(true, forKey: SettingsKey.themeSeparateDarkSlot.rawValue)
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
         defaults.set("user-light", forKey: SettingsKey.selectedThemeLight.rawValue)
         defaults.set("user-dark", forKey: SettingsKey.selectedThemeDark.rawValue)
 
@@ -626,6 +699,30 @@ struct ThemeEditingTests {
         // A newer archive reads as "no themes" on purpose; writing this
         // build's list over it would delete every theme that guard protects.
         #expect(defaults.data(forKey: SettingsKey.userThemes.rawValue) == stored)
+    }
+
+    @Test func savingReportsWhetherTheThemeWasStored() throws {
+        let defaults = try isolatedDefaults()
+        var theme = BuiltInThemes.classic
+        theme.id = "user-1"
+        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        defaults.set(Data(#"{"schemaVersion": 99, "themes": []}"#.utf8), forKey: SettingsKey.userThemes.rawValue)
+        #expect(!ThemeStore.saveUserTheme(theme, defaults: defaults))
+    }
+
+    @Test(arguments: [#"{"schemaVersion": "2", "themes": []}"#, #"{"themes": {}}"#, "garbage"])
+    func savingOverAnUndecodableArchiveKeepsItsBytes(payload: String) throws {
+        let defaults = try isolatedDefaults()
+        let original = Data(payload.utf8)
+        defaults.set(original, forKey: SettingsKey.userThemes.rawValue)
+        var theme = BuiltInThemes.classic
+        theme.id = "user-1"
+        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
+        #expect(ThemeStore.userThemes(defaults: defaults).map(\.id) == ["user-1"])
+        // A readable archive is never backed up over the rescued one.
+        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
     }
 
     @Test func deleteLeavesUnrelatedSelectionUntouched() throws {

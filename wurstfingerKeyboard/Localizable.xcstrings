@@ -2955,7 +2955,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "पारंपरिक अपारदर्शी कीज़"
+            "value": "पारंपरिक अपारदर्शी कुंजियाँ"
           }
         },
         "hr": {
@@ -3062,7 +3062,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "افکت شیشه‌ای شفاف (iOS 26+)"
+            "value": "افکت شیشه‌ای شفاف (iOS 26 و جدیدتر)"
           }
         },
         "fi": {
@@ -3086,7 +3086,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אפקט זכוכית שקופה (iOS 26+)"
+            "value": "אפקט זכוכית שקופה (iOS 26 ואילך)"
           }
         },
         "hi": {
@@ -3158,7 +3158,7 @@
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "شفاف گلاس ایفیکٹ (iOS 26+)"
+            "value": "شفاف گلاس ایفیکٹ (iOS 26 اور بعد کے ورژنز)"
           }
         },
         "vi": {
@@ -3259,7 +3259,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (kopia)"
+            "value": "%@ kopia"
           }
         },
         "pt": {
@@ -3271,7 +3271,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (копия)"
+            "value": "%@ копия"
           }
         },
         "sv": {
@@ -3396,7 +3396,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (kopia %lld)"
+            "value": "%@ kopia %lld"
           }
         },
         "pt": {
@@ -3408,7 +3408,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ (копия %lld)"
+            "value": "%@ копия %lld"
           }
         },
         "sv": {

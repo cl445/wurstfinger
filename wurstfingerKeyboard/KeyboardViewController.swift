@@ -19,7 +19,7 @@ final class KeyboardViewController: UIInputViewController {
     /// while the host app is backgrounded (see `installSuspensionPlaceholder`).
     private var suspensionPlaceholder: UIView?
     /// System-keyboard backdrop behind the SwiftUI content
-    /// (see `installBackdropIfNeeded`). Torn down with the hosting graph.
+    /// (see `updateBackdrop`). Torn down with the hosting graph.
     private var backdropView: UIInputView?
 
     /// The language selected in the host app, normalised to an id that is
@@ -320,14 +320,13 @@ final class KeyboardViewController: UIInputViewController {
         // is gone — measured on device as 25 root views created and none
         // released. A subview cannot outlive its superview's grip, so the blur
         // layer has to leave the hierarchy here to be freed at all.
-        // `installBackdropIfNeeded()` rebuilds it on the next appearance; it
-        // guards on nil, so nothing stacks.
+        // `updateBackdrop()` rebuilds it on the next appearance if the theme
+        // still needs one; it guards on nil, so nothing stacks.
         //
         // Cost: the app-switcher stand-in installed just above snapshots only
         // the SwiftUI content, so a card taken after this point shows the keys
         // without their blur backing. A frozen card is worth a released layer.
-        backdropView?.removeFromSuperview()
-        backdropView = nil
+        removeBackdrop()
     }
 
     /// Covers the case where the host app itself backgrounds while the
@@ -467,8 +466,10 @@ final class KeyboardViewController: UIInputViewController {
         // wide and costs one over-reported diagnostics entry.
         Self.pendingSettledSample?.cancel()
         Self.pendingSettledSample = nil
+        // Before the guard: the theme can change in the host app while this
+        // keyboard stays hosted.
+        updateBackdrop()
         guard hostingController == nil else { return }
-        installBackdropIfNeeded()
 
         let rootView = DataDrivenKeyboardRootView(viewModel: viewModel)
         let controller = UIHostingController(rootView: rootView)
@@ -495,7 +496,9 @@ final class KeyboardViewController: UIInputViewController {
         suspensionPlaceholder = nil
     }
 
-    /// Installs the system-keyboard backdrop behind the SwiftUI content.
+    /// Installs the system-keyboard backdrop behind the SwiftUI content, or
+    /// removes it when the selected theme's board is opaque and would hide it
+    /// completely — a blur layer nobody can see is not worth its memory here.
     ///
     /// A `.keyboard`-style input view renders the real system-keyboard backdrop
     /// (blur + adaptive tint) behind the SwiftUI content, so a theme with a
@@ -542,12 +545,17 @@ final class KeyboardViewController: UIInputViewController {
     ///   whole detour, the nib, and that test should be deleted in favour of
     ///   `UIInputView(frame:inputViewStyle:)`. Update the date when you confirm
     ///   the bug still exists.
-    private func installBackdropIfNeeded() {
+    private func updateBackdrop() {
+        guard ThemeStore.needsBackdrop() else {
+            removeBackdrop()
+            return
+        }
         guard backdropView == nil else { return }
         let backdrop = Self.makeBackdrop()
         backdrop.isUserInteractionEnabled = false
         backdrop.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(backdrop)
+        // At the bottom, because the hosting view may already be there.
+        view.insertSubview(backdrop, at: 0)
         NSLayoutConstraint.activate([
             backdrop.topAnchor.constraint(equalTo: view.topAnchor),
             backdrop.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -555,6 +563,11 @@ final class KeyboardViewController: UIInputViewController {
             backdrop.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         backdropView = backdrop
+    }
+
+    private func removeBackdrop() {
+        backdropView?.removeFromSuperview()
+        backdropView = nil
     }
 
     /// Name of the nib holding the keyboard-styled backdrop. Shared with the

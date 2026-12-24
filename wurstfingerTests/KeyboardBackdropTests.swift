@@ -10,7 +10,7 @@ import UIKit
 @testable import WurstfingerApp
 
 /// Guards the backdrop workaround described in
-/// `KeyboardViewController.installBackdropIfNeeded()`.
+/// `KeyboardViewController.updateBackdrop()`.
 ///
 /// The workaround exists only because a programmatically created
 /// `UIInputView` never deallocates (Apple Developer Forums 807619 / 781520).
@@ -18,6 +18,10 @@ import UIKit
 /// away: `programmaticInputViewStillLeaks` asserts the *bug*, not the fix, and
 /// turns red the day Apple ships a correction — which is the signal to delete
 /// the nib, this suite, and the detour in the view controller.
+///
+/// On the main actor because UIKit views are: created off it, the suite passed
+/// but tripped the Main Thread Checker.
+@MainActor
 @Suite(.serialized)
 struct KeyboardBackdropTests {
     /// Fails once Apple fixes the leak. That failure is the point: it is the
@@ -32,14 +36,15 @@ struct KeyboardBackdropTests {
     @Test func programmaticInputViewStillLeaks() {
         weak var weakView: UIInputView?
         autoreleasepool {
-            weakView = UIInputView(frame: .zero, inputViewStyle: .keyboard)
+            let view = UIInputView(frame: .zero, inputViewStyle: .keyboard)
+            weakView = view
         }
         #expect(
             weakView != nil,
             """
             A programmatically created UIInputView now deallocates — the UIKit bug \
             behind the backdrop nib appears to be fixed. Re-verify on device, then \
-            remove the workaround (see KeyboardViewController.installBackdropIfNeeded).
+            remove the workaround (see KeyboardViewController.updateBackdrop).
             """
         )
     }
@@ -50,7 +55,8 @@ struct KeyboardBackdropTests {
     @Test func nibBackdropDeallocates() {
         weak var weakView: UIInputView?
         autoreleasepool {
-            weakView = KeyboardViewController.makeBackdrop()
+            let view = KeyboardViewController.makeBackdrop()
+            weakView = view
         }
         #expect(weakView == nil, "The backdrop from the nib leaked — the workaround is not working.")
     }

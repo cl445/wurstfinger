@@ -35,7 +35,18 @@ struct SettingsView: View {
     private var cursorMovementTypeRaw = CursorMovementType.continuous.rawValue
 
     @AppStorage(SettingsKey.selectedThemeLight.rawValue, store: SharedDefaults.store)
-    private var selectedThemeLight = BuiltInThemes.classic.id
+    private var selectedThemeLight: String?
+
+    @AppStorage(SettingsKey.selectedThemeDark.rawValue, store: SharedDefaults.store)
+    private var selectedThemeDark: String?
+
+    @AppStorage(SettingsKey.hasSeparateDarkTheme.rawValue, store: SharedDefaults.store)
+    private var hasSeparateDarkTheme = false
+
+    /// Observed so the themes row follows a rename, which leaves the selected
+    /// ids untouched.
+    @AppStorage(SettingsKey.userThemes.rawValue, store: SharedDefaults.store)
+    private var userThemesData: Data?
 
     @AppStorage(SettingsKey.autoCapitalizeEnabled.rawValue, store: SharedDefaults.store)
     private var autoCapitalizeEnabled = false
@@ -171,7 +182,7 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         Section {
             NavigationLink(destination: StyleSettingsView()) {
-                SettingsRow(icon: "paintbrush", color: .cyan, title: "Themes", subtitle: keyboardStyleDescription)
+                SettingsRow(icon: "paintbrush", color: .cyan, title: "Themes", subtitle: selectedThemesDescription)
             }
 
             NavigationLink(destination: LabelVisibilitySettingsView()) {
@@ -333,9 +344,33 @@ struct SettingsView: View {
         return String(localized: "Scale: \(scale), Position: \(positionLabel(for: keyboardHorizontalPosition))")
     }
 
-    private var keyboardStyleDescription: String {
-        let theme = ThemeStore.theme(id: selectedThemeLight) ?? BuiltInThemes.classic
-        return theme.displayName
+    private var selectedThemesDescription: String {
+        Self.selectedThemesDescription(
+            lightId: selectedThemeLight,
+            darkId: selectedThemeDark,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
+            userThemes: ThemeStore.userThemes(from: userThemesData)
+        )
+    }
+
+    /// The selected theme's name, or both names when light and dark differ.
+    static func selectedThemesDescription(
+        lightId: String?,
+        darkId: String?,
+        hasSeparateDarkTheme: Bool,
+        userThemes: [KeyboardThemeDefinition]
+    ) -> String {
+        let names = [ColorScheme.light, .dark].map { appearance in
+            let id = StyleSettingsView.activeThemeId(
+                light: lightId,
+                dark: darkId,
+                hasSeparateDarkTheme: hasSeparateDarkTheme,
+                previewAppearance: appearance
+            )
+            let theme = (BuiltInThemes.all + userThemes).first { $0.id == id } ?? BuiltInThemes.classic
+            return theme.displayName
+        }
+        return names[0] == names[1] ? names[0] : names.joined(separator: " · ")
     }
 
     private var labelVisibilityDescription: String {

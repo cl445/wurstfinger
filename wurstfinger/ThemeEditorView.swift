@@ -14,18 +14,21 @@ struct ThemeEditorView: View {
     /// Working copy. Edits stay local until Save.
     @State private var theme: KeyboardThemeDefinition
 
+    /// The theme as it was handed in, to tell whether there is work to lose.
+    private let initialTheme: KeyboardThemeDefinition
+
     /// Whether Save *creates* the theme. A new theme is an unpersisted
     /// duplicate: Cancel has to leave no trace, and there is nothing to delete
     /// yet. A `Bool` rather than a `…Mode` enum — the glossary reserves that
     /// word for keyboard state.
     let isNewTheme: Bool
 
-    /// The appearance the edited theme is destined for, or nil when it serves
-    /// both. Everything that shows a color has to be judged in it: a theme
-    /// bound for the dark slot but previewed light invites label colors that
-    /// are near-invisible where they actually render — and the color wells
-    /// freeze whatever they were seeded with.
-    let appearanceOverride: ColorScheme?
+    /// The appearance being edited, or nil while it follows the device.
+    /// Everything that shows a color is judged in it, and a pick changes only
+    /// this side of an adaptive color (`ThemeColor.replacing(_:in:)`). The
+    /// segment above the preview switches it, because a theme that serves both
+    /// appearances has to be checked in both.
+    @State private var appearance: ColorScheme?
 
     /// The user's real keyboard geometry, so the corner-radius slider is
     /// judged against the key size they actually type on.
@@ -44,7 +47,8 @@ struct ThemeEditorView: View {
     @AppStorage(SettingsKey.keyboardHorizontalPosition.rawValue, store: SharedDefaults.store)
     private var previewPosition = DeviceLayout.defaultKeyboardPosition
 
-    let onSave: (KeyboardThemeDefinition) -> Void
+    /// Returns whether the theme was stored; the editor stays open if not.
+    let onSave: (KeyboardThemeDefinition) -> Bool
     let onDelete: (String) -> Void
 
     /// The trail color only renders when the user has the trail switched on,
@@ -56,6 +60,12 @@ struct ThemeEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemColorScheme
     @State private var showDeleteConfirmation = false
+    @State private var showDiscardConfirmation = false
+    @State private var showSaveError = false
+
+    /// The border color the user last switched off, so switching the border
+    /// back on restores it instead of the default.
+    @State private var previousKeyBorder: ThemeColor?
 
     /// Whether the rarely-touched label roles are unfolded.
     @State private var areMoreColorsShown = false
@@ -63,13 +73,14 @@ struct ThemeEditorView: View {
     init(
         theme: KeyboardThemeDefinition,
         isNewTheme: Bool,
-        appearanceOverride: ColorScheme? = nil,
-        onSave: @escaping (KeyboardThemeDefinition) -> Void,
+        initialAppearance: ColorScheme? = nil,
+        onSave: @escaping (KeyboardThemeDefinition) -> Bool,
         onDelete: @escaping (String) -> Void
     ) {
         _theme = State(initialValue: theme)
+        initialTheme = theme
+        _appearance = State(initialValue: initialAppearance)
         self.isNewTheme = isNewTheme
-        self.appearanceOverride = appearanceOverride
         self.onSave = onSave
         self.onDelete = onDelete
     }
@@ -78,10 +89,12 @@ struct ThemeEditorView: View {
         theme.name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The appearance every color in this editor is judged in: the slot's own
-    /// when the theme is bound to one, the device's otherwise.
     private var editedAppearance: ColorScheme {
-        appearanceOverride ?? systemColorScheme
+        appearance ?? systemColorScheme
+    }
+
+    private var hasUnsavedChanges: Bool {
+        theme != initialTheme
     }
 
     var body: some View {
@@ -91,14 +104,20 @@ struct ThemeEditorView: View {
                     // The real renderer, not a mock: it is the only way to
                     // preview glass on glass, and because it mounts the actual
                     // grid, swiping over it draws the trail in the edited color.
-                    InteractiveKeyboardPreview(
-                        aspectRatio: $previewAspectRatio,
-                        width: $previewWidth,
-                        position: $previewPosition,
-                        appearanceOverride: appearanceOverride,
-                        themeOverride: theme
-                    )
-                    .listRowInsets(EdgeInsets())
+                    VStack(spacing: 12) {
+                        appearancePicker
+                        InteractiveKeyboardPreview(
+                            aspectRatio: $previewAspectRatio,
+                            width: $previewWidth,
+                            position: $previewPosition,
+                            appearanceOverride: editedAppearance,
+                            themeOverride: theme
+                        )
+                    }
+                    // No side insets, so the keyboard keeps its real width. The
+                    // row is still clipped to the section's rounded corners;
+                    // the segment on top and the inset below stay clear of it.
+                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 16, trailing: 0))
                     .listRowBackground(Color.clear)
                 }
 
@@ -124,14 +143,24 @@ struct ThemeEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") {
+                        if hasUnsavedChanges {
+                            showDiscardConfirmation = true
+                        } else {
+                            dismiss()
+                        }
+                    }
+                    .confirmationDialog(
+                        "Discard your changes?",
+                        isPresented: $showDiscardConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Discard Changes", role: .destructive) { dismiss() }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSave(theme)
-                        dismiss()
-                    }
-                    .disabled(trimmedName.isEmpty)
+                    Button("Save") { save() }
+                        .disabled(trimmedName.isEmpty)
                 }
             }
             .confirmationDialog(
@@ -144,10 +173,39 @@ struct ThemeEditorView: View {
                     dismiss()
                 }
             }
+            .alert("This theme could not be saved", isPresented: $showSaveError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your themes were last saved by a newer version of Wurstfinger. Update the app to change them.")
+            }
+            // Swiping the sheet away would drop the edits without a word;
+            // Cancel asks first.
+            .interactiveDismissDisabled(hasUnsavedChanges)
+        }
+    }
+
+    private func save() {
+        var saved = theme
+        saved.name = trimmedName
+        if onSave(saved) {
+            dismiss()
+        } else {
+            showSaveError = true
         }
     }
 
     // MARK: - Sections
+
+    private var appearancePicker: some View {
+        Picker("Editing appearance", selection: Binding(
+            get: { editedAppearance },
+            set: { appearance = $0 }
+        )) {
+            Label("Light Mode", systemImage: "sun.max").tag(ColorScheme.light)
+            Label("Dark Mode", systemImage: "moon").tag(ColorScheme.dark)
+        }
+        .pickerStyle(.segmented)
+    }
 
     /// Keys: the glass switch, the key colors it replaces, and the shape
     /// controls that apply either way.
@@ -277,14 +335,13 @@ struct ThemeEditorView: View {
 
     /// A color well for one theme role. Seeds from the color as it renders in
     /// the edited appearance — not as it renders in the sheet the user happens
-    /// to be looking at — because writing freezes the pick as a fixed hex (a
-    /// user theme is fully explicit once edited) and there is no way back.
+    /// to be looking at — and writes back to that appearance only.
     private func colorRow(title: LocalizedStringKey, color: Binding<ThemeColor>) -> some View {
         ColorPicker(
             title,
             selection: Binding(
                 get: { color.wrappedValue.resolvedColor(in: editedAppearance) ?? .gray },
-                set: { color.wrappedValue = .from($0) }
+                set: { color.wrappedValue = color.wrappedValue.replacing($0, in: editedAppearance) }
             ),
             supportsOpacity: true
         )
@@ -296,7 +353,10 @@ struct ThemeEditorView: View {
         // `KeyboardThemeDefinition.setKeyBorder(_:)`.
         Toggle("Key border", isOn: Binding(
             get: { theme.keyBorder != nil },
-            set: { theme.setKeyBorder($0) }
+            set: { isOn in
+                if !isOn { previousKeyBorder = theme.keyBorder }
+                theme.setKeyBorder(isOn, previousColor: previousKeyBorder)
+            }
         ))
 
         if let border = theme.keyBorder {
@@ -304,7 +364,7 @@ struct ThemeEditorView: View {
                 "Border color",
                 selection: Binding(
                     get: { border.resolvedColor(in: editedAppearance) ?? .gray },
-                    set: { theme.keyBorder = .from($0) }
+                    set: { theme.keyBorder = border.replacing($0, in: editedAppearance) }
                 ),
                 supportsOpacity: true
             )
@@ -316,7 +376,10 @@ struct ThemeEditorView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            .accessibilityHidden(true)
             Slider(value: $theme.keyBorderWidth, in: KeyboardThemeDefinition.minimumKeyBorderWidth ... 4, step: 0.5)
+                .accessibilityLabel("Border width")
+                .accessibilityValue(Text(theme.keyBorderWidth, format: .number.precision(.fractionLength(1))))
         }
     }
 
@@ -329,7 +392,10 @@ struct ThemeEditorView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
+            .accessibilityHidden(true)
             Slider(value: $theme.cornerRadius, in: 0 ... 24, step: 1)
+                .accessibilityLabel("Corner radius")
+                .accessibilityValue(Text(theme.cornerRadius, format: .number.precision(.fractionLength(0))))
         }
     }
 }
@@ -343,7 +409,7 @@ struct ThemeEditorView: View {
             return copy
         }(),
         isNewTheme: false,
-        onSave: { _ in },
+        onSave: { _ in true },
         onDelete: { _ in }
     )
 }

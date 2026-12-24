@@ -95,6 +95,9 @@ struct InteractiveKeyboardPreview: View {
                         previewTarget.text = ""
                     }
                     .font(.caption)
+                    // Inside a form row the automatic style makes the whole
+                    // row trigger the button, preview text and all.
+                    .buttonStyle(.borderless)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,7 +129,10 @@ struct InteractiveKeyboardPreview: View {
                     DataDrivenKeyboardRootView(
                         viewModel: previewViewModel,
                         overrideWidth: proxy.size.width,
-                        themeOverride: themeOverride
+                        // Pinned to one appearance: hosted in a sheet, system
+                        // colors would otherwise render at the elevated level
+                        // the real keyboard never has.
+                        themeOverride: themeOverride?.frozen(in: appearanceOverride ?? systemColorScheme)
                     )
                     .onChange(of: aspectRatio) { _, newValue in
                         previewViewModel.keyAspectRatio = newValue

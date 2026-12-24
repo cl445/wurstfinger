@@ -79,6 +79,50 @@ enum ThemeColor: Equatable {
         return Color(UIColor(color).resolvedColor(with: traits))
     }
 
+    /// This color after the user picked `color` while judging it in
+    /// `colorScheme`.
+    ///
+    /// Only the appearance the pick was made in changes. A semantic or adaptive
+    /// role keeps what it renders in the other one: the user could not see that
+    /// side, and freezing the pick for both would put, say, a pastel key chosen
+    /// in light mode under labels that turn white in dark mode. A fixed role is
+    /// one value for both appearances by nature, and stays one.
+    func replacing(_ color: Color, in colorScheme: ColorScheme) -> ThemeColor {
+        let picked = ThemeColor.from(color)
+        guard case let .fixed(pickedHex) = picked else { return picked }
+        if case .fixed = self { return picked }
+        let otherScheme: ColorScheme = colorScheme == .dark ? .light : .dark
+        guard let other = resolvedColor(in: otherScheme),
+              let otherHex = HexColor.string(from: other) else { return picked }
+        return colorScheme == .dark
+            ? .adaptive(light: otherHex, dark: pickedHex)
+            : .adaptive(light: pickedHex, dark: otherHex)
+    }
+
+    /// This color as it renders in one appearance, as a fixed value. Unlike a
+    /// semantic color it no longer reacts to any other trait either, such as
+    /// the elevated level a sheet renders system colors at.
+    func frozen(in colorScheme: ColorScheme) -> ThemeColor {
+        resolvedColor(in: colorScheme).map(ThemeColor.from) ?? self
+    }
+
+    /// Whether nothing behind this color can show through, in either
+    /// appearance. An unparsable hex counts as opaque, because the resolver
+    /// substitutes Classic's value for it.
+    var isOpaque: Bool {
+        func isOpaque(_ hex: String) -> Bool {
+            (HexColor.parse(hex)?.alpha ?? 1) >= 1
+        }
+        switch self {
+        case let .semantic(token, opacity):
+            return opacity >= 1 && token != .tertiarySystemFill
+        case let .fixed(hex):
+            return isOpaque(hex)
+        case let .adaptive(light, dark):
+            return isOpaque(light) && isOpaque(dark)
+        }
+    }
+
     /// Builds a fixed color from a SwiftUI color — the form the editor's color
     /// wells write. A color with no RGB representation (e.g. a pattern) falls
     /// back to opaque black rather than dropping the edit.
@@ -118,15 +162,19 @@ enum ThemeColor: Equatable {
 /// the grid plus every key in it.
 ///
 /// A color is fully determined by its pair, so entries never go stale and the
-/// table only grows with the number of distinct pairs across the user's themes
-/// (no UI writes adaptive colors today). Host app and extension are separate
-/// processes with their own table; the lock guards against resolution off the
-/// main thread.
+/// table only grows with the number of distinct pairs it is asked for. Dragging
+/// in the editor's color picker asks for a new one per step, hence the cap:
+/// emptying the table costs a single redundant re-render, never a wrong color.
+/// Host app and extension are separate processes with their own table; the lock
+/// guards against resolution off the main thread.
 private enum AdaptiveColors {
     private struct Pair: Hashable {
         var light: String
         var dark: String
     }
+
+    /// Far above what any set of stored themes needs.
+    private static let maximumCount = 256
 
     private static let lock = NSLock()
     private nonisolated(unsafe) static var colors: [Pair: UIColor] = [:]
@@ -145,6 +193,9 @@ private enum AdaptiveColors {
             traits.userInterfaceStyle == .dark
                 ? HexColor.uiColor(from: darkComponents)
                 : HexColor.uiColor(from: lightComponents)
+        }
+        if colors.count >= maximumCount {
+            colors.removeAll()
         }
         colors[pair] = color
         return color

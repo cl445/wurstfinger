@@ -81,11 +81,6 @@ struct LocalizationCompletenessTests {
         var problems: [String] = []
 
         for (key, entry) in catalog.strings {
-            // Entries marked "shouldTranslate": false stay in the source
-            // language everywhere (e.g. proper names like "Dark Gold").
-            if entry["shouldTranslate"] as? Bool == false {
-                continue
-            }
             let localizations = entry["localizations"] as? [String: Any] ?? [:]
             let present = Set(localizations.keys)
 
@@ -120,6 +115,20 @@ struct LocalizationCompletenessTests {
             problems.isEmpty,
             "\(relativePath) has \(problems.count) localization gap(s):\n\(detail)"
         )
+    }
+
+    /// Keyboard sources compile into both products, so their strings exist
+    /// twice. Nothing but this keeps the two copies from drifting apart.
+    @Test func keysSharedByBothCatalogsHaveEqualTranslations() throws {
+        let first = try loadCatalog(localizationCatalogs[0]).strings
+        let second = try loadCatalog(localizationCatalogs[1]).strings
+        let shared = Set(first.keys).intersection(second.keys)
+        #expect(!shared.isEmpty)
+        for key in shared.sorted() {
+            let host = first[key]?["localizations"] as? NSDictionary
+            let keyboard = second[key]?["localizations"] as? NSDictionary
+            #expect(host == keyboard, "\"\(key)\" is translated differently in the two catalogs")
+        }
     }
 
     @Test("Catalog contains no languages outside the supported set", arguments: localizationCatalogs)

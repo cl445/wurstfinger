@@ -24,13 +24,13 @@ enum ThemeCardAction: CaseIterable {
 
 struct StyleSettingsView: View {
     @AppStorage(SettingsKey.selectedThemeLight.rawValue, store: SharedDefaults.store)
-    private var selectedThemeLight = BuiltInThemes.classic.id
+    private var selectedThemeLight: String?
 
     @AppStorage(SettingsKey.selectedThemeDark.rawValue, store: SharedDefaults.store)
-    private var selectedThemeDark = BuiltInThemes.classic.id
+    private var selectedThemeDark: String?
 
-    @AppStorage(SettingsKey.themeSeparateDarkSlot.rawValue, store: SharedDefaults.store)
-    private var hasSeparateDarkSlot = false
+    @AppStorage(SettingsKey.hasSeparateDarkTheme.rawValue, store: SharedDefaults.store)
+    private var hasSeparateDarkTheme = false
 
     /// Which appearance the gallery draws every theme in, or nil while it
     /// follows the device.
@@ -49,8 +49,16 @@ struct StyleSettingsView: View {
     /// while `previewAppearance` is still nil.
     @Environment(\.colorScheme) private var systemColorScheme
 
-    /// User-created themes, reloaded from the store after every edit.
-    @State private var userThemes: [KeyboardThemeDefinition] = ThemeStore.userThemes()
+    /// The stored archive, observed rather than copied into `@State`. A copy
+    /// goes stale: `SettingsView` builds this view once and keeps it, so with
+    /// an SDK that evaluates `@State` initial values eagerly (Xcode 26) a
+    /// reopened gallery showed — and an edit from it saved over — an old list.
+    @AppStorage(SettingsKey.userThemes.rawValue, store: SharedDefaults.store)
+    private var userThemesData: Data?
+
+    private var userThemes: [KeyboardThemeDefinition] {
+        ThemeStore.userThemes(from: userThemesData)
+    }
 
     /// The theme open in the editor sheet, if any.
     @State private var editSession: ThemeEditSession?
@@ -76,6 +84,9 @@ struct StyleSettingsView: View {
         var theme: KeyboardThemeDefinition
         var isNewTheme: Bool
 
+        /// The appearance the editor opens in, or nil to follow the device.
+        var appearance: ColorScheme?
+
         var id: String {
             theme.id
         }
@@ -91,12 +102,40 @@ struct StyleSettingsView: View {
     /// split off must still report the *light* slot — the preview switch may
     /// never silently retarget which slot the screen is about.
     static func activeThemeId(
-        light: String,
-        dark: String,
-        hasSeparateDarkSlot: Bool,
+        light: String?,
+        dark: String?,
+        hasSeparateDarkTheme: Bool,
         previewAppearance: ColorScheme
     ) -> String {
-        hasSeparateDarkSlot && previewAppearance == .dark ? dark : light
+        let light = light ?? BuiltInThemes.classic.id
+        return hasSeparateDarkTheme && previewAppearance == .dark ? dark ?? light : light
+    }
+
+    /// The appearance the editor should open `themeId` in: the one it is
+    /// assigned to if that is unambiguous, otherwise whatever the gallery is
+    /// showing. Without this a theme used only in dark mode opened in light,
+    /// where its colors are never seen.
+    static func editingAppearance(
+        for themeId: String,
+        light: String?,
+        dark: String?,
+        hasSeparateDarkTheme: Bool,
+        previewAppearance: ColorScheme?
+    ) -> ColorScheme? {
+        guard hasSeparateDarkTheme else { return previewAppearance }
+        func isActive(in appearance: ColorScheme) -> Bool {
+            activeThemeId(
+                light: light,
+                dark: dark,
+                hasSeparateDarkTheme: true,
+                previewAppearance: appearance
+            ) == themeId
+        }
+        switch (isActive(in: .light), isActive(in: .dark)) {
+        case (true, false): return .light
+        case (false, true): return .dark
+        default: return previewAppearance
+        }
     }
 
     /// The appearance the gallery draws in and the editor designs against.
@@ -108,7 +147,7 @@ struct StyleSettingsView: View {
         Self.activeThemeId(
             light: selectedThemeLight,
             dark: selectedThemeDark,
-            hasSeparateDarkSlot: hasSeparateDarkSlot,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
             previewAppearance: effectiveAppearance
         )
     }
@@ -174,7 +213,7 @@ struct StyleSettingsView: View {
                 // it — otherwise a theme meant for the dark slot is judged
                 // against a light board, and every color picked there is wrong
                 // where it lands.
-                appearanceOverride: previewAppearance,
+                initialAppearance: session.appearance,
                 onSave: { updated in save(updated, isNewTheme: session.isNewTheme) },
                 onDelete: { id in delete(id: id) }
             )
@@ -221,7 +260,7 @@ struct StyleSettingsView: View {
             // the segment's own labels are bare adjectives in most languages
             // ("Hell", "Clair"), and "applies to Hell" is not a sentence in any
             // of them.
-            if hasSeparateDarkSlot {
+            if hasSeparateDarkTheme {
                 Group {
                     if effectiveAppearance == .dark {
                         Text("Your choice applies to Dark Mode")
@@ -282,14 +321,19 @@ struct StyleSettingsView: View {
     /// and because the segment above now works without it.
     private var darkSlotSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle("Use a different theme in Dark Mode", isOn: $hasSeparateDarkSlot)
-                .onChange(of: hasSeparateDarkSlot) { _, isOn in
+            Toggle("Use a different theme in Dark Mode", isOn: $hasSeparateDarkTheme)
+                .onChange(of: hasSeparateDarkTheme) { _, isOn in
                     // The dark slot is left exactly as it is: the resolver
                     // ignores it while the flag is off
-                    // (`ThemeStore.theme(lightId:darkId:hasSeparateDarkSlot:for:)`),
+                    // (`ThemeStore.theme(lightId:darkId:hasSeparateDarkTheme:for:)`),
                     // so collapsing it into the light id would buy nothing and
                     // cost the user their dark assignment on a single tap.
                     guard isOn else { return }
+                    // The first time there is no dark assignment yet. Pin it
+                    // to the current theme, so nothing changes until the user
+                    // picks — and so picking a light theme next does not drag
+                    // the dark one along.
+                    selectedThemeDark = selectedThemeDark ?? selectedThemeLight ?? BuiltInThemes.classic.id
                     // Switching the split on is a statement about the dark
                     // slot, so show it — otherwise the toggle appears to do
                     // nothing at all on a light device.
@@ -451,7 +495,17 @@ struct StyleSettingsView: View {
         switch action {
         case .edit:
             Button {
-                editSession = ThemeEditSession(theme: theme, isNewTheme: false)
+                editSession = ThemeEditSession(
+                    theme: theme,
+                    isNewTheme: false,
+                    appearance: Self.editingAppearance(
+                        for: theme.id,
+                        light: selectedThemeLight,
+                        dark: selectedThemeDark,
+                        hasSeparateDarkTheme: hasSeparateDarkTheme,
+                        previewAppearance: previewAppearance
+                    )
+                )
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
@@ -490,7 +544,11 @@ struct StyleSettingsView: View {
     }
 
     private func duplicate(_ theme: KeyboardThemeDefinition) {
-        editSession = Self.editSession(duplicating: theme)
+        var session = Self.editSession(duplicating: theme)
+        // Not the source's assignment: a new theme lands in the slot the
+        // gallery is showing.
+        session.appearance = previewAppearance
+        editSession = session
     }
 
     private func openEditorForPendingTemplate() {
@@ -499,23 +557,25 @@ struct StyleSettingsView: View {
         duplicate(template)
     }
 
-    private func save(_ theme: KeyboardThemeDefinition, isNewTheme: Bool) {
-        ThemeStore.saveUserTheme(theme)
-        reloadUserThemes()
+    /// Returns whether the theme was stored. When it was not, the selection
+    /// must stay put — it would point at a theme that does not exist — and the
+    /// editor stays open with the user's work.
+    private func save(_ theme: KeyboardThemeDefinition, isNewTheme: Bool) -> Bool {
+        guard ThemeStore.saveUserTheme(theme) else { return false }
         applySlots(Self.slots(
             afterSaving: theme.id,
             isNewTheme: isNewTheme,
             light: selectedThemeLight,
             dark: selectedThemeDark,
-            hasSeparateDarkSlot: hasSeparateDarkSlot,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
             previewAppearance: effectiveAppearance
         ))
         themeToRevealId = theme.id
+        return true
     }
 
     private func delete(id: String) {
         ThemeStore.deleteUserTheme(id: id)
-        reloadUserThemes()
     }
 
     /// Assigns the theme to the slot the gallery is about.
@@ -524,12 +584,12 @@ struct StyleSettingsView: View {
             selecting: theme.id,
             light: selectedThemeLight,
             dark: selectedThemeDark,
-            hasSeparateDarkSlot: hasSeparateDarkSlot,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
             previewAppearance: effectiveAppearance
         ))
     }
 
-    private func applySlots(_ slots: (light: String, dark: String)) {
+    private func applySlots(_ slots: (light: String?, dark: String?)) {
         selectedThemeLight = slots.light
         selectedThemeDark = slots.dark
     }
@@ -550,12 +610,12 @@ struct StyleSettingsView: View {
     /// lossless from either side.
     static func slots(
         selecting themeId: String,
-        light: String,
-        dark: String,
-        hasSeparateDarkSlot: Bool,
+        light: String?,
+        dark: String?,
+        hasSeparateDarkTheme: Bool,
         previewAppearance: ColorScheme
-    ) -> (light: String, dark: String) {
-        guard hasSeparateDarkSlot else { return (themeId, dark) }
+    ) -> (light: String?, dark: String?) {
+        guard hasSeparateDarkTheme else { return (themeId, dark) }
         return previewAppearance == .dark ? (light, themeId) : (themeId, dark)
     }
 
@@ -566,23 +626,19 @@ struct StyleSettingsView: View {
     static func slots(
         afterSaving themeId: String,
         isNewTheme: Bool,
-        light: String,
-        dark: String,
-        hasSeparateDarkSlot: Bool,
+        light: String?,
+        dark: String?,
+        hasSeparateDarkTheme: Bool,
         previewAppearance: ColorScheme
-    ) -> (light: String, dark: String) {
+    ) -> (light: String?, dark: String?) {
         guard isNewTheme else { return (light, dark) }
         return slots(
             selecting: themeId,
             light: light,
             dark: dark,
-            hasSeparateDarkSlot: hasSeparateDarkSlot,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
             previewAppearance: previewAppearance
         )
-    }
-
-    private func reloadUserThemes() {
-        userThemes = ThemeStore.userThemes()
     }
 }
 

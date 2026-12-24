@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 struct KeyboardThemeDefinition: Identifiable, Equatable {
     /// Built-ins use stable string ids ("classic", …); user themes use UUID
@@ -75,7 +76,8 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
     }
 
     /// Border color a theme without one gets when the border is switched on.
-    static let defaultKeyBorder: ThemeColor = .fixed(hex: "#00000030")
+    /// Semantic, so it contrasts with light and dark keys alike.
+    static let defaultKeyBorder: ThemeColor = .semantic(.primary, opacity: 0.19)
 
     /// Thinnest border that actually renders, and the editor slider's minimum.
     static let minimumKeyBorderWidth = 0.5
@@ -90,16 +92,47 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
     /// be handed a stored 0 that sits below its own range.
     ///
     /// A width the user already picked is kept, and so is a color the theme
-    /// already carries, so switching on never overwrites either.
-    mutating func setKeyBorder(_ isOn: Bool) {
+    /// already carries, so switching on never overwrites either. Switching off
+    /// clears the color — nil is what "no border" means — so a caller that
+    /// wants the round trip to be lossless passes the old one back in as
+    /// `previousColor`.
+    mutating func setKeyBorder(_ isOn: Bool, previousColor: ThemeColor? = nil) {
         guard isOn else {
             keyBorder = nil
             return
         }
-        keyBorder = keyBorder ?? Self.defaultKeyBorder
+        keyBorder = keyBorder ?? previousColor ?? Self.defaultKeyBorder
         if keyBorderWidth == 0 {
             keyBorderWidth = Self.minimumKeyBorderWidth
         }
+    }
+}
+
+extension KeyboardThemeDefinition {
+    /// Whether anything behind the board can show through it. Only then does
+    /// the system backdrop behind the keyboard have a visible effect.
+    var isBoardTranslucent: Bool {
+        boardSurface == .glass || !boardColor.isOpaque
+    }
+
+    /// The theme with every color pinned to what it renders in `colorScheme`.
+    ///
+    /// For the editor's preview: a sheet renders system colors at the elevated
+    /// level, so in dark mode a live `systemBackground` comes out lighter there
+    /// than in the real keyboard and in the color wells.
+    func frozen(in colorScheme: ColorScheme) -> KeyboardThemeDefinition {
+        var frozen = self
+        let roles: [WritableKeyPath<KeyboardThemeDefinition, ThemeColor>] = [
+            \.boardColor, \.keyColor, \.keyColorActive,
+            \.mainLabel, \.utilityLabel,
+            \.hintLetter, \.hintSymbol, \.hintIconProminent, \.hintIconSubtle,
+            \.gestureTrail,
+        ]
+        for role in roles {
+            frozen[keyPath: role] = self[keyPath: role].frozen(in: colorScheme)
+        }
+        frozen.keyBorder = keyBorder?.frozen(in: colorScheme)
+        return frozen
     }
 }
 

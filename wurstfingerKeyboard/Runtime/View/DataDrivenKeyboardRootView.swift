@@ -44,16 +44,16 @@ struct DataDrivenKeyboardRootView: View {
     // reason: the resolved theme is handed down through the environment
     // instead of being re-read by every key.
     @AppStorage(SettingsKey.selectedThemeLight.rawValue, store: SharedDefaults.store)
-    private var selectedThemeLight = BuiltInThemes.classic.id
+    private var selectedThemeLight: String?
 
     @AppStorage(SettingsKey.selectedThemeDark.rawValue, store: SharedDefaults.store)
-    private var selectedThemeDark = BuiltInThemes.classic.id
+    private var selectedThemeDark: String?
 
     /// Observed here rather than read once from defaults: the flag decides
     /// whether the dark slot is honoured at all, so the keyboard has to
     /// re-render when the settings screen flips it.
-    @AppStorage(SettingsKey.themeSeparateDarkSlot.rawValue, store: SharedDefaults.store)
-    private var hasSeparateDarkSlot = false
+    @AppStorage(SettingsKey.hasSeparateDarkTheme.rawValue, store: SharedDefaults.store)
+    private var hasSeparateDarkTheme = false
 
     /// The keyboard follows the system color scheme. A keyboard extension can
     /// also be asked for a specific appearance via
@@ -80,7 +80,7 @@ struct DataDrivenKeyboardRootView: View {
         return ThemeStore.theme(
             lightId: selectedThemeLight,
             darkId: selectedThemeDark,
-            hasSeparateDarkSlot: hasSeparateDarkSlot,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
             for: colorScheme
         ).resolved()
     }

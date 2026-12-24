@@ -50,9 +50,13 @@ enum ThemeStore {
     /// view whenever a slot names a user theme — so repeated calls with
     /// unchanged defaults must not re-decode.
     static func userThemes(defaults: UserDefaults = SharedDefaults.store) -> [KeyboardThemeDefinition] {
-        guard let data = defaults.data(forKey: SettingsKey.userThemes.rawValue) else {
-            return []
-        }
+        userThemes(from: defaults.data(forKey: SettingsKey.userThemes.rawValue))
+    }
+
+    /// Same, for a view that already observes the archive's bytes through
+    /// `@AppStorage` — which is what makes it follow edits.
+    static func userThemes(from data: Data?) -> [KeyboardThemeDefinition] {
+        guard let data else { return [] }
         cacheLock.lock()
         defer { cacheLock.unlock() }
         if let cached = decodedArchive, cached.data == data {
@@ -64,18 +68,32 @@ enum ThemeStore {
         return themes
     }
 
-    /// Writes the archive — unless defaults already hold one from a schema
+    /// Writes the archive and returns whether it did. It refuses when defaults
+    /// already hold one from a schema
     /// this build does not understand. Such a blob reads as "no themes"
     /// (`Archive.init(from:)`), so writing this build's list over it would
     /// delete exactly the themes that read-side guard is protecting. The two
     /// guards only work as a pair.
-    static func writeUserThemes(_ themes: [KeyboardThemeDefinition], defaults: UserDefaults = SharedDefaults.store) {
-        guard !storedArchiveIsFromANewerSchema(defaults: defaults) else { return }
+    ///
+    /// An archive that is merely undecodable also reads as "no themes", but
+    /// refusing there would lock the user out of saving for good. Its bytes are
+    /// set aside under `userThemesBackup` instead.
+    @discardableResult
+    static func writeUserThemes(
+        _ themes: [KeyboardThemeDefinition],
+        defaults: UserDefaults = SharedDefaults.store
+    ) -> Bool {
+        guard !storedArchiveIsFromANewerSchema(defaults: defaults) else { return false }
         let archive = Archive(schemaVersion: Archive.currentSchemaVersion, themes: themes)
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        guard let data = try? encoder.encode(archive) else { return }
+        guard let data = try? encoder.encode(archive) else { return false }
+        if let stored = defaults.data(forKey: SettingsKey.userThemes.rawValue),
+           (try? JSONDecoder().decode(Archive.self, from: stored)) == nil {
+            defaults.set(stored, forKey: SettingsKey.userThemesBackup.rawValue)
+        }
         defaults.set(data, forKey: SettingsKey.userThemes.rawValue)
+        return true
     }
 
     private static func storedArchiveIsFromANewerSchema(defaults: UserDefaults) -> Bool {
@@ -98,50 +116,66 @@ enum ThemeStore {
         return userThemes(defaults: defaults).first { $0.id == id }
     }
 
-    /// Resolves the theme for the given appearance from two explicit slot ids,
-    /// applying the fallback cascade: assigned slot → other slot → Classic.
-    /// This is the single source of truth for slot selection; both the live
-    /// keyboard (`DataDrivenKeyboardRootView`) and `selectedTheme(for:)` call it
-    /// so the tested path is the rendered path.
+    /// Resolves the theme for the given appearance from the two stored
+    /// assignments, applying the fallback cascade: assigned theme → the other
+    /// assignment → Classic. This is the single source of truth for the
+    /// selection; the keyboard (`DataDrivenKeyboardRootView`), its backdrop and
+    /// the settings row all call it, so the tested path is the rendered path.
     ///
-    /// `hasSeparateDarkSlot` is what makes the dark slot *mean* anything: with
-    /// it off the dark slot is ignored and both appearances render the light
-    /// one. That is the whole reason the flag is honoured here rather than
-    /// collapsed into the stored ids by the settings screen — overwriting the
-    /// dark id would destroy the user's dark assignment on one toggle tap,
+    /// Both ids are optional because "never assigned" is a state of its own. An
+    /// absent dark id means "same as light", never Classic: the user has not
+    /// chosen a dark theme yet, and rendering one they never picked would look
+    /// like a bug. An absent light id falls back to the legacy style, see
+    /// `legacyThemeId(defaults:)`.
+    ///
+    /// `hasSeparateDarkTheme` is what makes the dark assignment *mean*
+    /// anything: with it off that id is ignored and both appearances render the
+    /// light one. That is the whole reason the flag is honoured here rather
+    /// than collapsed into the stored ids by the settings screen — overwriting
+    /// the dark id would destroy the user's dark assignment on one toggle tap,
     /// while ignoring it keeps the assignment intact for when the flag comes
     /// back on.
     static func theme(
-        lightId: String,
-        darkId: String,
-        hasSeparateDarkSlot: Bool,
+        lightId: String?,
+        darkId: String?,
+        hasSeparateDarkTheme: Bool,
         for colorScheme: ColorScheme,
         defaults: UserDefaults = SharedDefaults.store
     ) -> KeyboardThemeDefinition {
-        guard hasSeparateDarkSlot else {
+        let lightId = lightId ?? legacyThemeId(defaults: defaults) ?? BuiltInThemes.classic.id
+        guard hasSeparateDarkTheme else {
             return theme(id: lightId, defaults: defaults) ?? BuiltInThemes.classic
         }
+        let darkId = darkId ?? lightId
         let (primary, secondary) = colorScheme == .dark ? (darkId, lightId) : (lightId, darkId)
         return theme(id: primary, defaults: defaults)
             ?? theme(id: secondary, defaults: defaults)
             ?? BuiltInThemes.classic
     }
 
-    /// The theme for the given appearance, reading the slot ids and the
-    /// separate-dark-slot flag from defaults.
+    /// The theme for the given appearance, reading both assignments and the
+    /// flag from defaults. For callers outside SwiftUI; a view observes the
+    /// three values itself and passes them in.
     static func selectedTheme(
         for colorScheme: ColorScheme,
         defaults: UserDefaults = SharedDefaults.store
     ) -> KeyboardThemeDefinition {
-        let lightId = defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) ?? BuiltInThemes.classic.id
-        let darkId = defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) ?? lightId
-        return theme(
-            lightId: lightId,
-            darkId: darkId,
-            hasSeparateDarkSlot: defaults.bool(forKey: SettingsKey.themeSeparateDarkSlot.rawValue),
+        theme(
+            lightId: defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue),
+            darkId: defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue),
+            hasSeparateDarkTheme: defaults.bool(forKey: SettingsKey.hasSeparateDarkTheme.rawValue),
             for: colorScheme,
             defaults: defaults
         )
+    }
+
+    /// Whether the keyboard needs the system backdrop behind it: only a board
+    /// that lets something through shows it. Both appearances count, so a
+    /// light/dark change while the keyboard is open never finds it missing.
+    static func needsBackdrop(defaults: UserDefaults = SharedDefaults.store) -> Bool {
+        [ColorScheme.light, .dark].contains {
+            selectedTheme(for: $0, defaults: defaults).isBoardTranslucent
+        }
     }
 
     // MARK: - Editing
@@ -188,8 +222,13 @@ enum ThemeStore {
         return list
     }
 
-    /// Inserts or updates a user theme in defaults.
-    static func saveUserTheme(_ theme: KeyboardThemeDefinition, defaults: UserDefaults = SharedDefaults.store) {
+    /// Inserts or updates a user theme in defaults. Returns whether it was
+    /// stored, see `writeUserThemes(_:defaults:)`.
+    @discardableResult
+    static func saveUserTheme(
+        _ theme: KeyboardThemeDefinition,
+        defaults: UserDefaults = SharedDefaults.store
+    ) -> Bool {
         writeUserThemes(upsert(theme, into: userThemes(defaults: defaults)), defaults: defaults)
     }
 
@@ -205,28 +244,38 @@ enum ThemeStore {
 
     // MARK: - Migration
 
-    /// One-time migration from the legacy `keyboardStyle` setting to the
-    /// light/dark theme assignment. Idempotent for sequential runs (host app
-    /// and extension both run it); the derived values are deterministic, so a
-    /// second run is a no-op. A concurrent first run has a narrow theoretical
-    /// TOCTOU window, but it only opens on the very first launch before any
-    /// theme is stored, so it is not reachable in practice.
-    static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
+    /// The theme a stored legacy `keyboardStyle` corresponds to, or nil when
+    /// there is none.
+    ///
+    /// Also consulted when *reading* the selection, not just by the migration:
+    /// without Full Access the extension may not write to the app group, so it
+    /// has to render the right theme before the host app has migrated.
+    static func legacyThemeId(defaults: UserDefaults = SharedDefaults.store) -> String? {
         guard let legacy = defaults.string(forKey: SettingsKey.keyboardStyle.rawValue) else {
-            return
+            return nil
         }
-        // Only seed the slots if no selection exists yet; if another run (or the
+        return switch legacy {
+        case "liquidGlass": BuiltInThemes.liquidGlass.id
+        // "darkGold" never shipped as a keyboardStyle value; kept so an
+        // unreleased dev build's stored value still migrates sensibly.
+        case "darkGold": BuiltInThemes.darkGold.id
+        default: BuiltInThemes.classic.id
+        }
+    }
+
+    /// One-time migration from the legacy `keyboardStyle` setting to the light
+    /// theme assignment. The dark one stays absent: the user never chose it,
+    /// and absent already renders as "same as light". Idempotent for sequential
+    /// runs (host app and extension both run it); the derived value is
+    /// deterministic, so a second run is a no-op. A concurrent first run has a
+    /// narrow theoretical TOCTOU window, but it only opens on the very first
+    /// launch before any theme is stored, so it is not reachable in practice.
+    static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
+        guard let id = legacyThemeId(defaults: defaults) else { return }
+        // Only seed the selection if none exists yet; if another run (or the
         // user) already set one, leave it and just drop the stale legacy key.
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil {
-            let id = switch legacy {
-            case "liquidGlass": BuiltInThemes.liquidGlass.id
-            // "darkGold" never shipped as a keyboardStyle value; kept so an
-            // unreleased dev build's stored value still migrates sensibly.
-            case "darkGold": BuiltInThemes.darkGold.id
-            default: BuiltInThemes.classic.id
-            }
             defaults.set(id, forKey: SettingsKey.selectedThemeLight.rawValue)
-            defaults.set(id, forKey: SettingsKey.selectedThemeDark.rawValue)
         }
         defaults.removeObject(forKey: SettingsKey.keyboardStyle.rawValue)
     }

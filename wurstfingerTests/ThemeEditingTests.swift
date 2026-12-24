@@ -195,7 +195,7 @@ struct ThemeEditingFlowTests {
             isNewTheme: true,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: false,
+            hasSeparateDarkTheme: false,
             previewAppearance: .light
         )
         #expect(slots.light == "user-new")
@@ -210,7 +210,7 @@ struct ThemeEditingFlowTests {
             isNewTheme: false,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.classic.id)
@@ -225,7 +225,7 @@ struct ThemeEditingFlowTests {
             isNewTheme: true,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             previewAppearance: .dark
         )
         #expect(slots.light == BuiltInThemes.classic.id)
@@ -241,7 +241,7 @@ struct ThemeEditingFlowTests {
             isNewTheme: true,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             previewAppearance: .light
         )
         #expect(slots.light == "user-new")
@@ -253,7 +253,7 @@ struct ThemeEditingFlowTests {
             selecting: BuiltInThemes.liquidGlass.id,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.liquidGlass.id)
@@ -265,7 +265,7 @@ struct ThemeEditingFlowTests {
             selecting: BuiltInThemes.liquidGlass.id,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             previewAppearance: .dark
         )
         #expect(slots.light == BuiltInThemes.classic.id)
@@ -281,7 +281,7 @@ struct ThemeEditingFlowTests {
             selecting: BuiltInThemes.liquidGlass.id,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: false,
+            hasSeparateDarkTheme: false,
             previewAppearance: .light
         )
         #expect(slots.light == BuiltInThemes.liquidGlass.id)
@@ -294,7 +294,7 @@ struct ThemeEditingFlowTests {
 /// The flag is semantic, not a shortcut for "both slots hold the same id":
 /// while it is off the resolver ignores the dark slot, which is what lets the
 /// dark assignment survive the toggle being switched off and on again.
-struct SeparateDarkSlotTests {
+struct SeparateDarkThemeTests {
     private func isolatedDefaults() throws -> UserDefaults {
         let name = "separate-dark-slot-tests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
@@ -306,7 +306,7 @@ struct SeparateDarkSlotTests {
         let resolved = ThemeStore.theme(
             lightId: BuiltInThemes.classic.id,
             darkId: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: false,
+            hasSeparateDarkTheme: false,
             for: .dark
         )
         #expect(resolved.id == BuiltInThemes.classic.id)
@@ -316,7 +316,7 @@ struct SeparateDarkSlotTests {
         let resolved = ThemeStore.theme(
             lightId: BuiltInThemes.classic.id,
             darkId: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: true,
+            hasSeparateDarkTheme: true,
             for: .dark
         )
         #expect(resolved.id == BuiltInThemes.darkGold.id)
@@ -328,15 +328,15 @@ struct SeparateDarkSlotTests {
         let defaults = try isolatedDefaults()
         defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
         defaults.set(BuiltInThemes.darkGold.id, forKey: SettingsKey.selectedThemeDark.rawValue)
-        defaults.set(true, forKey: SettingsKey.themeSeparateDarkSlot.rawValue)
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
 
         // Off: the keyboard renders the light slot in both appearances…
-        defaults.set(false, forKey: SettingsKey.themeSeparateDarkSlot.rawValue)
+        defaults.set(false, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
         #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == BuiltInThemes.classic.id)
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.classic.id)
 
         // …and back on, the dark assignment is still there.
-        defaults.set(true, forKey: SettingsKey.themeSeparateDarkSlot.rawValue)
+        defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
         #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == BuiltInThemes.darkGold.id)
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.classic.id)
     }
@@ -347,7 +347,7 @@ struct SeparateDarkSlotTests {
         let resolved = ThemeStore.theme(
             lightId: "deleted-user-theme",
             darkId: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: false,
+            hasSeparateDarkTheme: false,
             for: .light
         )
         #expect(resolved.id == BuiltInThemes.classic.id)
@@ -363,7 +363,7 @@ struct SeparateDarkSlotTests {
             selecting: BuiltInThemes.liquidGlass.id,
             light: BuiltInThemes.classic.id,
             dark: BuiltInThemes.darkGold.id,
-            hasSeparateDarkSlot: false,
+            hasSeparateDarkTheme: false,
             previewAppearance: .dark
         )
         #expect(slots.light == BuiltInThemes.liquidGlass.id)
@@ -375,11 +375,11 @@ struct SeparateDarkSlotTests {
     @Test func theActiveThemeIsTheEditedSlot() {
         let light = BuiltInThemes.classic.id
         let dark = BuiltInThemes.darkGold.id
-        func active(_ hasSeparateDarkSlot: Bool, _ previewAppearance: ColorScheme) -> String {
+        func active(_ hasSeparateDarkTheme: Bool, _ previewAppearance: ColorScheme) -> String {
             StyleSettingsView.activeThemeId(
                 light: light,
                 dark: dark,
-                hasSeparateDarkSlot: hasSeparateDarkSlot,
+                hasSeparateDarkTheme: hasSeparateDarkTheme,
                 previewAppearance: previewAppearance
             )
         }
@@ -462,6 +462,23 @@ struct KeyBorderToggleTests {
         #expect(theme.keyBorderWidth == BuiltInThemes.darkGold.keyBorderWidth)
     }
 
+    @Test func turningTheBorderBackOnRestoresThePreviousColor() {
+        var theme = BuiltInThemes.darkGold
+        let original = theme.keyBorder
+        theme.setKeyBorder(false)
+        theme.setKeyBorder(true, previousColor: original)
+        #expect(theme.keyBorder == original)
+    }
+
+    /// The default has to show on the keys it lands on, in both appearances.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func theDefaultBorderFollowsTheAppearance(appearance: ColorScheme) throws {
+        let border = try #require(KeyboardThemeDefinition.defaultKeyBorder.resolvedColor(in: appearance))
+        var white: CGFloat = 0
+        #expect(UIColor(border).getWhite(&white, alpha: nil))
+        #expect(appearance == .dark ? white > 0.9 : white < 0.1)
+    }
+
     @Test func turningTheBorderOnKeepsTheColorAndWidthTheThemeAlreadyHas() {
         var theme = BuiltInThemes.darkGold
         theme.id = UUID().uuidString
@@ -533,5 +550,79 @@ struct ThemeColorAppearanceTests {
         let dark = try #require(color.resolvedColor(in: .dark))
         #expect(HexColor.string(from: light) == "#000000")
         #expect(HexColor.string(from: dark) == "#FFFFFF")
+    }
+}
+
+// MARK: - Editing One Appearance
+
+struct ThemeColorReplacementTests {
+    @Test(arguments: [ThemeColor.semantic(.primary), .adaptive(light: "#000000", dark: "#FFFFFF")])
+    func aPickChangesOnlyTheEditedAppearance(original: ThemeColor) {
+        let pick = HexColor.color(from: .init(rgb: 0xFFF3B0, alpha: 1))
+        #expect(original.replacing(pick, in: .light) == .adaptive(light: "#FFF3B0", dark: "#FFFFFF"))
+        #expect(original.replacing(pick, in: .dark) == .adaptive(light: "#000000", dark: "#FFF3B0"))
+    }
+
+    @Test func aFixedColorStaysFixed() {
+        let pick = HexColor.color(from: .init(rgb: 0xFFF3B0, alpha: 1))
+        #expect(ThemeColor.fixed(hex: "#D1AA05").replacing(pick, in: .light) == .fixed(hex: "#FFF3B0"))
+    }
+
+    @Test func freezingPinsEveryRoleToOneAppearance() {
+        let theme = BuiltInThemes.liquidGlass
+        let frozen = theme.frozen(in: .dark)
+        #expect(frozen.boardColor == .fixed(hex: "#000000"))
+        #expect(frozen.mainLabel == .fixed(hex: "#FFFFFF"))
+        #expect(frozen.keySurface == .glass)
+        #expect(frozen.frozen(in: .light) == frozen)
+    }
+}
+
+struct EditingAppearanceTests {
+    private func appearance(
+        for id: String,
+        dark: String?,
+        isSeparate: Bool = true,
+        preview: ColorScheme? = nil
+    ) -> ColorScheme? {
+        StyleSettingsView.editingAppearance(
+            for: id,
+            light: "classic",
+            dark: dark,
+            hasSeparateDarkTheme: isSeparate,
+            previewAppearance: preview
+        )
+    }
+
+    @Test func aThemeUsedInOneAppearanceOpensInIt() {
+        #expect(appearance(for: "mine", dark: "mine", preview: .light) == .dark)
+        #expect(appearance(for: "classic", dark: "mine", preview: .dark) == .light)
+    }
+
+    @Test func anythingAmbiguousFollowsTheGallery() {
+        #expect(appearance(for: "classic", dark: nil, preview: .dark) == .dark)
+        #expect(appearance(for: "unused", dark: "mine") == nil)
+        #expect(appearance(for: "mine", dark: "mine", isSeparate: false, preview: .light) == .light)
+    }
+}
+
+struct SelectedThemesDescriptionTests {
+    private func description(dark: String?, isSeparate: Bool) -> String {
+        var theme = BuiltInThemes.classic
+        theme.id = "mine"
+        theme.name = "Renamed"
+        return SettingsView.selectedThemesDescription(
+            lightId: "mine",
+            darkId: dark,
+            hasSeparateDarkTheme: isSeparate,
+            userThemes: [theme]
+        )
+    }
+
+    @Test func bothNamesShowOnlyWhenTheyDiffer() {
+        let darkGold = BuiltInThemes.darkGold
+        #expect(description(dark: darkGold.id, isSeparate: true) == "Renamed · \(darkGold.displayName)")
+        #expect(description(dark: darkGold.id, isSeparate: false) == "Renamed")
+        #expect(description(dark: nil, isSeparate: true) == "Renamed")
     }
 }

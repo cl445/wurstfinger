@@ -44,12 +44,15 @@ enum SettingsKey: String, CaseIterable {
     case keyboardStyle
     case selectedThemeLight
     case selectedThemeDark
+    /// Raw archive bytes `ThemeStore` set aside because it could not decode
+    /// them, so a save never destroys the only copy.
+    case userThemesBackup
     /// Whether the user assigns a separate theme for dark mode. Read by the
-    /// resolver (`ThemeStore.theme(lightId:darkId:hasSeparateDarkSlot:for:)`),
+    /// resolver (`ThemeStore.theme(lightId:darkId:hasSeparateDarkTheme:for:)`),
     /// not just by the settings screen: with the flag off the dark slot is
     /// ignored rather than overwritten, so turning the toggle off and on again
     /// gives the user their dark assignment back.
-    case themeSeparateDarkSlot
+    case hasSeparateDarkTheme
     case userThemes
     case keyboardFullAccess
     case cursorMovementStyle
