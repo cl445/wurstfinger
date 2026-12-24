@@ -30,6 +30,13 @@ struct KeyGestureSequence {
     /// long press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
 
+    private var lastPosition = CGPoint.zero
+    private var lastSampleTime: TimeInterval?
+
+    /// Time between the last sample that moved and the one before it. Lets the
+    /// outlier filter tell a stalled return leg from a touch glitch.
+    private(set) var trailingGap: TimeInterval?
+
     init(capacity: Int = KeyboardConstants.Gesture.positionBufferSize) {
         positions = RingBuffer<CGPoint>(capacity: capacity)
     }
@@ -41,30 +48,45 @@ struct KeyGestureSequence {
 
     /// Records one `onChanged` sample. Returns true when this sample is the
     /// first contact of a new sequence (touch down).
-    mutating func handleChanged(translation: CGSize) -> Bool {
+    mutating func handleChanged(translation: CGSize, time: TimeInterval? = nil) -> Bool {
         let isTouchDown = positions.isEmpty
         if isTouchDown {
             positions.append(.zero)
         }
-        positions.append(CGPoint(x: translation.width, y: translation.height))
+        appendSample(translation, time: time)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
         return isTouchDown
     }
 
     /// Records the final sample and classifies the completed sequence.
-    mutating func handleEnded(translation: CGSize, aspectRatio: CGFloat) -> GestureClassification {
-        defer {
-            positions.removeAll()
-            maxDisplacement = 0
-        }
+    mutating func handleEnded(
+        translation: CGSize,
+        aspectRatio: CGFloat,
+        time: TimeInterval? = nil
+    ) -> GestureClassification {
+        defer { handleCancelled() }
         if positions.isEmpty {
             positions.append(.zero)
         }
-        positions.append(CGPoint(x: translation.width, y: translation.height))
+        appendSample(translation, time: time)
         return KeyGestureRecognizer.classify(
             positions: KeyGestureRecognizer.anchoringOrigin(positions.elements),
-            aspectRatio: aspectRatio
+            aspectRatio: aspectRatio,
+            trailingGap: trailingGap
         )
+    }
+
+    /// Records a position and, unless the finger stood still, the time since
+    /// the previous sample. A lift-off that repeats the last position must not
+    /// replace the gap of the movement that led there.
+    private mutating func appendSample(_ translation: CGSize, time: TimeInterval?) {
+        let position = CGPoint(x: translation.width, y: translation.height)
+        positions.append(position)
+        if position.distance(to: lastPosition) >= GesturePreprocessor.repeatedSampleTolerance {
+            trailingGap = lastSampleTime.flatMap { previous in time.map { $0 - previous } }
+        }
+        lastPosition = position
+        lastSampleTime = time
     }
 
     /// Discards the partial sequence after the system cancelled the touches
@@ -74,6 +96,9 @@ struct KeyGestureSequence {
     mutating func handleCancelled() {
         positions.removeAll()
         maxDisplacement = 0
+        lastPosition = .zero
+        lastSampleTime = nil
+        trailingGap = nil
     }
 }
 
@@ -162,7 +187,10 @@ struct KeyGestureRecognizer: ViewModifier {
                             isActive = true
                             return
                         }
-                        let isTouchDown = sequence.handleChanged(translation: value.translation)
+                        let isTouchDown = sequence.handleChanged(
+                            translation: value.translation,
+                            time: value.time.timeIntervalSinceReferenceDate
+                        )
                         if isTouchDown {
                             trail?.begin(at: value.location, from: trailToken)
                         } else {
@@ -190,7 +218,8 @@ struct KeyGestureRecognizer: ViewModifier {
                         }
                         let classification = sequence.handleEnded(
                             translation: value.translation,
-                            aspectRatio: aspectRatio
+                            aspectRatio: aspectRatio,
+                            time: value.time.timeIntervalSinceReferenceDate
                         )
                         trail?.finish(from: trailToken)
                         isActive = false
@@ -287,13 +316,15 @@ struct KeyGestureRecognizer: ViewModifier {
     /// preprocessor config and thresholds from `SharedDefaults`.
     static func classify(
         positions: [CGPoint],
-        aspectRatio: CGFloat = 1.0
+        aspectRatio: CGFloat = 1.0,
+        trailingGap: TimeInterval? = nil
     ) -> GestureClassification {
         classify(
             positions: positions,
             config: GesturePreprocessorConfiguration.fromUserDefaults()
                 .with(aspectRatio: aspectRatio),
-            thresholds: GestureClassificationThresholds.fromUserDefaults()
+            thresholds: GestureClassificationThresholds.fromUserDefaults(),
+            trailingGap: trailingGap
         )
     }
 
@@ -304,10 +335,11 @@ struct KeyGestureRecognizer: ViewModifier {
     static func classify(
         positions: [CGPoint],
         config: GesturePreprocessorConfiguration,
-        thresholds: GestureClassificationThresholds
+        thresholds: GestureClassificationThresholds,
+        trailingGap: TimeInterval? = nil
     ) -> GestureClassification {
         let preprocessor = GesturePreprocessor(config: config)
-        let processed = preprocessor.preprocess(positions)
+        let processed = preprocessor.preprocess(positions, trailingGap: trailingGap)
         let features = GestureFeatures.extract(from: processed, thresholds: thresholds)
 
         return classify(features: features)

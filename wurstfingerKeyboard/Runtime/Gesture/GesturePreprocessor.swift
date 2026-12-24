@@ -51,6 +51,9 @@
 //       established and the raw step the jump leads into) and never beyond
 //       3x maxJumpDistance — is kept, so a flick covering more than
 //       maxJumpDistance per sample is not read as a teleport
+//     - Gap-aware: a last sample that jumps back towards the origin is kept
+//       when the time since the previous sample shows that samples are
+//       missing, so a stall does not cut the return leg off
 //
 //  3. **Aspect Ratio Normalization**: Divides X by aspect ratio
 //     - Makes horizontal and vertical movements comparable on non-square keys
@@ -65,7 +68,8 @@
 //  - `pathLength`: Total distance traveled
 //  - `chordLength`: Direct distance from start to end
 //  - `maxDisplacement`: Furthest point from start
-//  - `maxDisplacementProgress`: Where in path (0-1) max occurred
+//  - `maxDisplacementProgress`: Share of the samples (0-1) before the max
+//  - `maxDisplacementPathShare`: Share of the path length (0-1) before the max
 //  - `returnRatio`: chordLength / pathLength (low = returned to start)
 //  - `angularSpan`: Total angle swept around centroid (radians)
 //  - `circularity`: How uniform the radii are (0-1)
@@ -74,7 +78,8 @@
 //  ## Classification Logic
 //
 //  - **Tap**: maxDisplacement < minSwipeLength (20pt by default)
-//  - **Return-swipe**: returnRatio < 0.5 AND maxDisplacement in middle of path
+//  - **Return-swipe**: returnRatio < 0.5 AND maxDisplacement in middle of path,
+//    by sample count, or by path length once returnRatio < 0.2
 //  - **Circular**: angularSpan > 270° AND consistent turn direction AND enough
 //    oriented compactness (a circle, not a narrow arc)
 //  - **Swipe**: Everything else, direction from maxDisplacementAngle
@@ -210,14 +215,17 @@ struct GesturePreprocessor {
     }
 
     /// Main preprocessing pipeline
-    func preprocess(_ points: [CGPoint]) -> [CGPoint] {
+    ///
+    /// - Parameter trailingGap: Time between the last sample and the one
+    ///   before it, if known (see `returnsAcrossSamplingGap`).
+    func preprocess(_ points: [CGPoint], trailingGap: TimeInterval? = nil) -> [CGPoint] {
         guard points.count >= 2 else { return points }
 
         // Step 1: Jitter filter
         let dejittered = filterJitter(points)
 
         // Step 2: Outlier filter
-        let cleaned = filterOutliers(dejittered)
+        let cleaned = filterOutliers(dejittered, trailingGap: trailingGap)
 
         // Step 3: Aspect ratio correction (normalize horizontal movement)
         let normalized = normalizeAspectRatio(cleaned)
@@ -227,6 +235,9 @@ struct GesturePreprocessor {
     }
 
     // MARK: - Step 1: Jitter Filter
+
+    /// Below this distance a sample counts as a repetition of the one before.
+    static let repeatedSampleTolerance: CGFloat = 0.1
 
     /// Removes points that are too close to the previous point
     func filterJitter(_ points: [CGPoint]) -> [CGPoint] {
@@ -247,7 +258,7 @@ struct GesturePreprocessor {
         // Always include the last point if different from current last
         if let lastInput = points.last,
            let lastFiltered = filtered.last,
-           lastInput.distance(to: lastFiltered) >= 0.1 {
+           lastInput.distance(to: lastFiltered) >= Self.repeatedSampleTolerance {
             filtered.append(lastInput)
         }
 
@@ -297,7 +308,7 @@ struct GesturePreprocessor {
     /// not the shape. Separating them needs the pipeline order changed (or the
     /// trail clamped to post-filter samples), which is the structural half of
     /// finding 3 and is not attempted here.
-    func filterOutliers(_ points: [CGPoint]) -> [CGPoint] {
+    func filterOutliers(_ points: [CGPoint], trailingGap: TimeInterval? = nil) -> [CGPoint] {
         guard points.count >= 2 else { return points }
 
         var filtered: [CGPoint] = [points[0]]
@@ -331,7 +342,9 @@ struct GesturePreprocessor {
 
             if nearAccepted
                 || ((nearRawPrevious || nearRawNext) && supportIsPlausible)
-                || continuesEstablishedMotion(step, after: acceptedStep, in: points, at: i) {
+                || continuesEstablishedMotion(step, after: acceptedStep, in: points, at: i)
+                || (i == points.count - 1
+                    && returnsAcrossSamplingGap(from: lastAccepted, to: current, origin: points[0], gap: trailingGap)) {
                 filtered.append(current)
                 acceptedStep = step
             }
@@ -343,6 +356,47 @@ struct GesturePreprocessor {
 
         return filtered
     }
+
+    /// Whether the last sample is the end of a return leg whose middle samples
+    /// are missing.
+    ///
+    /// When the main thread stalls near the end of a return swipe, the path
+    /// jumps from around the turning point straight back towards the origin.
+    /// By position alone that is the out-and-back teleport this filter exists
+    /// to reject, so the decision rests on time: only a gap longer than a
+    /// frame leaves room for a jump beyond `maxJumpDistance`, and it has to be
+    /// one a finger could cover in that gap at `maxJumpDistance` per frame. A
+    /// glitch that arrives on schedule has no such gap and stays an outlier,
+    /// as does every trailing jump when the timing is unknown.
+    ///
+    /// The jump must also point back at the origin to within the same 45° as
+    /// `isSameMovement` and land closer to it, so a sample accepted here can
+    /// turn a swipe into a return swipe but never change its direction.
+    private func returnsAcrossSamplingGap(
+        from lastAccepted: CGPoint,
+        to current: CGPoint,
+        origin: CGPoint,
+        gap: TimeInterval?
+    ) -> Bool {
+        guard let gap, Self.samplingGapRange.contains(gap) else { return false }
+        let reach = config.maxJumpDistance * CGFloat(gap / Self.referenceFrameDuration)
+        let distance = lastAccepted.distance(to: current)
+        let outward = lastAccepted.distance(to: origin)
+        guard distance <= reach, current.distance(to: origin) < outward else { return false }
+        let alignment = (origin.x - lastAccepted.x) * (current.x - lastAccepted.x)
+            + (origin.y - lastAccepted.y) * (current.y - lastAccepted.y)
+        return alignment >= Self.minimumDirectionCosine * outward * distance
+    }
+
+    /// Frame duration `maxJumpDistance` is measured against: one 60 Hz frame,
+    /// the slowest regular touch delivery.
+    private static let referenceFrameDuration: TimeInterval = 1.0 / 60
+
+    /// How long a silence must last to read as lost samples. The lower bound
+    /// clears the jitter of a regular frame. Beyond the upper bound the finger
+    /// more likely rested, which also delivers no samples, and a jump after a
+    /// rest is a glitch at lift-off.
+    private static let samplingGapRange: ClosedRange<TimeInterval> = referenceFrameDuration * 1.4 ... 0.1
 
     /// Raw-neighbor support only counts within this multiple of
     /// `maxJumpDistance` from the accepted path; farther points need a
@@ -619,6 +673,11 @@ struct GestureClassificationThresholds {
     static let defaultMinTurnConsistency: CGFloat = 0.8 // 80% turns in same direction
     static let defaultMinOrientedCompactness: CGFloat = 0.4 // width must be at least 40% of length
 
+    /// Tightens `maxReturnRatio` for a return swipe whose turning point is in
+    /// the middle by path length only. At the default the ratio must be below
+    /// 0.2, i.e. the finger came two thirds of the way back.
+    static let unevenReturnRatioFactor: CGFloat = 0.4
+
     // MARK: - Value Ranges
 
     /// The ranges the Expert UI offers, shared with the loader below so a
@@ -733,7 +792,10 @@ struct GestureFeatures {
     let boundingBox: CGRect
     let maxDisplacement: CGFloat
     let maxDisplacementPoint: CGPoint
-    let maxDisplacementProgress: CGFloat // 0.0-1.0: where in the path maxDisplacement occurs
+    let maxDisplacementProgress: CGFloat // 0.0-1.0: share of the samples before maxDisplacement
+    /// 0.0-1.0: share of the path length before maxDisplacement. Defaults to
+    /// "at the very start", which never qualifies as a return swipe
+    var maxDisplacementPathShare: CGFloat = 0
     let centroid: CGPoint
 
     // Ratio features
@@ -764,7 +826,15 @@ struct GestureFeatures {
         // Must have returned close to start (low chord/path ratio)
         guard returnRatio < t.maxReturnRatio else { return false }
         // maxDisplacement should be in the middle of the path, not at the very end
-        return t.returnDisplacementRange.contains(maxDisplacementProgress)
+        if t.returnDisplacementRange.contains(maxDisplacementProgress) { return true }
+        // Counted in samples, the turning point of a complete return swipe
+        // drifts out of the middle when one leg is much faster than the other,
+        // because the fast leg leaves only a few samples. Its share of the path
+        // length stays put. That share cannot replace the sample count, though:
+        // it also puts a plain swipe with a quick hook-back at lift-off into
+        // the middle. A stricter return ratio separates the two.
+        return returnRatio < t.maxReturnRatio * GestureClassificationThresholds.unevenReturnRatioFactor
+            && t.returnDisplacementRange.contains(maxDisplacementPathShare)
     }
 
     var isCircular: Bool {
@@ -828,6 +898,7 @@ struct GestureFeatures {
             maxDisplacement: maxDisp,
             maxDisplacementPoint: maxDispPoint,
             maxDisplacementProgress: maxDispProgress,
+            maxDisplacementPathShare: maxDispResult.pathShare,
             centroid: centroid,
             returnRatio: returnRatio,
             aspectRatio: bboxAspect,
