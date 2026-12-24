@@ -443,7 +443,11 @@ struct ThemeEditorView: View {
             get: { theme.keyBorder != nil },
             set: { isOn in
                 if !isOn { previousKeyBorder = theme.keyBorder }
-                theme.setKeyBorder(isOn, previousColor: previousKeyBorder)
+                theme.setKeyBorder(
+                    isOn,
+                    previousColor: previousKeyBorder,
+                    mergedIn: hasSeparateColors ? nil : editedAppearance
+                )
             }
         ))
 

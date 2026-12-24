@@ -485,6 +485,21 @@ struct KeyBorderToggleTests {
         #expect(theme.keyBorder == original)
     }
 
+    /// Merged while the border was off, the theme must not get a separately
+    /// picked pair back through the remembered border color.
+    @Test func aRestoredBorderFollowsTheMergeOfTheOtherColors() {
+        let pair = ThemeColor.fixed(hex: "#FF0000").replacing(.blue, in: .dark)
+        var theme = BuiltInThemes.darkGold
+        theme.setKeyBorder(false)
+        theme.setKeyBorder(true, previousColor: pair, mergedIn: .light)
+        #expect(!theme.hasSeparateAppearanceColors)
+        #expect(theme.keyBorder == pair.frozen(in: .light))
+
+        theme.setKeyBorder(false)
+        theme.setKeyBorder(true, previousColor: pair)
+        #expect(theme.keyBorder == pair)
+    }
+
     /// The default has to show on the keys it lands on, in both appearances.
     @Test(arguments: [ColorScheme.light, .dark])
     func theDefaultBorderFollowsTheAppearance(appearance: ColorScheme) throws {
@@ -675,5 +690,7 @@ struct SelectedThemesDescriptionTests {
         #expect(description(dark: darkGold.id, isSeparate: true) == "Renamed · \(darkGold.displayName)")
         #expect(description(dark: darkGold.id, isSeparate: false) == "Renamed")
         #expect(description(dark: nil, isSeparate: true) == "Renamed")
+        // A theme that is gone: the keyboard renders the light one instead.
+        #expect(description(dark: "gone", isSeparate: true) == "Renamed")
     }
 }

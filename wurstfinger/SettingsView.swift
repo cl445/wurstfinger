@@ -361,14 +361,13 @@ struct SettingsView: View {
         userThemes: [KeyboardThemeDefinition]
     ) -> String {
         let names = [ColorScheme.light, .dark].map { appearance in
-            let id = StyleSettingsView.activeThemeId(
-                light: lightId,
-                dark: darkId,
+            ThemeStore.theme(
+                lightId: lightId,
+                darkId: darkId,
                 hasSeparateDarkTheme: hasSeparateDarkTheme,
-                previewAppearance: appearance
-            )
-            let theme = (BuiltInThemes.all + userThemes).first { $0.id == id } ?? BuiltInThemes.classic
-            return theme.displayName
+                for: appearance,
+                lookup: { id in (BuiltInThemes.all + userThemes).first { $0.id == id } }
+            ).displayName
         }
         return names[0] == names[1] ? names[0] : names.joined(separator: " · ")
     }

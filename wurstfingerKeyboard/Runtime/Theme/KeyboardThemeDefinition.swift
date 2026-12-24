@@ -95,12 +95,19 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
     /// already carries, so switching on never overwrites either. Switching off
     /// clears the color — nil is what "no border" means — so a caller that
     /// wants the round trip to be lossless passes the old one back in as
-    /// `previousColor`.
-    mutating func setKeyBorder(_ isOn: Bool, previousColor: ThemeColor? = nil) {
+    /// `previousColor`. That color may be a pair picked for light and dark
+    /// separately; `mergedIn` reduces it to one color, for a theme whose other
+    /// colors have been merged since.
+    mutating func setKeyBorder(
+        _ isOn: Bool,
+        previousColor: ThemeColor? = nil,
+        mergedIn colorScheme: ColorScheme? = nil
+    ) {
         guard isOn else {
             keyBorder = nil
             return
         }
+        let previousColor = colorScheme.map { previousColor?.merged(in: $0) } ?? previousColor
         keyBorder = keyBorder ?? previousColor ?? Self.defaultKeyBorder
         if keyBorderWidth == 0 {
             keyBorderWidth = Self.minimumKeyBorderWidth
@@ -138,10 +145,7 @@ extension KeyboardThemeDefinition {
     /// The theme with every separately picked pair reduced to its value in
     /// `colorScheme`, so one color serves both appearances again.
     func mergingAppearanceColors(in colorScheme: ColorScheme) -> KeyboardThemeDefinition {
-        mappingColors { color in
-            guard case .adaptive = color else { return color }
-            return color.frozen(in: colorScheme)
-        }
+        mappingColors { $0.merged(in: colorScheme) }
     }
 
     /// Undoes `mergingAppearanceColors(in:)` for every color that was not
@@ -178,6 +182,15 @@ extension KeyboardThemeDefinition {
         }
         mapped.keyBorder = keyBorder.map(transform)
         return mapped
+    }
+}
+
+extension ThemeColor {
+    /// A separately picked pair reduced to its value in `colorScheme`; any
+    /// other color unchanged.
+    fileprivate func merged(in colorScheme: ColorScheme) -> ThemeColor {
+        guard case .adaptive = self else { return self }
+        return frozen(in: colorScheme)
     }
 }
 

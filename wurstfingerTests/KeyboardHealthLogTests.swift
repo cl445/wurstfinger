@@ -209,10 +209,17 @@ struct KeyboardHealthLogTests {
     @MainActor @Test(arguments: [("liquid-glass", true), ("classic", false)])
     func backdropFollowsTheThemeAndTheHostingGraph(themeId: String, isExpected: Bool) {
         let store = SharedDefaults.store
-        let key = SettingsKey.selectedThemeLight.rawValue
-        let previous = store.string(forKey: key)
-        store.set(themeId, forKey: key)
-        defer { store.set(previous, forKey: key) }
+        // The flag too: a stored dark theme would otherwise ask for a backdrop
+        // of its own.
+        let keys = [SettingsKey.selectedThemeLight.rawValue, SettingsKey.hasSeparateDarkTheme.rawValue]
+        let previous = keys.map { store.object(forKey: $0) }
+        store.set(themeId, forKey: keys[0])
+        store.set(false, forKey: keys[1])
+        defer {
+            for (key, value) in zip(keys, previous) {
+                store.set(value, forKey: key)
+            }
+        }
 
         let controller = KeyboardViewController()
         func backdropCount() -> Int {

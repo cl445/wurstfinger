@@ -79,7 +79,7 @@ struct ThemeRenderingTests {
     private static let size = CGSize(width: 360, height: 300)
 
     private func makeViewModel() -> KeyboardViewModel {
-        let viewModel = KeyboardViewModel(shouldPersistSettings: false)
+        let viewModel = KeyboardViewModel(userDefaults: InMemoryUserDefaults(), shouldPersistSettings: false)
         viewModel.loadDefinition(for: "de_DE")
         return viewModel
     }

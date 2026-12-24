@@ -142,15 +142,32 @@ enum ThemeStore {
         for colorScheme: ColorScheme,
         defaults: UserDefaults = SharedDefaults.store
     ) -> KeyboardThemeDefinition {
-        let lightId = lightId ?? legacyThemeId(defaults: defaults) ?? BuiltInThemes.classic.id
+        theme(
+            lightId: lightId ?? legacyThemeId(defaults: defaults),
+            darkId: darkId,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
+            for: colorScheme,
+            lookup: { theme(id: $0, defaults: defaults) }
+        )
+    }
+
+    /// The fallback cascade itself, over any source of themes: the settings
+    /// row already holds the decoded user themes and must name the theme the
+    /// keyboard renders.
+    static func theme(
+        lightId: String?,
+        darkId: String?,
+        hasSeparateDarkTheme: Bool,
+        for colorScheme: ColorScheme,
+        lookup: (String) -> KeyboardThemeDefinition?
+    ) -> KeyboardThemeDefinition {
+        let lightId = lightId ?? BuiltInThemes.classic.id
         guard hasSeparateDarkTheme else {
-            return theme(id: lightId, defaults: defaults) ?? BuiltInThemes.classic
+            return lookup(lightId) ?? BuiltInThemes.classic
         }
         let darkId = darkId ?? lightId
         let (primary, secondary) = colorScheme == .dark ? (darkId, lightId) : (lightId, darkId)
-        return theme(id: primary, defaults: defaults)
-            ?? theme(id: secondary, defaults: defaults)
-            ?? BuiltInThemes.classic
+        return lookup(primary) ?? lookup(secondary) ?? BuiltInThemes.classic
     }
 
     /// The theme for the given appearance, reading both assignments and the
