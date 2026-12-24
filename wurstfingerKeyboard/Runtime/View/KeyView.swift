@@ -16,6 +16,8 @@ import SwiftUI
 /// setting changes and hands every key the fresh values.
 struct KeyRenderSettings: Equatable {
     var keyboardStyle: KeyboardStyle = .classic
+    /// Decides whether assistive technologies are offered the cut-all action.
+    var isCutAllEnabled = false
     var areLetterLabelsHidden = false
     var areStandardSymbolLabelsHidden = false
     var areExtraSymbolLabelsHidden = false
@@ -124,7 +126,9 @@ struct KeyView: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(key.id)
         .accessibilityAddTraits(.isButton)
-        .modifier(KeyAccessibilityActions(key: key, onGesture: onGesture))
+        .modifier(KeyAccessibilityActions(
+            key: key, isCutAllEnabled: settings.isCutAllEnabled, onGesture: onGesture
+        ))
         // The whole cell is the touch target. Adjacent cells tile the surface
         // with no gaps, so a plain rectangle covers it fully.
         .contentShape(Rectangle())

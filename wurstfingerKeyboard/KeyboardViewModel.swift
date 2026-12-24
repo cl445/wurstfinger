@@ -98,10 +98,17 @@ final class KeyboardViewModel: ObservableObject {
     var onDismissKeyboard: (() -> Void)?
     /// Locale used by the pipeline (set from the keyboard definition).
     var pipelineLocale: Locale?
+    /// Where an in-keyboard language switch is recorded. Set by the keyboard
+    /// extension; without it the switch goes straight to `sharedDefaults`, or
+    /// nowhere in a preview that does not persist settings.
+    var languageSelection: LanguageSelection?
     /// Published so the globe hint (`hasMultipleLanguages`) re-renders when the
     /// enabled-language set changes in Settings without the active language
     /// changing. `private(set)` keeps the normalisation invariants intact.
     @Published private(set) var enabledLanguageIds: [String] = []
+    /// Label-visibility flags toggled on a view model that does not persist
+    /// settings (see `isLabelHidden(_:)`). Always empty in the extension.
+    @Published var labelFlagOverrides: [SettingsKey: LabelFlagOverride] = [:]
 
     // MARK: - Settings (delegated to extracted classes)
 
@@ -155,6 +162,10 @@ final class KeyboardViewModel: ObservableObject {
     var spaceDragCursorType: CursorMovementType = .continuous
     var isDeleteDragging = false
     var deleteDragResidual: CGFloat = 0
+    /// Side a delete slide set out to, as the sign of its first movement.
+    var deleteDragDirection: CGFloat = 0
+    /// Whether the current delete slide has already deleted something.
+    var hasDeleteDragStepped = false
     private var userDefaultsObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
 
@@ -202,6 +213,7 @@ final class KeyboardViewModel: ObservableObject {
                 reloadSettings()
             } else {
                 hapticSettings.reload()
+                dropOutdatedLabelFlagOverrides()
             }
         }
     }
@@ -306,6 +318,7 @@ final class KeyboardViewModel: ObservableObject {
         if enabledLanguageIds != newEnabledLanguageIds {
             enabledLanguageIds = newEnabledLanguageIds
         }
+        refreshDigits()
     }
 
     func switchToNextLanguage() {
@@ -324,7 +337,11 @@ final class KeyboardViewModel: ObservableObject {
         let nextId = LanguageSettings.nextLanguageId(after: currentId, in: enabledLanguageIds)
 
         if nextId != currentId {
-            sharedDefaults.set(nextId, forKey: SettingsKey.selectedLanguageId.rawValue)
+            if let languageSelection {
+                languageSelection.record(nextId, hasFullAccess: textInputTarget?.hasFullAccess ?? false)
+            } else if shouldPersistSettings {
+                sharedDefaults.set(nextId, forKey: SettingsKey.selectedLanguageId.rawValue)
+            }
             loadDefinition(for: nextId)
         }
     }

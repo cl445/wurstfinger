@@ -7,14 +7,7 @@ struct HapticSettingsView: View {
     @AppStorage(SettingsKey.hapticIntensityDrag.rawValue, store: SharedDefaults.store)
     private var dragIntensity = Double(HapticSettings.defaultDragIntensity)
 
-    @AppStorage(SettingsKey.keyboardFullAccess.rawValue, store: SharedDefaults.store)
-    private var hasFullAccess = false
-
-    /// Whether the keyboard extension has synced its Full Access status at least once.
-    /// Prevents treating "unset" as "denied" on fresh installs.
-    private var hasSyncedFullAccess: Bool {
-        SharedDefaults.store.object(forKey: SettingsKey.keyboardFullAccess.rawValue) != nil
-    }
+    @ReportedFullAccess private var fullAccessStatus
 
     @AppStorage(SettingsKey.keyAspectRatio.rawValue, store: SharedDefaults.store)
     private var previewAspectRatio = DeviceLayout.defaultKeyAspectRatio
@@ -26,69 +19,38 @@ struct HapticSettingsView: View {
     private var previewPosition = DeviceLayout.defaultKeyboardPosition
 
     var body: some View {
-        VStack(spacing: 20) {
-            // Keyboard Preview
+        PreviewSettingsLayout {
             InteractiveKeyboardPreview(aspectRatio: $previewAspectRatio, width: $previewWidth, position: $previewPosition)
-                .padding(.horizontal, 16)
-
+        } controls: {
             ScrollView {
                 VStack(spacing: 24) {
-                    if !hasSyncedFullAccess || hasFullAccess {
-                        // Full Access granted or not yet synced — show full UI.
-                        // No master toggle: each slider's "Off" level disables
-                        // its feedback.
-                        if !hasSyncedFullAccess {
-                            Text("Open the keyboard once to sync Full Access status.")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16)
-                        }
-
-                        VStack(spacing: 24) {
-                            hapticControl(
-                                title: "Tap Feedback",
-                                value: $tapIntensity,
-                                description: "Applies when you touch any key."
-                            )
-
-                            hapticControl(
-                                title: "Drag Feedback",
-                                value: $dragIntensity,
-                                description: "Applies when you drag the Space or Delete key to move the cursor or delete text."
-                            )
-                        }
-                    } else {
-                        // Full Access explicitly denied
-                        VStack(spacing: 12) {
-                            Label {
-                                Text(
-                                    // swiftlint:disable:next line_length
-                                    "Haptic feedback requires Full Access. Enable it in **Settings › Wurstfinger › Keyboards › Wurstfinger › Allow Full Access**."
-                                )
-                                .font(.caption)
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.orange)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                    HapticFullAccessNotice(status: fullAccessStatus)
                         .padding(.horizontal, 16)
-                    }
+
+                    // No master toggle: each slider's "Off" level disables
+                    // its feedback.
+                    hapticControl(
+                        title: "Tap Feedback",
+                        value: $tapIntensity,
+                        description: "Applies when you touch any key."
+                    )
+
+                    hapticControl(
+                        title: "Drag Feedback",
+                        value: $dragIntensity,
+                        description: "Applies when you drag the Space or Delete key to move the cursor or delete text."
+                    )
                 }
                 .padding(.vertical, 8)
             }
         }
-        .padding(.vertical, 20)
         .navigationTitle("Haptics")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !hasSyncedFullAccess || hasFullAccess {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Reset") {
-                        tapIntensity = Double(HapticSettings.defaultTapIntensity)
-                        dragIntensity = Double(HapticSettings.defaultDragIntensity)
-                    }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Reset") {
+                    tapIntensity = Double(HapticSettings.defaultTapIntensity)
+                    dragIntensity = Double(HapticSettings.defaultDragIntensity)
                 }
             }
         }

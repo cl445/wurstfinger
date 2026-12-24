@@ -9,7 +9,8 @@ import Foundation
 
 /// A lazy handle to a keyboard language.
 ///
-/// Holds only the cheap metadata (`id`, `title`, `localeIdentifier`) eagerly.
+/// Holds only the cheap metadata (`id`, `title`, `localeIdentifier`,
+/// `numericDigits`) eagerly.
 /// The full `KeyboardDefinition` — which allocates every key, binding and grid
 /// arrangement for all modes — is produced on demand via `makeDefinition()`.
 ///
@@ -23,6 +24,11 @@ struct LanguageDescriptor: Identifiable {
     let title: String
     let localeIdentifier: String
 
+    /// Digit set of the numeric mode, indexed by value 0–9. Declared here rather
+    /// than in the builder so the settings UI can tell which languages have
+    /// native digits without building a layout.
+    let numericDigits: [String]
+
     /// Builds the full definition. Receives the descriptor so the layout can
     /// reuse the metadata above instead of repeating the literals — keeping the
     /// id/title/locale a single source of truth.
@@ -32,11 +38,13 @@ struct LanguageDescriptor: Identifiable {
         id: String,
         title: String,
         localeIdentifier: String,
+        numericDigits: [String] = NumericLayouts.westernDigits,
         builder: @escaping @Sendable (LanguageDescriptor) -> KeyboardDefinition
     ) {
         self.id = id
         self.title = title
         self.localeIdentifier = localeIdentifier
+        self.numericDigits = numericDigits
         self.builder = builder
     }
 

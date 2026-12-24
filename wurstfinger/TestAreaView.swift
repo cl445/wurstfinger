@@ -28,10 +28,13 @@ struct TestAreaView: View {
                                 .background(Color.gray.opacity(0.3))
                                 .cornerRadius(8)
 
-                            Text("Tap the globe icon on your keyboard to switch between installed keyboards")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Text(
+                                // swiftlint:disable:next line_length
+                                "Tap the system globe to switch keyboards. On Wurstfinger's own globe key, swipe left to switch keyboards or right to switch languages."
+                            )
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding()

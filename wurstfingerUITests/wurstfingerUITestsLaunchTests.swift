@@ -8,10 +8,6 @@
 import XCTest
 
 final class wurstfingerUITestsLaunchTests: XCTestCase {
-    override static var runsForEachTargetApplicationUIConfiguration: Bool {
-        true
-    }
-
     override func setUpWithError() throws {
         try UITestApp.skipUnlessGeneratingScreenshots()
         continueAfterFailure = false

@@ -279,7 +279,8 @@ struct LanguageAlphabetCoverageTests {
         ),
         AlphabetInventory(id: "es_ES", source: "Spanish diacritics", groups: [latin, "áéíñóúü"]),
         AlphabetInventory(
-            id: "ca_ES", source: "Spanish and Catalan diacritics", groups: [latin, "àáçèéíïñòóúü"],
+            id: "ca_ES", source: "Spanish and Catalan diacritics, middle dot of the ela geminada (l·l)",
+            groups: [latin, "àáçèéíïñòóúü", "·"],
             // Shared Spanish/Catalan layout: the nine keys carry the Spanish
             // acutes, and the two Catalan-only graves ride on the grave key.
             indirectRoutes: [.composeKey: "èò"]
@@ -298,20 +299,27 @@ struct LanguageAlphabetCoverageTests {
             // because neither `˘` nor a horn trigger is bound anywhere.
             indirectRoutes: [.composeKey: "âêô", .accentCycle: "ăơư"]
         ),
-        AlphabetInventory(id: "ru_RU", source: "Russian alphabet", groups: ["абвгдеёжзийклмнопрстуфхцчшщъыьэюя"]),
-        AlphabetInventory(id: "uk_UA", source: "Ukrainian alphabet", groups: ["абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"]),
         AlphabetInventory(
-            id: "el_GR", source: "Greek alphabet, final sigma, monotonic accented vowels",
-            groups: ["αβγδεζηθικλμνξοπρστυφχψω", "ς", "άέήίόύώϊϋΐΰ"],
+            id: "ru_RU", source: "Russian alphabet, ruble sign",
+            groups: ["абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "₽"]
+        ),
+        AlphabetInventory(
+            id: "uk_UA", source: "Ukrainian alphabet, hryvnia sign",
+            groups: ["абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "₴"]
+        ),
+        AlphabetInventory(
+            id: "el_GR", source: "Greek alphabet, final sigma, monotonic accented vowels in both cases",
+            // ΐ and ΰ have no single-character capital.
+            groups: ["αβγδεζηθικλμνξοπρστυφχψω", "ς", "άέήίόύώϊϋΐΰ", "ΆΈΉΊΌΎΏΪΫ"],
             // Monotonic Greek accents every stressed vowel, so binding all of
             // them would cost more slots than the grid has: the tonos vowels
             // come from the acute key, the dialytika ones from the diaeresis key
             // (ΐ and ΰ from either, applied to the other mark's output).
-            indirectRoutes: [.composeKey: "άέήίόύώϊϋΐΰ"]
+            indirectRoutes: [.composeKey: "άέήίόύώϊϋΐΰΆΈΉΊΌΎΏΪΫ"]
         ),
         AlphabetInventory(
-            id: "he_IL", source: "Hebrew alphabet, final forms, geresh and gershayim",
-            groups: ["אבגדהוזחטיכלמנסעפצקרשת", "ךםןףץ", "׳״"]
+            id: "he_IL", source: "Hebrew alphabet, final forms, geresh and gershayim, shekel sign",
+            groups: ["אבגדהוזחטיכלמנסעפצקרשת", "ךםןףץ", "׳״", "₪"]
         ),
         // The tense consonants ㄲㄸㅃㅆㅉ are produced by HangulComposer (typing the
         // base consonant twice), not by a binding — see HangulComposerTests.
@@ -327,11 +335,11 @@ struct LanguageAlphabetCoverageTests {
             id: "fa_IR", source: "Persian alphabet, hamza carriers, ZWNJ, Arabic-script punctuation",
             groups: ["ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی", "ءآأؤئةۀ", "؟،؛٭", "\u{200C}"]
         ),
-        // The reference layout has no ہ (heh goal) and no ھ (do-chashmi heh)
-        // anywhere; adding them would mean inventing positions.
+        // ہ (heh goal) and ھ (do-chashmi heh) are the two Urdu letters behind
+        // what Arabic writes as ه, which stays in the list for Arabic spellings.
         AlphabetInventory(
-            id: "ur", source: "Urdu alphabet as the reference layout defines it",
-            groups: ["ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوی", "ےۓءآؤئۀ", "؟،؛٭", "\u{200C}"]
+            id: "ur", source: "Urdu alphabet, hamza carriers, Arabic heh, Urdu punctuation, ZWNJ",
+            groups: ["ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنںوہھی", "ےۓءآؤئۀ", "ه", "؟،؛٭۔", "\u{200C}"]
         ),
         // Without ฅ (khokhon): obsolete, and absent from the reference layout.
         AlphabetInventory(
@@ -353,7 +361,7 @@ struct LanguageAlphabetCoverageTests {
             id: "ja_JP", source: "Hiragana gojūon, voiced and small kana, iteration marks, Japanese punctuation",
             groups: [
                 "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん",
-                "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "ぁぃぅぇぉゃゅょっ", "ゝゞ", "ー、。",
+                "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ", "ぁぃぅぇぉゃゅょっ", "ゝゞ", "ー、。・「」",
             ],
             // Voicing is a key of its own (゛) rather than 21 more slots: the
             // dakuten kana come from `hiraganaCombineRules`, a second ゛ cascades
@@ -363,10 +371,10 @@ struct LanguageAlphabetCoverageTests {
         ),
         AlphabetInventory(
             id: "ja_JP_katakana",
-            source: "Katakana gojūon, iteration marks, plus small ヮ and the nakaguro separator",
+            source: "Katakana gojūon, iteration marks, small ヮ, Japanese punctuation",
             groups: [
                 "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン",
-                "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ", "ァィゥェォャュョッヮ", "ヽヾ", "ー、。・",
+                "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ", "ァィゥェォャュョッヮ", "ヽヾ", "ー、。・「」",
             ],
             // Same voicing story as hiragana, via `katakanaCombineRules`;
             // グ ズ ド ブ are the four the reference layout binds directly.

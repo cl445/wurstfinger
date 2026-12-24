@@ -82,8 +82,9 @@ struct KeyboardGridView: View {
         }
     }
 
+    /// Not private so that a test can follow the callbacks through it.
     @ViewBuilder
-    private func cellContent(for cell: SolvedCell, totalRows: Int) -> some View {
+    func cellContent(for cell: SolvedCell, totalRows: Int) -> some View {
         if let key = keys[cell.keyId] {
             KeyView(
                 key: key,

@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import WurstfingerApp
 
 /// Mock implementation of TextInputTarget for pipeline tests.
@@ -24,7 +25,9 @@ final class MockTextTarget: TextInputTarget {
     var documentContextAfterInput: String?
     var documentIdentifier: UUID?
     var selectedText: String?
+    var isNumericField: Bool = false
     var hasFullAccess: Bool = false
+    var autocapitalizationType: UITextAutocapitalizationType?
 
     func insertText(_ text: String) {
         events.append(.insertText(text))
@@ -130,6 +133,10 @@ class InMemoryUserDefaults: UserDefaults {
 
     override func string(forKey defaultName: String) -> String? {
         object(forKey: defaultName) as? String
+    }
+
+    override func stringArray(forKey defaultName: String) -> [String]? {
+        object(forKey: defaultName) as? [String]
     }
 
     override func bool(forKey defaultName: String) -> Bool {

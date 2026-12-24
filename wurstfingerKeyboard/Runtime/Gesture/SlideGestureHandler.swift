@@ -17,7 +17,8 @@ enum SlidePhase: Equatable {
     case changed(deltaX: CGFloat)
     /// Drag ended while sliding.
     case ended
-    /// Drag ended without exceeding the slide activation threshold → tap.
+    /// The touch was a press → tap. It may have latched a slide first and
+    /// reported `.began`, but never moved far enough to act.
     case tap
     /// Vertical up-swipe ended while the horizontal slide never activated.
     /// `isReturn` is true when the finger came back toward its origin
@@ -38,7 +39,19 @@ enum SlidePhase: Equatable {
 /// diagonal delete drag latch no slide and end as an up-swipe nobody
 /// consumes — deleting nothing at all.
 struct SlideGestureConfiguration: Equatable {
-    /// Horizontal travel that latches the continuous slide.
+    /// Largest excursion on either axis that still reads as a press. On the
+    /// space bar this lies beyond `activationThreshold`: the slide latches
+    /// early to feel direct, but a latched slide that never came far enough to
+    /// move the cursor was a press with a drifting thumb. Ending it as a slide
+    /// would drop the space.
+    let tapTolerance: CGFloat
+
+    /// Travel beyond the latch that produces the slide's first step. A slide
+    /// that got there has acted and can no longer end as a tap.
+    let stepDistance: CGFloat
+
+    /// Horizontal travel beyond which the continuous slide latches. The
+    /// threshold itself still belongs to the tap.
     let activationThreshold: CGFloat
 
     /// Upward travel that classifies a vertical swipe, or nil for keys
@@ -50,17 +63,24 @@ struct SlideGestureConfiguration: Equatable {
     let swipeUpThreshold: CGFloat?
 
     static let moveCursor = SlideGestureConfiguration(
+        tapTolerance: KeyboardConstants.SpaceGestures.dragActivationThreshold
+            + KeyboardConstants.SpaceGestures.dragStep,
+        stepDistance: KeyboardConstants.SpaceGestures.dragStep,
         activationThreshold: KeyboardConstants.SpaceGestures.dragActivationThreshold,
         swipeUpThreshold: KeyboardConstants.SpaceGestures.swipeUpActivationThreshold
     )
 
     static let delete = SlideGestureConfiguration(
+        tapTolerance: KeyboardConstants.DeleteGestures.slideActivationThreshold,
+        stepDistance: KeyboardConstants.DeleteGestures.dragStep,
         activationThreshold: KeyboardConstants.DeleteGestures.slideActivationThreshold,
         swipeUpThreshold: nil
     )
 
     /// A key without slide behavior: nothing can latch.
     static let inactive = SlideGestureConfiguration(
+        tapTolerance: .infinity,
+        stepDistance: .infinity,
         activationThreshold: .infinity,
         swipeUpThreshold: nil
     )
@@ -89,6 +109,13 @@ struct SlideGestureState {
     /// `KeyGestureSequence.maxDisplacement`; used to cancel a pending long
     /// press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
+    /// Farthest excursion from the origin on either axis, compared against
+    /// `SlideGestureConfiguration.tapTolerance`.
+    private var farthestExcursion: CGFloat = 0
+    /// Travel reported through `.changed` so far, summed exactly like the
+    /// consumer sums it so that both agree on when the first step is due.
+    private var slideTravel: CGFloat = 0
+    private var hasSlideStepped = false
 
     /// Events produced by a single drag update.
     struct Update: Equatable {
@@ -110,6 +137,7 @@ struct SlideGestureState {
         let currentX = translation.width
         upwardPeakY = min(upwardPeakY, translation.height)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
+        trackExcursion(translation)
 
         // Activate only while the horizontal axis dominates: crossing the
         // (small) horizontal threshold during a mostly-vertical movement must
@@ -141,7 +169,7 @@ struct SlideGestureState {
             abs(currentX) >= $0 && abs(currentX) > abs(translation.height) * 2
         } ?? false
         if !isSliding,
-           abs(currentX) >= configuration.activationThreshold,
+           abs(currentX) > configuration.activationThreshold,
            abs(currentX) > abs(translation.height),
            !upSwipeCommitted || dominantHorizontalSlide {
             isSliding = true
@@ -159,6 +187,8 @@ struct SlideGestureState {
             let deltaX = currentX - lastTranslationX
             if deltaX != 0 {
                 lastTranslationX = currentX
+                slideTravel += deltaX
+                if abs(slideTravel) >= configuration.stepDistance { hasSlideStepped = true }
                 update.phases.append(.changed(deltaX: deltaX))
             }
         }
@@ -173,7 +203,9 @@ struct SlideGestureState {
         configuration: SlideGestureConfiguration
     ) -> SlidePhase? {
         defer { reset() }
-        if isSliding { return .ended }
+        trackExcursion(translation)
+        let isPress = !hasSlideStepped && farthestExcursion <= configuration.tapTolerance
+        if isSliding { return isPress ? .tap : .ended }
         // Vertical classification runs only when the horizontal slide never
         // activated, so cursor drags with vertical drift are unaffected. It
         // must precede the tap check: a return-up swipe ends near its origin
@@ -194,7 +226,11 @@ struct SlideGestureState {
         // horizontal travel alone would classify a vertical flick (e.g.
         // 80 pt up on the space bar) as a tap and commit its center action.
         let displacement = hypot(translation.width, translation.height)
-        return displacement < configuration.activationThreshold ? .tap : nil
+        return isPress || displacement < configuration.activationThreshold ? .tap : nil
+    }
+
+    private mutating func trackExcursion(_ translation: CGSize) {
+        farthestExcursion = max(farthestExcursion, abs(translation.width), abs(translation.height))
     }
 
     /// Processes a system cancellation of the touch sequence (`onEnded` is
@@ -212,6 +248,9 @@ struct SlideGestureState {
         lastTranslationX = 0
         upwardPeakY = 0
         maxDisplacement = 0
+        farthestExcursion = 0
+        slideTravel = 0
+        hasSlideStepped = false
     }
 }
 

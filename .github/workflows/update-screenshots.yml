@@ -61,7 +61,11 @@ jobs:
           mkdir -p /tmp/old-screenshots
           cp docs/images/*.webp /tmp/old-screenshots/ 2>/dev/null || true
 
+      # Failing UI tests can still leave usable screenshots, so the steps below
+      # publish what was fully exported and the last step reports the failure.
       - name: Generate screenshots
+        id: generate
+        continue-on-error: true
         run: |
           source venv/bin/activate
           ./scripts/generate-screenshots.sh
@@ -69,6 +73,7 @@ jobs:
 
       - name: Check for visual screenshot changes
         id: check_changes
+        if: steps.generate.outputs.exported == 'true'
         run: |
           source venv/bin/activate
           python3 << 'PYEOF'
@@ -175,3 +180,9 @@ jobs:
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fail if generating screenshots failed
+        if: always() && steps.generate.outcome == 'failure'
+        run: |
+          echo "::error::generate-screenshots.sh failed; see the 'Generate screenshots' step"
+          exit 1

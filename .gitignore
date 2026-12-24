@@ -29,7 +29,6 @@ fastlane/test_output/
 # Ruby / Bundler
 vendor/bundle/
 .bundle/
-Gemfile.lock
 
 # Python bytecode from the tooling in scripts/ and tools/
 __pycache__/

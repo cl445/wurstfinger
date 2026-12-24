@@ -371,6 +371,7 @@ struct SettingsKeyTests {
         #expect(SettingsKey.keyboardScale.rawValue == "keyboardScale")
         #expect(SettingsKey.keyboardWidthPoints.rawValue == "keyboardWidthPoints")
         #expect(SettingsKey.numpadStyle.rawValue == "numpadStyle")
+        #expect(SettingsKey.areWesternDigitsEnabled.rawValue == "areWesternDigitsEnabled")
     }
 
     /// The four label- and long-press flags carry an explicit rawValue

@@ -50,11 +50,18 @@ struct SlideGestureStateTests {
         // Anchored at the threshold crossing: the overshoot is reported
         // immediately instead of being dropped.
         #expect(update.phases == [.began, .changed(deltaX: 4)])
-        let phase = state.handleEnded(
-            translation: CGSize(width: threshold + 4, height: 0),
-            configuration: .moveCursor
-        )
-        #expect(phase == .ended)
+        let stepped = CGSize(width: threshold + KeyboardConstants.SpaceGestures.dragStep + 4, height: 0)
+        _ = state.handleChanged(translation: stepped, configuration: .moveCursor)
+        #expect(state.handleEnded(translation: stepped, configuration: .moveCursor) == .ended)
+    }
+
+    /// A slide that latched but lifted before its first cursor step was a
+    /// press with a drifting thumb.
+    @Test func slideWithoutAStepEndsAsATap() {
+        var state = SlideGestureState()
+        let translation = CGSize(width: threshold + 4, height: 0)
+        _ = state.handleChanged(translation: translation, configuration: .moveCursor)
+        #expect(state.handleEnded(translation: translation, configuration: .moveCursor) == .tap)
     }
 
     // MARK: - Vertical drags are not taps (Bug 2)
@@ -75,14 +82,23 @@ struct SlideGestureStateTests {
         #expect(phase == nil)
     }
 
-    @Test func diagonalDisplacementBeyondThresholdIsNotATap() {
+    @Test func diagonalDisplacementBeyondTapToleranceIsNotATap() {
         var state = SlideGestureState()
-        // Horizontal travel alone is under the threshold, but the total
-        // displacement is not — this is a drag, not a tap.
-        let translation = CGSize(width: threshold * 0.75, height: threshold * 0.75)
+        let excursion = SlideGestureConfiguration.moveCursor.tapTolerance + 1
+        let translation = CGSize(width: excursion, height: excursion)
         _ = state.handleChanged(translation: translation, configuration: .moveCursor)
         let phase = state.handleEnded(translation: translation, configuration: .moveCursor)
         #expect(phase == nil)
+    }
+
+    /// Past the distance at which a slide could latch, but still within what a
+    /// drifting press covers.
+    @Test func smallDiagonalDriftIsATap() {
+        var state = SlideGestureState()
+        let translation = CGSize(width: threshold * 0.75, height: threshold * 0.75)
+        _ = state.handleChanged(translation: translation, configuration: .moveCursor)
+        let phase = state.handleEnded(translation: translation, configuration: .moveCursor)
+        #expect(phase == .tap)
     }
 
     // MARK: - Vertical up-swipes (label visibility toggles)
@@ -509,7 +525,7 @@ private final class WriteCountingDefaults: InMemoryUserDefaults {
 @Suite(.serialized)
 struct SpaceLabelTogglePipelineTests {
     private func hides(_ vm: KeyboardViewModel, _ key: SettingsKey) -> Bool {
-        vm.sharedDefaults.bool(forKey: key.rawValue)
+        vm.isLabelHidden(key)
     }
 
     /// A grouped toggle re-asserts both flags. When one already holds the
@@ -518,7 +534,7 @@ struct SpaceLabelTogglePipelineTests {
     /// not change.
     @Test func groupedToggleWritesOnlyTheFlagThatChanges() throws {
         let defaults = WriteCountingDefaults()
-        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: false)
+        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: true)
         vm.loadDefinition(for: "de_DE")
         let spaceKey = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.space))
         defaults.set(true, forKey: SettingsKey.areLetterLabelsHidden.rawValue)

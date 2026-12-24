@@ -95,7 +95,7 @@ xed wurstfinger/wurstfinger.xcodeproj
 or build from the command line on macOS:
 
 ```bash
-cd wurstfinger/wurstfinger
+cd wurstfinger
 xcodebuild -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iPhone 16' build
 ```
 
@@ -105,7 +105,7 @@ The project includes unit tests for gesture handling and compose logic. Run
 all tests with:
 
 ```bash
-cd wurstfinger/wurstfinger
+cd wurstfinger
 xcodebuild test -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:WurstfingerTests
 ```
 
@@ -140,21 +140,20 @@ markdownlint-cli2 "**/*.md"
 1. Build and run the `Wurstfinger` scheme on a device or simulator.
 2. The app includes an interactive onboarding guide that walks you through:
    - Adding the keyboard in **Settings › General › Keyboard › Keyboards**
-   - Enabling "Allow Full Access" for cursor control and deletion features
+   - Optionally enabling "Allow Full Access" for haptic feedback, copy/cut/paste, and sharing changes made on the keyboard with the app
    - Testing the keyboard in the practice view
 
 ### Project Layout
 
 ```text
-wurstfinger/
+wurstfinger/                   # Repository root
 ├─ README.md
 ├─ LICENSE
-├─ wurstfinger/                # Xcode project root
-│  ├─ wurstfinger.xcodeproj    # Project file
-│  ├─ wurstfinger/             # Host app (minimal)
-│  ├─ wurstfingerKeyboard/     # Keyboard extension sources
-│  ├─ wurstfingerTests/        # Swift Testing unit tests
-│  └─ wurstfingerUITests/      # UI + screenshot tests
+├─ wurstfinger.xcodeproj       # Project file
+├─ wurstfinger/                # Host app (settings, onboarding)
+├─ wurstfingerKeyboard/        # Keyboard extension sources
+├─ wurstfingerTests/           # Swift Testing unit tests
+└─ wurstfingerUITests/         # UI + screenshot tests
 ```
 
 Naming across the codebase follows [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — the canonical

@@ -91,23 +91,39 @@ struct AdvancedTextMiddleware: ActionMiddleware {
         }
         guard let context = target.documentContextBeforeInput, !context.isEmpty else { return }
 
-        var characters: [Character] = []
-        for character in context.reversed() {
-            if character.isLetter {
-                characters.append(character)
-            } else {
-                break
-            }
-        }
-        guard !characters.isEmpty else { return }
+        let word = Self.trailingWord(of: context)
+        guard !word.isEmpty else { return }
 
-        let word = String(characters.reversed())
-        let transformed = cased(word, uppercased: uppercased)
+        let transformed = cased(String(word), uppercased: uppercased)
 
         for _ in 0 ..< word.count {
             target.deleteBackward()
         }
         target.insertText(transformed)
+    }
+
+    /// Marks that belong to a word when they stand between two letters:
+    /// the apostrophe (don't, aujourd’hui) and the Catalan middle dot (col·lecció).
+    private static let wordJoiners: Set<Character> = ["'", "\u{2019}", "\u{00B7}"]
+
+    /// The word directly in front of the cursor, or an empty string. A joiner
+    /// at either end is a quotation mark rather than part of the word.
+    static func trailingWord(of context: String) -> Substring {
+        var start = context.endIndex
+        while start > context.startIndex {
+            let previous = context.index(before: start)
+            if context[previous].isLetter {
+                start = previous
+                continue
+            }
+            guard start < context.endIndex,
+                  wordJoiners.contains(context[previous]),
+                  previous > context.startIndex,
+                  context[context.index(before: previous)].isLetter
+            else { break }
+            start = previous
+        }
+        return context[start...]
     }
 
     /// Case change in the active layout's locale (German `ß → SS`, Turkish
