@@ -140,7 +140,7 @@ markdownlint-cli2 "**/*.md"
 1. Build and run the `Wurstfinger` scheme on a device or simulator.
 2. The app includes an interactive onboarding guide that walks you through:
    - Adding the keyboard in **Settings › General › Keyboard › Keyboards**
-   - Enabling "Allow Full Access" for cursor control and deletion features
+   - Optionally enabling "Allow Full Access" for haptic feedback, copy/cut/paste, and sharing changes made on the keyboard with the app
    - Testing the keyboard in the practice view
 
 ### Project Layout

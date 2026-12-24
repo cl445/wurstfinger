@@ -59,7 +59,8 @@ import SwiftUI
                     SetupStepView(
                         number: 2,
                         title: "Allow full access",
-                        description: "Activate \"Allow Full Access\" so cursor control and deletion gestures work.",
+                        // swiftlint:disable:next line_length
+                        description: "Optional: enables haptic feedback, copy, cut and paste, and sharing changes you make on the keyboard, such as switching language, with this app. Typing, cursor control and deletion work without it.",
                         isCompleted: $fullAccessEnabled
                     )
 
@@ -111,7 +112,7 @@ import SwiftUI
                 Spacer()
 
                 Toggle(isOn: $isCompleted) {
-                    EmptyView()
+                    Text(title)
                 }
                 .labelsHidden()
             }

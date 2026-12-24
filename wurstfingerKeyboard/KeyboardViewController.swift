@@ -141,14 +141,7 @@ final class KeyboardViewController: UIInputViewController {
     /// observer note in `KeyboardViewModel.init`), so this explicit reload is
     /// the only way they reach the view model.
     private func refreshFromSharedState() {
-        // Persist Full Access status so the host app can show/hide haptic
-        // settings. Write only on change: every shared-defaults write fires the
-        // in-process didChangeNotification observer, which would run a second,
-        // redundant reloadSettings on every appearance.
-        let fullAccessKey = SettingsKey.keyboardFullAccess.rawValue
-        if SharedDefaults.store.bool(forKey: fullAccessKey) != hasFullAccess {
-            SharedDefaults.store.set(hasFullAccess, forKey: fullAccessKey)
-        }
+        FullAccessStatus.report(hasFullAccess: hasFullAccess, to: SharedDefaults.store)
         viewModel.reloadSettings()
         languageSelection.discardOutdatedRecord()
         // Reload definition only if language (or numpad style) changed while the
