@@ -12,6 +12,7 @@ import Foundation
 import Testing
 @testable import WurstfingerApp
 
+@MainActor
 @Suite(.serialized)
 struct LongPressSchedulerTests {
     @Test func runFireWithPassingGuardConsumesTouch() {
