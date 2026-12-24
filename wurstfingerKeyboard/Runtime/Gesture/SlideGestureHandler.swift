@@ -124,6 +124,8 @@ struct SlideGestureState {
     /// consumer sums it so that both agree on when the first step is due.
     private var slideTravel: CGFloat = 0
     private var hasSlideStepped = false
+    /// Whether this touch already acted through a hold repeat.
+    private var hasHoldRepeated = false
 
     /// Events produced by a single drag update.
     struct Update: Equatable {
@@ -204,6 +206,11 @@ struct SlideGestureState {
         return update
     }
 
+    /// Notes that the key repeated while held during this touch.
+    mutating func handleHoldRepeated() {
+        hasHoldRepeated = true
+    }
+
     /// Processes `onEnded`. Returns the phase to report, or nil when the
     /// gesture qualifies as neither a slide, an up-swipe, nor a tap.
     mutating func handleEnded(
@@ -212,6 +219,9 @@ struct SlideGestureState {
     ) -> SlidePhase? {
         defer { reset() }
         trackExcursion(translation)
+        // A slide without a step normally still acts once on lift-off. After a
+        // hold repeat the touch has acted, so there is nothing left to commit.
+        if isSliding, hasHoldRepeated, !hasSlideStepped { return .cancelled }
         let isPress = !hasSlideStepped && farthestExcursion <= configuration.tapTolerance
         if isSliding { return isPress ? .tap : .ended }
         // Vertical classification runs only when the horizontal slide never
@@ -259,6 +269,7 @@ struct SlideGestureState {
         farthestExcursion = 0
         slideTravel = 0
         hasSlideStepped = false
+        hasHoldRepeated = false
     }
 }
 
@@ -457,6 +468,7 @@ struct SlideGestureHandler: ViewModifier {
                 guard state.maxDisplacement <= KeyboardConstants.LongPress.movementTolerance else { return false }
                 trail?.finish(from: trailToken)
             }
+            state.handleHoldRepeated()
             onSlide(.holdRepeated)
             return true
         }

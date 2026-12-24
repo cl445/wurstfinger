@@ -601,6 +601,39 @@ struct SpaceLabelTogglePipelineTests {
         #expect(target.events == [.deleteBackward, .deleteBackward])
     }
 
+    /// Holding, then sliding too short for a step, deletes only what the hold
+    /// deleted. The same slide without the hold still deletes once, also when
+    /// it is the next touch after a hold.
+    @Test func aShortSlideAfterAHoldDeletesNothingMore() throws {
+        let (vm, target) = makeViewModel(languageId: "de_DE")
+        target.documentContextBeforeInput = "hello"
+        let deleteKey = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.delete))
+        var state = SlideGestureState()
+
+        func touch(holdFirst: Bool, slideTo x: CGFloat) {
+            _ = state.handleChanged(translation: .zero, configuration: .delete)
+            if holdFirst {
+                state.handleHoldRepeated()
+                vm.handleSlide(deleteKey, phase: .holdRepeated)
+            }
+            let slide = CGSize(width: x, height: 0)
+            var phases = state.handleChanged(translation: slide, configuration: .delete).phases
+            if let end = state.handleEnded(translation: slide, configuration: .delete) { phases.append(end) }
+            for phase in phases {
+                vm.handleSlide(deleteKey, phase: phase)
+            }
+        }
+
+        let short = -(KeyboardConstants.DeleteGestures.slideActivationThreshold + 5)
+        touch(holdFirst: true, slideTo: short)
+        #expect(target.events == [.deleteBackward])
+        touch(holdFirst: false, slideTo: short)
+        #expect(target.events == [.deleteBackward, .deleteBackward])
+        // One step's worth of slide after the hold adds exactly that step.
+        touch(holdFirst: true, slideTo: short - KeyboardConstants.DeleteGestures.dragStep)
+        #expect(target.events.count == 4)
+    }
+
     @Test func onlyTheDeleteKeyRepeatsWhileHeld() {
         // A repeating key gives up its long press, which the space bar needs
         // for its zero.
