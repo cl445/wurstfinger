@@ -92,6 +92,7 @@ final class SettingsAccessibilityUITests: XCTestCase {
         let screens: [(row: String, control: (XCUIApplication) -> XCUIElement)] = [
             ("Label Visibility", { $0.switches["Show Letters"] }),
             ("Key Aspect Ratio", { $0.sliders["Aspect Ratio"] }),
+            ("Key Spacing", { $0.sliders["Key Spacing"] }),
             ("Size & Position", { $0.sliders["Keyboard Size"] }),
             ("Haptic Feedback", { $0.staticTexts["Tap Feedback"] }),
         ]

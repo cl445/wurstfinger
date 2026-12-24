@@ -186,6 +186,7 @@ struct AppStoreScreenshotView: View {
         // shouldPersistSettings: false fully controls rendering — nothing is
         // read from (or written to) the user's real settings store.
         viewModel.keyAspectRatio = 1.0
+        viewModel.keySpacing = DeviceLayout.defaultKeySpacing
         viewModel.keyboardHorizontalPosition = 0.5
         viewModel.keyboardWidth = KeyboardConstants.Calculations.squareKeyboardWidth(
             cellSize: KeyboardConstants.Calculations.screenshotCellSize,

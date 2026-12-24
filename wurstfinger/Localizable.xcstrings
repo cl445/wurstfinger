@@ -28004,6 +28004,972 @@
           }
         }
       }
+    },
+    "Activate \"Allow Full Access\" so cursor control and deletion gestures work.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviere \"Vollzugriff erlauben\", damit Cursorsteuerung und Löschgesten funktionieren."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez « Autoriser l'accès complet » pour que le contrôle du curseur et les gestes de suppression fonctionnent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa \"Permitir acceso completo\" para que funcionen el control del cursor y los gestos de borrado."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva \"Consenti accesso completo\" affinché il controllo del cursore e i gesti di eliminazione funzionino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите «Разрешить полный доступ», чтобы работали управление курсором и жесты удаления."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz „Przyznaj pełny dostęp”, aby działało sterowanie kursorem i gesty usuwania."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktivera \"Tillåt fullständig åtkomst\" så att markörstyrning och raderingsgester fungerar."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ota käyttöön \"Salli täysi käyttöoikeus\", jotta kohdistimen ohjaus ja poistoeleet toimivat."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uključi „Dopusti puni pristup” kako bi radile geste za upravljanje pokazivačem i brisanje."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעל את \"אפשר גישה מלאה\" כדי שמחוות שליטת הסמן והמחיקה יפעלו."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật \"Cho phép truy cập đầy đủ\" để các cử chỉ điều khiển con trỏ và xóa hoạt động."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I-activate ang \"Payagan ang Full Access\" para gumana ang kontrol ng cursor at mga gesture sa pagbura."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ενεργοποιήστε την επιλογή «Να επιτρέπεται η πλήρης πρόσβαση» ώστε να λειτουργούν ο έλεγχος του δρομέα και οι χειρονομίες διαγραφής."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative \"Permitir acesso total\" para que os gestos de controlo do cursor e de eliminação funcionem."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкніть «Дозволити повний доступ», щоб працювали керування курсором і жести видалення."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعِّل \"السماح بالوصول الكامل\" حتى تعمل إيماءات التحكم في المؤشر والحذف."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«اجازهٔ دسترسی کامل» را فعال کنید تا کنترل نشانگر و حرکت‌های حذف کار کنند."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"مکمل رسائی کی اجازت دیں\" فعال کریں تاکہ کرسر کنٹرول اور حذف کرنے کے اشارے کام کریں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดใช้ \"อนุญาตการเข้าถึงเต็มรูปแบบ\" เพื่อให้การควบคุมเคอร์เซอร์และท่าทางลบข้อความทำงานได้"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"पूर्ण एक्सेस दें\" चालू करें ताकि कर्सर नियंत्रण और डिलीट जेस्चर काम करें।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カーソル操作と削除ジェスチャを使えるように「フルアクセスを許可」をオンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "커서 제어 및 삭제 제스처가 작동하도록 \"전체 접근 허용\"을 켜세요."
+          }
+        }
+      },
+      "comment": "Onboarding step 2 description; 'Allow Full Access' is the iOS toggle name (localized)"
+    },
+    "Type Numbers by Holding": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابة الأرقام بالضغط المطوّل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziffern durch Halten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αριθμοί με παρατεταμένο πάτημα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Números manteniendo pulsado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تایپ اعداد با نگه‌داشتن"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numerot pitkällä painalluksella"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mga numero sa pagpindot nang matagal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffres par appui long"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרות בלחיצה ארוכה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दबाकर रखने से अंक"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brojke dugim pritiskom"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numeri tenendo premuto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押しで数字を入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길게 눌러 숫자 입력"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyfry przez przytrzymanie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Números mantendo premido"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ввод цифр удержанием"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siffror med långt tryck"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พิมพ์ตัวเลขด้วยการกดค้าง"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введення цифр утриманням"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دبا کر رکھنے سے ہندسے"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập số bằng cách giữ phím"
+          }
+        }
+      },
+      "comment": "Toggle title: type digits by long-pressing letter keys"
+    },
+    "Hold a letter key to type its digit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مطوّلاً على حرف لكتابة رقمه"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine Buchstabentaste, um ihre Ziffer einzugeben"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κρατήστε ένα γράμμα για να πληκτρολογήσετε το ψηφίο του"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsada una letra para escribir su número"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید حرف را نگه دارید تا عدد آن تایپ شود"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pidä kirjainta pohjassa saadaksesi sen numeron"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pindutin nang matagal ang letra para sa numero nito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez une lettre pour saisir son chiffre"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החזק מקש אות כדי להקליד את הספרה שלו"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अक्षर दबाए रखें और उसका अंक टाइप करें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dugo pritisni slovo za njegovu brojku"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuta una lettera per la sua cifra"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字キーを長押しすると数字を入力できます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문자 키를 길게 누르면 숫자가 입력됩니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przytrzymaj literę, aby wpisać jej cyfrę"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantenha premida uma letra para o seu algarismo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удержание буквы вводит её цифру"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll in en bokstav för att skriva dess siffra"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กดตัวอักษรค้างไว้เพื่อพิมพ์ตัวเลข"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утримання літери вводить її цифру"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرف دبائے رکھیں تاکہ اس کا ہندسہ ٹائپ ہو"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ phím chữ để nhập số của phím"
+          }
+        }
+      },
+      "comment": "Toggle subtitle explaining the type-numbers-by-holding option"
+    },
+    "Tap the globe icon on your keyboard to switch between installed keyboards": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf das Globussymbol deiner Tastatur, um zwischen installierten Tastaturen zu wechseln"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez l'icône du globe sur votre clavier pour passer d'un clavier installé à un autre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el icono del globo en tu teclado para cambiar entre los teclados instalados"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca l'icona del globo sulla tastiera per passare da una tastiera installata all'altra"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите значок глобуса на клавиатуре, чтобы переключаться между установленными клавиатурами"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij ikonę globusa na klawiaturze, aby przełączać zainstalowane klawiatury"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på jordglobsikonen på tangentbordet för att växla mellan installerade tangentbord"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihda asennettujen näppäimistöjen välillä napauttamalla maapallokuvaketta näppäimistössä"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodirni ikonu globusa na tipkovnici za prebacivanje između instaliranih tipkovnica"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקש על סמל הגלובוס במקלדת כדי לעבור בין המקלדות המותקנות"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm biểu tượng địa cầu trên bàn phím để chuyển giữa các bàn phím đã cài"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I-tap ang globe icon sa iyong keyboard para magpalit sa pagitan ng mga naka-install na keyboard"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πατήστε το εικονίδιο της υδρογείου στο πληκτρολόγιό σας για εναλλαγή μεταξύ των εγκατεστημένων πληκτρολογίων"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque no ícone do globo no teclado para alternar entre os teclados instalados"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Торкніться значка глобуса на клавіатурі, щоб перемикатися між встановленими клавіатурами"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على أيقونة الكرة الأرضية في لوحة المفاتيح للتبديل بين لوحات المفاتيح المثبَّتة"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی نماد کره در صفحه‌کلید ضربه بزنید تا بین صفحه‌کلیدهای نصب‌شده جابه‌جا شوید"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسٹال شدہ کی بورڈز کے درمیان تبدیل کرنے کے لیے اپنے کی بورڈ پر گلوب آئیکن پر ٹیپ کریں"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะไอคอนลูกโลกบนแป้นพิมพ์เพื่อสลับระหว่างแป้นพิมพ์ที่ติดตั้งไว้"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंस्टॉल किए गए कीबोर्ड के बीच स्विच करने के लिए अपने कीबोर्ड पर ग्लोब आइकन पर टैप करें"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードの地球儀アイコンをタップすると、インストール済みのキーボードを切り替えられます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드의 지구본 아이콘을 탭하면 설치된 키보드 간에 전환할 수 있습니다"
+          }
+        }
+      },
+      "comment": "Instruction text"
+    },
+    "Open the keyboard once to sync Full Access status.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Tastatur einmal, um den Status von Vollzugriff zu synchronisieren."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez le clavier une fois pour synchroniser l'état de l'accès complet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el teclado una vez para sincronizar el estado del acceso completo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la tastiera una volta per sincronizzare lo stato dell'accesso completo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте клавиатуру один раз, чтобы синхронизировать статус полного доступа."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz raz klawiaturę, aby zsynchronizować stan pełnego dostępu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna tangentbordet en gång för att synkronisera status för fullständig åtkomst."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa näppäimistö kerran, jotta täyden käyttöoikeuden tila synkronoituu."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednom otvori tipkovnicu za sinkronizaciju statusa punog pristupa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתח את המקלדת פעם אחת כדי לסנכרן את מצב הגישה המלאה."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở bàn phím một lần để đồng bộ trạng thái Truy cập đầy đủ."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buksan ang keyboard nang isang beses para i-sync ang status ng Full Access."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίξτε το πληκτρολόγιο μία φορά για συγχρονισμό της κατάστασης πλήρους πρόσβασης."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o teclado uma vez para sincronizar o estado do acesso total."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте клавіатуру один раз, щоб синхронізувати стан повного доступу."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح لوحة المفاتيح مرة واحدة لمزامنة حالة الوصول الكامل."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک‌بار صفحه‌کلید را باز کنید تا وضعیت دسترسی کامل همگام شود."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکمل رسائی کی حالت سنک کرنے کے لیے کی بورڈ ایک بار کھولیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปิดแป้นพิมพ์หนึ่งครั้งเพื่อซิงค์สถานะการเข้าถึงเต็มรูปแบบ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूर्ण एक्सेस स्थिति सिंक करने के लिए कीबोर्ड एक बार खोलें।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルアクセスの状態を同期するために、キーボードを一度開いてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 접근 상태를 동기화하려면 키보드를 한 번 열어 주세요."
+          }
+        }
+      },
+      "comment": "Caption; 'Full Access' is the iOS term"
+    },
+    "Key Spacing": {
+      "comment": "Settings: row and page title for the gap between the keys",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenabstand"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacement des touches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre teclas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spazio tra i tasti"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расстояние между клавишами"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstęp między klawiszami"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avstånd mellan tangenter"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näppäinten väli"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razmak između tipki"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח בין המקשים"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng cách phím"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagitan ng mga Key"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Απόσταση πλήκτρων"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espaço entre teclas"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань між клавішами"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة بين المفاتيح"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فاصلهٔ کلیدها"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیز کا درمیانی فاصلہ"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะห่างระหว่างปุ่ม"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंजियों के बीच की दूरी"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの間隔"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 간격"
+          }
+        }
+      }
+    },
+    "Changes only how large the keys are drawn. Every key stays in its place, and a tap in a gap still counts for the nearest key. For a surface without any gaps, also set the corner radius of your theme to 0.": {
+      "comment": "Key spacing settings: explanation below the slider",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert nur, wie groß die Tasten gezeichnet werden. Jede Taste bleibt an ihrem Platz, und ein Tipp in eine Lücke zählt weiterhin für die nächste Taste. Für eine ganz lückenlose Fläche stelle zusätzlich den Eckenradius deines Themes auf 0."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifie uniquement la taille d’affichage des touches. Chaque touche reste à sa place et un appui dans un intervalle compte toujours pour la touche la plus proche. Pour une surface sans aucun intervalle, réglez aussi le rayon des coins de votre thème sur 0."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cambia el tamaño con el que se dibujan las teclas. Cada tecla permanece en su sitio y un toque en un hueco sigue contando para la tecla más cercana. Para una superficie sin huecos, ajusta también a 0 el radio de esquina de tu tema."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia solo la dimensione con cui vengono disegnati i tasti. Ogni tasto resta al suo posto e un tocco in uno spazio vale comunque per il tasto più vicino. Per una superficie senza spazi, imposta su 0 anche il raggio degli angoli del tuo tema."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меняет только размер, в котором рисуются клавиши. Каждая клавиша остаётся на своём месте, а касание в промежутке по-прежнему относится к ближайшей клавише. Чтобы промежутков не было совсем, установите также радиус скругления темы на 0."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmienia tylko rozmiar, w jakim rysowane są klawisze. Każdy klawisz pozostaje na swoim miejscu, a dotknięcie w odstępie nadal liczy się dla najbliższego klawisza. Aby uzyskać powierzchnię bez odstępów, ustaw też promień narożnika motywu na 0."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar bara hur stora tangenterna ritas. Varje tangent ligger kvar på sin plats, och ett tryck i ett mellanrum räknas fortfarande för närmaste tangent. För en yta helt utan mellanrum ställer du även in temats hörnradie på 0."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muuttaa vain sitä, minkä kokoisina näppäimet piirretään. Jokainen näppäin pysyy paikallaan, ja napautus väliin lasketaan edelleen lähimmälle näppäimelle. Jos haluat täysin raottoman pinnan, aseta myös teeman kulman pyöristykseksi 0."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijenja samo veličinu u kojoj se tipke crtaju. Svaka tipka ostaje na svojem mjestu, a dodir u razmaku i dalje se računa za najbližu tipku. Za površinu bez razmaka postavi i radijus kuta svoje teme na 0."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משנה רק את הגודל שבו המקשים מצוירים. כל מקש נשאר במקומו, והקשה ברווח עדיין נחשבת למקש הקרוב ביותר. לקבלת משטח ללא רווחים כלל, יש להגדיר גם את רדיוס הפינה של ערכת הנושא ל-0."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ thay đổi kích thước hiển thị của phím. Mỗi phím vẫn ở nguyên vị trí và chạm vào khoảng trống vẫn được tính cho phím gần nhất. Để có bề mặt không có khoảng trống, hãy đặt cả bán kính góc của chủ đề thành 0."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binabago lang nito kung gaano kalaki iguhit ang mga key. Nananatili sa puwesto ang bawat key, at ang pag-tap sa pagitan ay binibilang pa rin para sa pinakamalapit na key. Para sa ibabaw na walang anumang pagitan, itakda rin sa 0 ang radius ng sulok ng tema mo."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αλλάζει μόνο το μέγεθος με το οποίο σχεδιάζονται τα πλήκτρα. Κάθε πλήκτρο μένει στη θέση του και ένα πάτημα σε κενό εξακολουθεί να μετρά για το πλησιέστερο πλήκτρο. Για επιφάνεια χωρίς καθόλου κενά, ορίστε στο 0 και το στρογγύλεμα γωνιών του θέματός σας."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altera apenas o tamanho com que as teclas são desenhadas. Cada tecla permanece no seu lugar e um toque num espaço continua a contar para a tecla mais próxima. Para uma superfície sem espaços, defina também o raio dos cantos do seu tema como 0."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змінює лише розмір, у якому малюються клавіші. Кожна клавіша залишається на своєму місці, а дотик у проміжку й надалі зараховується найближчій клавіші. Щоб проміжків не було зовсім, установіть також радіус заокруглення теми на 0."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يغيّر فقط حجم رسم المفاتيح. يبقى كل مفتاح في مكانه، ويُحتسب النقر في الفراغ لأقرب مفتاح كالمعتاد. للحصول على سطح بلا أي فراغات، اضبط أيضًا نصف قطر زوايا السمة على 0."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط اندازهٔ نمایش کلیدها را تغییر می‌دهد. هر کلید سر جای خود می‌ماند و ضربه روی فاصله همچنان برای نزدیک‌ترین کلید حساب می‌شود. برای سطحی کاملاً بدون فاصله، شعاع گوشهٔ پوستهٔ خود را هم روی ۰ بگذارید."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صرف یہ بدلتا ہے کہ کیز کتنی بڑی دکھائی جاتی ہیں۔ ہر کی اپنی جگہ پر رہتی ہے، اور خالی جگہ پر ٹیپ اب بھی قریب ترین کی کے لیے شمار ہوتا ہے۔ بالکل بغیر خالی جگہ والی سطح کے لیے اپنی تھیم کے کونے کی گولائی بھی 0 کر دیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปลี่ยนเฉพาะขนาดที่แสดงของปุ่ม ทุกปุ่มยังอยู่ที่เดิม และการแตะในช่องว่างยังนับเป็นของปุ่มที่ใกล้ที่สุด หากต้องการพื้นผิวที่ไม่มีช่องว่างเลย ให้ตั้งความโค้งมุมของธีมเป็น 0 ด้วย"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल यह बदलता है कि कुंजियाँ कितनी बड़ी दिखाई जाती हैं। हर कुंजी अपनी जगह पर रहती है, और खाली जगह पर टैप अब भी सबसे पास की कुंजी के लिए गिना जाता है। बिना किसी खाली जगह वाली सतह के लिए अपनी थीम का कॉर्नर रेडियस भी 0 पर सेट करें।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの表示サイズだけが変わります。各キーの位置は変わらず、すき間をタップしても最も近いキーの入力になります。すき間を完全になくすには、テーマの角の丸みも0に設定してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키가 그려지는 크기만 바뀝니다. 모든 키는 제자리에 있으며, 틈을 탭해도 가장 가까운 키로 입력됩니다. 틈이 전혀 없는 표면을 원하면 테마의 모서리 둥글기도 0으로 설정하세요."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

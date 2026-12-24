@@ -32,6 +32,39 @@ struct KeyboardLayoutMetrics: Equatable {
     let columns: Int
     /// Grid rows the height was resolved against.
     let rows: Int
+    /// Gap between the drawn keys. Affects only how much of its place in the
+    /// grid a key fills: key centers, touch cells and the keyboard's size stay
+    /// the same at every value, so changing it does not break muscle memory.
+    let keySpacing: CGFloat
+
+    /// How much larger than its cell a key is drawn on each side: half of what
+    /// the gap is short of the grid's own. Negative when the gap is wider.
+    var keyOutset: CGFloat {
+        (KeyboardConstants.Layout.gridHorizontalSpacing - keySpacing) / 2
+    }
+
+    /// Width of a drawn 1×1 key.
+    var keyWidth: CGFloat {
+        cellWidth + 2 * keyOutset
+    }
+
+    /// Height of a drawn 1×1 key.
+    var keyHeight: CGFloat {
+        cellHeight + 2 * keyOutset
+    }
+
+    /// Largest gap this keyboard size allows, in whole points. Never below the
+    /// grid's own gap, which every size has always had.
+    var maxKeySpacing: CGFloat {
+        Self.maxKeySpacing(cellWidth: cellWidth, cellHeight: cellHeight)
+    }
+
+    private static func maxKeySpacing(cellWidth: CGFloat, cellHeight: CGFloat) -> CGFloat {
+        let gridSpacing = KeyboardConstants.Layout.gridHorizontalSpacing
+        let pitch = min(cellWidth, cellHeight) + gridSpacing
+        let proportional = (pitch * KeyboardConstants.Layout.maxKeySpacingFraction).rounded(.down)
+        return min(max(proportional, gridSpacing), KeyboardConstants.Layout.maxKeySpacing)
+    }
 
     /// Height of a single grid row (identical to the cell height; rows are
     /// sized from the cells, not the other way around).
@@ -46,9 +79,10 @@ struct KeyboardLayoutMetrics: Equatable {
     }
 
     /// Font/hint scale factor for `KeyView`, relative to the reference key
-    /// height at which the font size constants are defined (54 pt).
+    /// height at which the font size constants are defined (54 pt). Follows
+    /// the drawn key, so the labels shrink with it when the gap grows.
     var fontScale: CGFloat {
-        cellHeight / KeyboardConstants.KeyDimensions.height
+        keyHeight / KeyboardConstants.KeyDimensions.height
     }
 
     /// Total keyboard height: rows plus the constant inter-row spacing and
@@ -102,13 +136,15 @@ struct KeyboardLayoutMetrics: Equatable {
     ///     part of `wishWidth`, so they double as the minimal side margin.
     ///   - screenHeight: Screen height in the *current* orientation for the
     ///     height guard. Pass `0` to skip the guard (unknown context).
+    ///   - keySpacing: Persisted wish for the gap between the drawn keys.
     static func resolve(
         wishWidth: CGFloat,
         aspectRatio: CGFloat,
         columns: Int,
         rows: Int = KeyboardConstants.KeyDimensions.totalRows,
         availableWidth: CGFloat,
-        screenHeight: CGFloat
+        screenHeight: CGFloat,
+        keySpacing: CGFloat = KeyboardConstants.Layout.gridHorizontalSpacing
     ) -> KeyboardLayoutMetrics {
         let columns = max(columns, 1)
         let rows = max(rows, 1)
@@ -167,7 +203,11 @@ struct KeyboardLayoutMetrics: Equatable {
             cellWidth: cellWidth,
             cellHeight: cellHeight,
             columns: columns,
-            rows: rows
+            rows: rows,
+            keySpacing: min(
+                max(keySpacing, 0),
+                Self.maxKeySpacing(cellWidth: cellWidth, cellHeight: cellHeight)
+            )
         )
     }
 

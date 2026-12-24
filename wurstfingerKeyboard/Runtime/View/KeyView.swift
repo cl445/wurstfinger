@@ -58,8 +58,9 @@ struct KeyView: View {
 
     /// Inset between the full touch cell and the key's visible bounds. The cell
     /// supplied by `KeyboardGridLayout` extends halfway into the gap toward each
-    /// neighbour so there are no dead zones; insetting the drawn content by the
-    /// same amount keeps the visible key exactly where it was. Defaults to zero.
+    /// neighbour so there are no dead zones, and this inset leaves the visible
+    /// gap. Negative where the key is drawn beyond the cell — see
+    /// `KeyboardGridLayout.keyInsets`. Defaults to zero.
     var visualInset: EdgeInsets = .init()
 
     @State private var isActive = false
@@ -116,9 +117,9 @@ struct KeyView: View {
     @ViewBuilder
     private var keyContent: some View {
         let base = keyStack
-            // Inset the drawn key from the touch cell by `visualInset`, so the
-            // visible key keeps its position/size while the cell itself extends into
-            // the inter-key gaps (see KeyboardGridLayout.gapInsets).
+            // Inset the drawn key from the touch cell by `visualInset`: the cell
+            // itself extends into the inter-key gaps (see
+            // KeyboardGridLayout.keyInsets).
             .padding(visualInset)
             // Fill the cell frame imposed by KeyboardGridLayout. The layout sizes
             // rows from the same effective key height, so single-row keys are
@@ -132,9 +133,10 @@ struct KeyView: View {
             .modifier(KeyAccessibilityActions(
                 key: key, isCutAllEnabled: settings.isCutAllEnabled, onGesture: onGesture
             ))
-            // The whole cell is the touch target. Adjacent cells tile the surface
-            // with no gaps, so a plain rectangle covers it fully.
-            .contentShape(Rectangle())
+            // The whole cell is the touch target, and adjacent cells tile the
+            // surface with no gaps. At the keyboard's edge a key may be drawn
+            // beyond its cell; the target follows, so all of it takes touches.
+            .contentShape(TouchTarget(keyInsets: visualInset))
             // Pin the key's alignment/padding surface to physical LTR so the
             // directional hints (`hintAlignments` / `hintEdgePadding`, which use
             // semantic leading/trailing) always match the physical swipe
@@ -207,7 +209,7 @@ struct KeyView: View {
     }
 
     /// Font size for a label whose reference size is `base`, scaled to the
-    /// rendered cell and clamped both for readability and against the cell.
+    /// drawn key and clamped both for readability and against the key.
     /// Pure and `internal` so the "never wider than its key" relationship can
     /// be locked by a test.
     static func clampedFontSize(
@@ -218,11 +220,11 @@ struct KeyView: View {
         cellFraction: CGFloat
     ) -> CGFloat {
         let scaled = min(max(base * metrics.fontScale, minimum), maximum)
-        return min(scaled, metrics.cellWidth * cellFraction)
+        return min(scaled, metrics.keyWidth * cellFraction)
     }
 
-    /// Scaled font size proportional to the rendered cell height
-    /// (`metrics.fontScale` is cell height over the reference key height).
+    /// Scaled font size proportional to the drawn key's height
+    /// (`metrics.fontScale` is that height over the reference key height).
     private var scaledFontSize: CGFloat {
         Self.clampedFontSize(
             base: Self.baseFontSize(for: key.style),
@@ -233,7 +235,7 @@ struct KeyView: View {
         )
     }
 
-    /// Scaled hint font size proportional to the rendered cell height.
+    /// Scaled hint font size proportional to the drawn key's height.
     private var scaledHintFontSize: CGFloat {
         Self.clampedFontSize(
             base: KeyboardConstants.FontSizes.hintBaseSize,
@@ -539,5 +541,22 @@ struct KeyView: View {
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
         }
+    }
+}
+
+/// A cell's touch target: the cell, grown on each side where the key is drawn
+/// beyond it.
+private struct TouchTarget: Shape {
+    let keyInsets: EdgeInsets
+
+    func path(in rect: CGRect) -> Path {
+        let left = min(keyInsets.leading, 0)
+        let top = min(keyInsets.top, 0)
+        return Path(CGRect(
+            x: rect.minX + left,
+            y: rect.minY + top,
+            width: rect.width - left - min(keyInsets.trailing, 0),
+            height: rect.height - top - min(keyInsets.bottom, 0)
+        ))
     }
 }
