@@ -15,7 +15,9 @@ This area is managed entirely by iOS — keyboard extensions are placed *above* 
 
 On the Vietnamese layout, type the letters of a syllable, then its tone key: `s` (sắc), `f` (huyền), `r` (hỏi), `x` (ngã), or `j` (nặng). The key doesn't have to be next to the vowel. Try `Tieengs Vieetj` → **Tiếng Việt** or `dduwowngf` → **đường**.
 
-A standalone `w` types **ư** immediately (`twf` → **từ**). Press `w` again for a literal **w** (`wweb` → **web**, `Ww` → **W**). After a vowel, `w` still shapes it: `aw` → **ă**, `ow` → **ơ**, `uw` → **ư**. Repeating `w` in `uww` gives **uw**, preserving the `u` you typed.
+At the start of a word or after an initial consonant, `w` types **ư** immediately (`twf` → **từ**). Press `w` again for a literal **w** (`wweb` → **web**, `Ww` → **W**), and a third time for **www**. Where no **ư** fits, `w` stays a **w**: **new**, **view** and **kiwi** need no extra keys.
+
+After a vowel, `w` shapes it: `aw` → **ă**, `ow` → **ơ**, `uw` → **ư**. It works on the whole vowel group and can wait until the end of the syllable: `chuaw` → **chưa**, `nguoiwf` → **người**, `truongwf` → **trường**. After `h`, `kh` or `th`, `uow` gives **uơ** (`thuowr` → **thuở**) and becomes **ươ** once the syllable continues (`thuowng` → **thương**). Repeat `w` to get your letters back with a literal **w**: `uww` → **uw**, `uoww` → **uow**.
 
 You can change a tone before leaving the syllable: `toanfs` → **toán**. Use `z` to remove just the tone (`tieengsz` → **tiêng**), or repeat the tone key to type it literally (`toanss` → **toans**).
 
