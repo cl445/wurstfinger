@@ -465,11 +465,6 @@ struct KeyView: View {
         // and the key no extra layout container.
         return ZStack {
             ForEach(Self.hintGestureOrder, id: \.self) { gesture in
-                // Render a hint when it has a text label, or when the action
-                // maps to an icon (globe, dismiss, copy/cut/paste). Utility
-                // icon hints carry an empty label on purpose — their glyph is
-                // derived from the action, so gating on the label alone would
-                // hide them entirely.
                 if let binding = key.bindings[gesture],
                    let alignment = Self.hintAlignments[gesture] {
                     if binding.action == .switchToNextLanguage {
@@ -481,9 +476,8 @@ struct KeyView: View {
                                 .padding(Self.hintEdgePadding(for: gesture, horizontal: hPad, vertical: vPad))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
                         }
-                    } else if !binding.label.isEmpty || Self.hintIcon(for: binding.action) != nil,
-                              isLabelVisible(binding) {
-                        hintContent(for: binding)
+                    } else if Self.hasHintContent(binding), isLabelVisible(binding) {
+                        Self.hintContent(for: binding, fontSize: scaledHintFontSize, theme: theme)
                             .fixedSize()
                             .padding(Self.hintEdgePadding(for: gesture, horizontal: hPad, vertical: vPad))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
@@ -492,6 +486,14 @@ struct KeyView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// Whether a binding has anything to draw as a hint: a text label, or an
+    /// action that maps to an icon (globe, dismiss, copy/cut/paste). Utility
+    /// icon hints carry an empty label on purpose — their glyph is derived
+    /// from the action, so gating on the label alone would hide them entirely.
+    static func hasHintContent(_ binding: KeyBinding) -> Bool {
+        !binding.label.isEmpty || hintIcon(for: binding.action) != nil
     }
 
     /// Whether the icon is a "globe-style" hint (globe, dismiss) that gets
@@ -503,18 +505,21 @@ struct KeyView: View {
         }
     }
 
+    /// One hint glyph in the theme color of its kind. Static so that
+    /// `ThemeMiniature` draws its hints through the same mapping of binding to
+    /// color role instead of a copy that could drift.
     @ViewBuilder
-    private func hintContent(for binding: KeyBinding) -> some View {
-        if let iconName = Self.hintIcon(for: binding.action) {
-            if Self.isGlobeStyleIcon(for: binding.action) {
+    static func hintContent(for binding: KeyBinding, fontSize: CGFloat, theme: ResolvedTheme) -> some View {
+        if let iconName = hintIcon(for: binding.action) {
+            if isGlobeStyleIcon(for: binding.action) {
                 // Globe / dismiss: larger, bolder for discoverability
                 Image(systemName: iconName)
-                    .font(.system(size: scaledHintFontSize * 0.75, weight: .medium))
+                    .font(.system(size: fontSize * 0.75, weight: .medium))
                     .foregroundStyle(theme.hintIconProminent)
             } else {
                 // Copy / paste / cut: smaller, lighter to avoid visual clutter
                 Image(systemName: iconName)
-                    .font(.system(size: scaledHintFontSize * 0.6, weight: .regular))
+                    .font(.system(size: fontSize * 0.6, weight: .regular))
                     .foregroundStyle(theme.hintIconSubtle)
             }
         } else {
@@ -522,7 +527,7 @@ struct KeyView: View {
             let isLetter = binding.label.first?.isLetter ?? false
             Text(binding.label)
                 .font(.system(
-                    size: scaledHintFontSize,
+                    size: fontSize,
                     weight: isLetter ? .medium : .regular,
                     design: .rounded
                 ))

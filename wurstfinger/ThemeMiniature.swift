@@ -17,8 +17,8 @@ import SwiftUI
 /// rounded square, and every theme that differs only in how it treats utility
 /// keys — the reference look's white function labels against colored letters,
 /// for one — is indistinguishable. A miniature board shows the letter/utility
-/// split, the board color between the keys, the corner radius and the border
-/// in one glance, which is what makes the card able to carry the choice
+/// split, the swipe hints around each letter, the board color between the
+/// keys, the corner radius and the border in one glance, which is what makes the card able to carry the choice
 /// without a second, full-size preview on the same screen.
 struct ThemeMiniature: View {
     let theme: KeyboardThemeDefinition
@@ -28,10 +28,14 @@ struct ThemeMiniature: View {
     static let columns = 4
     static let rows = 4
 
-    /// Letters of the German center block. Hard-coded rather than read from a
-    /// `KeyboardDefinition`: this is a picture of a theme, not of a layout,
-    /// and it must render identically whatever language is selected.
-    private static let letterRows = [["a", "n", "i"], ["h", "d", "r"], ["t", "e", "s"]]
+    /// The keys of the German main mode. Always German, not the selected
+    /// language: this is a picture of a theme, not of a layout, and two themes
+    /// must differ on their cards only in what the theme changes.
+    static let keys: [String: KeyDefinition] =
+        KeyboardRegistry.load(id: LanguageDefinitions.german.id)?.mode(ModeNames.main)?.keys ?? [:]
+
+    /// The utility column beside the three letter rows.
+    private static let utilitySlots = [UtilitySlot.globe, UtilitySlot.symbols, UtilitySlot.delete]
 
     /// Board padding and key gap as fractions of the board's width, so the
     /// miniature keeps its proportions at every size it is drawn at — the
@@ -73,6 +77,9 @@ struct ThemeMiniature: View {
         // aspect ratio is what lets the miniature live in a flexible grid cell
         // and still hand `GeometryReader` a finite height.
         .aspectRatio(1, contentMode: .fit)
+        // Hints sit at the physical edge their swipe points to, as on the
+        // keyboard — see `KeyView.hintAlignments`.
+        .environment(\.layoutDirection, .leftToRight)
         // Decoration beside a label that already names the theme.
         .accessibilityHidden(true)
     }
@@ -103,15 +110,17 @@ struct ThemeMiniature: View {
 
     private func grid(_ resolved: ResolvedTheme, width: CGFloat, side: CGFloat, gap: CGFloat) -> some View {
         Grid(horizontalSpacing: gap, verticalSpacing: gap) {
-            ForEach(Array(Self.letterRows.enumerated()), id: \.offset) { index, letters in
+            ForEach(Array(zip(GridSlot.allSlots, Self.utilitySlots)), id: \.1) { letterSlots, utilitySlot in
                 GridRow {
-                    ForEach(letters, id: \.self) { letter in
+                    ForEach(letterSlots, id: \.self) { slot in
                         key(resolved, width: width, side: side) {
-                            glyph(letter, color: resolved.mainLabel, side: side)
+                            glyph(Self.keys[slot]?.bindings[.tap]?.label ?? "", color: resolved.mainLabel, side: side)
+                            hints(at: slot, resolved: resolved, side: side)
                         }
                     }
                     key(resolved, width: width, side: side) {
-                        utilityGlyph(at: index, resolved: resolved, side: side)
+                        utilityGlyph(at: utilitySlot, resolved: resolved, side: side)
+                        hints(at: utilitySlot, resolved: resolved, side: side)
                     }
                 }
             }
@@ -131,13 +140,13 @@ struct ThemeMiniature: View {
         }
     }
 
-    /// Globe, the numeric-layer label and delete, in the order the real
-    /// utility column carries them.
-    @ViewBuilder private func utilityGlyph(at row: Int, resolved: ResolvedTheme, side: CGFloat) -> some View {
-        switch row {
-        case 0: icon("globe", color: resolved.hintIconProminent, side: side)
-        case 1: glyph("123", color: resolved.utilityLabel, side: side, weight: .medium)
-        default: icon("delete.left", color: resolved.utilityLabel, side: side)
+    /// The center of a utility key. The globe key has none: its globe is a
+    /// hint at the left edge, as on the keyboard.
+    @ViewBuilder private func utilityGlyph(at slot: String, resolved: ResolvedTheme, side: CGFloat) -> some View {
+        switch slot {
+        case UtilitySlot.symbols: glyph("123", color: resolved.utilityLabel, side: side, weight: .medium)
+        case UtilitySlot.delete: icon("delete.left", color: resolved.utilityLabel, side: side)
+        default: Color.clear
         }
     }
 
@@ -151,18 +160,19 @@ struct ThemeMiniature: View {
         _ resolved: ResolvedTheme,
         width: CGFloat,
         side: CGFloat,
-        @ViewBuilder label: () -> some View
+        @ViewBuilder content: () -> some View
     ) -> some View {
+        let label = ZStack { content() }
         let shape = RoundedRectangle(
             cornerRadius: Self.miniatureRadius(forKeyRadius: resolved.cornerRadius, boardWidth: width)
         )
         Group {
             if resolved.hasGlassKeys, #available(iOS 26.0, *) {
-                label().glassEffect(.regular.tint(KeyView.glassTint), in: shape)
+                label.glassEffect(.regular.tint(KeyView.glassTint), in: shape)
             } else if resolved.hasGlassKeys {
-                filled(shape, with: .bar, resolved: resolved, width: width).overlay(label())
+                filled(shape, with: .bar, resolved: resolved, width: width).overlay(label)
             } else {
-                filled(shape, with: resolved.keyColor, resolved: resolved, width: width).overlay(label())
+                filled(shape, with: resolved.keyColor, resolved: resolved, width: width).overlay(label)
             }
         }
         .frame(maxWidth: .infinity)
@@ -207,6 +217,50 @@ struct ThemeMiniature: View {
             .lineLimit(1)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The hints around a key's center. Too small to read in the template
+    /// chooser's row, but their colors are half of what a theme sets, and as
+    /// texture they still show how loud or quiet it draws them.
+    ///
+    /// The next-language hint is left out: the keyboard draws it only with
+    /// several languages selected.
+    private func hints(at slot: String, resolved: ResolvedTheme, side: CGFloat) -> some View {
+        let fontSize = Self.hintFontSize(forKeySide: side)
+        let paddingScale = fontSize / KeyboardConstants.FontSizes.hintReferenceFontSize
+
+        return ForEach(Self.hintBindings(at: slot), id: \.gesture) { gesture, binding in
+            KeyView.hintContent(for: binding, fontSize: fontSize, theme: resolved)
+                .fixedSize()
+                .padding(KeyView.hintEdgePadding(
+                    for: gesture,
+                    horizontal: KeyboardConstants.FontSizes.hintBaseHorizontalPadding * paddingScale,
+                    vertical: KeyboardConstants.FontSizes.hintBaseVerticalPadding * paddingScale
+                ))
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: KeyView.hintAlignments[gesture] ?? .center
+                )
+        }
+    }
+
+    /// Hint size at miniature scale, without the keyboard's readability floor:
+    /// the floor would make the hints as large as the letters here.
+    static func hintFontSize(forKeySide side: CGFloat) -> CGFloat {
+        side * KeyboardConstants.FontSizes.hintBaseSize / KeyboardConstants.KeyDimensions.height
+    }
+
+    /// The hints the key at `slot` shows, in the keyboard's drawing order.
+    static func hintBindings(at slot: String) -> [(gesture: GestureType, binding: KeyBinding)] {
+        guard let key = keys[slot] else { return [] }
+        return KeyView.hintGestureOrder.compactMap { gesture in
+            guard let binding = key.bindings[gesture],
+                  binding.action != .switchToNextLanguage,
+                  KeyView.hasHintContent(binding)
+            else { return nil }
+            return (gesture, binding)
+        }
     }
 
     private func icon(_ systemImage: String, color: Color, side: CGFloat) -> some View {

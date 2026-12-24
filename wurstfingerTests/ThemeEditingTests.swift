@@ -395,6 +395,21 @@ struct SeparateDarkThemeTests {
 // MARK: - Miniature scaling
 
 struct ThemeMiniatureTests {
+    /// The keys come from a lookup that fails silently to an empty board, and
+    /// a theme's hint colors are only visible on its card if hints of every
+    /// kind are drawn: letters, symbols, and both icon weights.
+    @Test func miniatureShowsHintsOfEveryColorRole() {
+        #expect(GridSlot.allSlots.joined().allSatisfy { ThemeMiniature.keys[$0]?.bindings[.tap]?.label.isEmpty == false })
+
+        let hints = ThemeMiniature.keys.keys.flatMap { ThemeMiniature.hintBindings(at: $0) }.map(\.binding)
+        #expect(hints.contains { $0.label.first?.isLetter == true })
+        #expect(hints.contains { $0.label.first?.isLetter == false })
+        #expect(hints.contains { $0.action == .advanceToNextInputMode })
+        #expect(hints.contains { $0.action == .copy })
+        // Drawn only with several languages selected, so never on a card.
+        #expect(!hints.contains { $0.action == .switchToNextLanguage })
+    }
+
     /// Two copies that differ only in radius or border must not render as the
     /// same rounded rectangle on their cards.
     @Test func miniatureScalesRadiusAndBorderToItsKey() {
