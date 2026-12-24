@@ -87,6 +87,40 @@ struct AutoCapitalizationTests {
         #expect(AutoCapitalization.shouldCapitalize(context: "吗？"))
     }
 
+    // MARK: - Closing quotes and brackets after the sentence end
+
+    @Test(arguments: [
+        "He said \"Stop.\" ", "She asked: “Why now?” ", "Er rief „Halt!“ ", "Il dit «Stop.» ", "Il dit « Stop. » ",
+        "Hän sanoi »Seis.» ", "'Don't stop.' ", "(Really?) ", "(See the note below.) ", "[Did it work?]\n",
+        "He said \"(See the note.)\" ", "他说：“好。” ", "他说：“好。”",
+    ])
+    func capitalizeAfterSentenceEndInsideClosingMarks(context: String) {
+        #expect(AutoCapitalization.shouldCapitalize(context: context))
+    }
+
+    /// An abbreviation or ellipsis in front of a closing mark is not a sentence
+    /// end, and neither is a closing mark without a sentence ender.
+    @Test(arguments: [
+        "Fruit (e.g.) ", "Obst (z. B.) ", "Äpfel (usw.) ", "in winter (Jan.) ", "the \"etc.\" ", "the \"U.S.\" ",
+        "He said \"Well…\" ", "He said \"Well...\" ", "(…) ", "(...) ", "1.) ", "He said \"stop\" ", "Hello (again) ",
+        "He said \"Stop.\"", "Nice :) ", "() ", ") ",
+    ])
+    func noCapitalizeAfterClosingMarksWithoutSentenceEnd(context: String) {
+        #expect(!AutoCapitalization.shouldCapitalize(context: context))
+    }
+
+    // MARK: - Greek question mark
+
+    @Test(arguments: ["Τι κάνεις; ", "Τι κάνεις\u{37E} ", "Ρώτησε «Τι κάνεις;» "])
+    func semicolonEndsASentenceInGreekOnly(context: String) {
+        for (languageId, isCapitalized) in [("el_GR", true), ("de_DE", false), ("ru_RU", false)] {
+            let (vm, target) = makeViewModel(languageId: languageId)
+            vm.sharedDefaults.set(true, forKey: SettingsKey.autoCapitalizeEnabled.rawValue)
+            target.documentContextBeforeInput = context
+            #expect(vm.evaluateAutoCapitalization() == isCapitalized, "[\(languageId)] \(context)")
+        }
+    }
+
     // MARK: - shouldCapitalizeImmediately tests (pure logic)
 
     @Test func immediateCapitalizeAfterSpanishOpeningQuestion() {

@@ -262,7 +262,7 @@ extension KeyboardViewModel {
            AutoCapitalization.shouldCapitalizeImmediately(after: String(last)) {
             return true
         }
-        return AutoCapitalization.shouldCapitalize(context: context)
+        return AutoCapitalization.shouldCapitalize(context: context, locale: pipelineLocale)
     }
 
     /// Engages the shifted mode for the next key. Only fires from `main`:
