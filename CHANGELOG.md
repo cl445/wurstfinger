@@ -4,9 +4,9 @@
 
 ### Added
 
-- Holding a letter key can type it as a capital. The "Type Numbers by Holding" switch is now a choice between off, numbers and capital letters; whoever had numbers switched on keeps them (#308)
 - The naming glossary is now checkable: its vocabulary lives in `glossary.toml` with a zone per term (internal, persisted, or user-facing contract), `scripts/check_naming.py` reports every identifier that contradicts it, and `.naming-budget.json` freezes the existing backlog per file so it can shrink but never grow. Sections 7 to 9 of `docs/GLOSSARY.md` are generated from the same source, so the list of rejected spellings and the list of what is actually enforced cannot drift apart
 - A "Western Digits" setting for Arabic, Persian, Urdu, Hindi and Thai: numeric mode, holding a key and holding the space bar type 0-9 instead of the script's own digits. Off by default, and shown only when one of these languages is enabled. Number, decimal and phone fields get 0-9 without it
+- Holding a letter key can type it as a capital. The "Type Numbers by Holding" switch is now a choice between off, numbers and capital letters; whoever had numbers switched on keeps them (#308)
 
 ### Changed
 
