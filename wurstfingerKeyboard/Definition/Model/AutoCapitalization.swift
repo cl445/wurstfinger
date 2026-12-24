@@ -18,6 +18,13 @@ enum AutoCapitalization {
         "۔", // Arabic full stop (Urdu)
     ]
 
+    /// Sentence enders of a single language, keyed by language code. Greek writes
+    /// its question mark as `;`. U+037E needs no entry: `Character` compares by
+    /// canonical equivalence, which makes the two equal.
+    static let localSentenceEnders: [String: Set<Character>] = [
+        "el": [";"],
+    ]
+
     /// CJK sentence-ending punctuation. CJK text has no inter-sentence spaces,
     /// so these trigger capitalization even without trailing whitespace.
     static let cjkSentenceEnders: Set<Character> = [
@@ -55,29 +62,104 @@ enum AutoCapitalization {
         return sentenceTerminators[language] ?? defaultSentenceTerminator
     }
 
+    /// Opening marks for each mark that can close a quotation. Several per mark
+    /// where languages disagree: `»` closes `«` in French, but `»` in Finnish.
+    private static let quotationOpeners: [Character: Set<Character>] = [
+        "\"": ["\""], "'": ["'"],
+        "”": ["“", "”", "„"], "“": ["„"], "’": ["‘", "’", "‚"], "‘": ["‚"],
+        "»": ["«", "»"], "«": ["»"], "›": ["‹", "›"], "‹": ["›"],
+        "」": ["「"], "』": ["『"],
+    ]
+
+    private static let bracketOpeners: [Character: Set<Character>] = [
+        ")": ["("], "]": ["["], "}": ["{"], "）": ["（"],
+    ]
+
     /// Determines if the next character should be capitalized based on context.
-    /// Returns true at the start of text or after sentence-ending punctuation followed by whitespace.
-    static func shouldCapitalize(context: String?) -> Bool {
+    /// Returns true at the start of text or after sentence-ending punctuation
+    /// followed by whitespace, with or without closing quotes and brackets in
+    /// between. `locale` adds the enders only that language uses.
+    static func shouldCapitalize(context: String?, locale: Locale? = nil) -> Bool {
         // At start of text field
         guard let context else { return true }
-        if context.isEmpty { return true }
 
-        // Only whitespace means start of input
-        if context.allSatisfy(\.isWhitespace) { return true }
+        // Only whitespace (or nothing) means start of input
+        var text = trimmingTrailingWhitespace(context[...])
+        guard !text.isEmpty else { return true }
+        let isFollowedByWhitespace = text.endIndex != context.endIndex
 
-        guard let lastChar = context.last else { return false }
-
-        if lastChar.isWhitespace {
-            // A Western ender only triggers when actually followed by whitespace,
-            // so "e.g" does not capitalize the "g" (the ender has no trailing
-            // space) while "Hello. " does.
-            guard let lastNonWhitespace = context.reversed().first(where: { !$0.isWhitespace })
-            else { return true }
-            return sentenceEnders.contains(lastNonWhitespace)
+        var innermostClosingMark: Character?
+        while let last = text.last, quotationOpeners[last] != nil || bracketOpeners[last] != nil {
+            innermostClosingMark = last
+            text.removeLast()
+            // French sets a space inside its guillemets: « Stop. »
+            if last == "»" || last == "›" {
+                text = trimmingTrailingWhitespace(text)
+            }
         }
 
-        // No trailing whitespace: only CJK enders (which need no space) trigger.
-        return cjkSentenceEnders.contains(lastChar)
+        // A Western ender only triggers when actually followed by whitespace,
+        // so "e.g" does not capitalize the "g" (the ender has no trailing
+        // space) while "Hello. " does. CJK enders need no space.
+        guard let ender = text.last, isSentenceEnder(ender, locale: locale),
+              isFollowedByWhitespace || cjkSentenceEnders.contains(ender)
+        else { return false }
+
+        guard let innermostClosingMark else { return true }
+        switch ender {
+        case ".": return isSentence(text.dropLast(), closedBy: innermostClosingMark)
+        case "…": return false
+        default: return true
+        }
+    }
+
+    private static func isSentenceEnder(_ character: Character, locale: Locale?) -> Bool {
+        if sentenceEnders.contains(character) { return true }
+        guard let language = locale?.language.languageCode?.identifier else { return false }
+        return localSentenceEnders[language]?.contains(character) == true
+    }
+
+    private static func trimmingTrailingWhitespace(_ text: Substring) -> Substring {
+        var trimmed = text
+        while trimmed.last?.isWhitespace == true {
+            trimmed.removeLast()
+        }
+        return trimmed
+    }
+
+    /// Whether the text between a closing mark and its opening one reads as a
+    /// sentence, so that the period in front of the closing mark ends it. An
+    /// abbreviation there — (e.g.), (usw.), "U.S." — or the last dot of an
+    /// ellipsis does not. In brackets a single word is taken for an
+    /// abbreviation too: (Jan.), (Inc.). In doubt the answer is no, which costs
+    /// a missing capital rather than a wrong one.
+    ///
+    /// - Parameters:
+    ///   - text: Everything before the period.
+    ///   - closingMark: The mark directly after the period.
+    private static func isSentence(_ text: Substring, closedBy closingMark: Character) -> Bool {
+        let isBracket = bracketOpeners[closingMark] != nil
+        let openers = bracketOpeners[closingMark] ?? quotationOpeners[closingMark] ?? []
+        // Preceded by a letter it is an apostrophe, not an opening mark.
+        let opening = text.indices.last { index in
+            openers.contains(text[index])
+                && (index == text.startIndex || !text[text.index(before: index)].isLetter)
+        }
+        // The host may cut the context off before the opening quote.
+        guard opening != nil || !isBracket else { return false }
+        let enclosed = opening.map { text[text.index(after: $0)...] } ?? text
+
+        let words = enclosed.split(whereSeparator: \.isWhitespace)
+        guard let lastWord = words.last, words.count > 1 || !isBracket else { return false }
+        return enclosed.first(where: \.isLetter)?.isUppercase == true
+            && !lastWord.contains(".")
+            && lastWord.count(where: { $0.isLetter || $0.isNumber }) > 1
+    }
+
+    /// Whether the cursor stands where a new word begins: at the start of the
+    /// text or behind whitespace. For fields that capitalize every word.
+    static func isAtWordStart(context: String?) -> Bool {
+        context?.last?.isWhitespace ?? true
     }
 
     /// Determines if the next character should be capitalized immediately (without space).

@@ -26,6 +26,7 @@
 - [ ] Verify App Store Release workflow succeeds: `gh run list --workflow="App Store Release" --limit 3`
 - [ ] Check App Store Connect: correct version, release notes, and build
 - [ ] Switch back to `develop`: `git checkout develop`
+- [ ] As soon as Apple approves the version: bump `MARKETING_VERSION` on `develop` to the next version (all targets). App Store Connect takes no further builds for an approved version, so the nightly TestFlight upload fails until then
 
 ## Troubleshooting
 
@@ -37,11 +38,24 @@ The `MARKETING_VERSION` bump is missing from the Xcode project. Verify with:
 grep MARKETING_VERSION Wurstfinger.xcodeproj/project.pbxproj
 ```
 
-Fix, commit, force-update the tag, and re-trigger the workflow.
+Fix, commit, then see "Re-running a failed release".
+
+### Re-running a failed release
+
+After fixing the problem on the release commit's branch, move the tag to the fixed commit and start the workflow **for that tag**:
+
+```bash
+git tag -f vX.Y.Z && git push -f origin vX.Y.Z
+gh workflow run appstore-release.yml --ref vX.Y.Z
+```
+
+Do not use "Re-run jobs" after a fix: it builds the original commit again. A dispatch without `--ref` would build `develop`; the workflow refuses that, because it only accepts a tag that matches `MARKETING_VERSION`.
 
 ### App Store Connect asks to "select a build"
 
-Fastlane's `upload_to_app_store` needs the `build_number` parameter to attach the uploaded build to the version. Without it, the version is created but no build is selected. This is already configured in the Fastfile — if it happens anyway, check that `get_build_number` returns the correct value.
+The release lane uploads the build it has just made, and the build can only be selected once App Store Connect has finished processing it. Check its status under TestFlight, then select it by hand on the version page.
+
+Do not pass `build_number` to `upload_to_app_store`: that option selects a build that is already uploaded and skips uploading the new one.
 
 ### Build shows "missing compliance" in App Store Connect
 

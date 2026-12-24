@@ -26,6 +26,9 @@ struct DataDrivenKeyboardRootView: View {
     @AppStorage(SettingsKey.keyboardStyle.rawValue, store: SharedDefaults.store)
     private var keyboardStyle: KeyboardStyle = KeyRenderSettings.stock.keyboardStyle
 
+    @AppStorage(SettingsKey.cutAllEnabled.rawValue, store: SharedDefaults.store)
+    private var isCutAllEnabled = KeyRenderSettings.stock.isCutAllEnabled
+
     @AppStorage(SettingsKey.areLetterLabelsHidden.rawValue, store: SharedDefaults.store)
     private var areLetterLabelsHidden = KeyRenderSettings.stock.areLetterLabelsHidden
 
@@ -48,9 +51,10 @@ struct DataDrivenKeyboardRootView: View {
     private var renderSettings: KeyRenderSettings {
         KeyRenderSettings(
             keyboardStyle: keyboardStyle,
-            areLetterLabelsHidden: areLetterLabelsHidden,
-            areStandardSymbolLabelsHidden: areStandardSymbolLabelsHidden,
-            areExtraSymbolLabelsHidden: areExtraSymbolLabelsHidden,
+            isCutAllEnabled: isCutAllEnabled,
+            areLetterLabelsHidden: viewModel.isLabelHidden(.areLetterLabelsHidden, stored: areLetterLabelsHidden),
+            areStandardSymbolLabelsHidden: viewModel.isLabelHidden(.areStandardSymbolLabelsHidden, stored: areStandardSymbolLabelsHidden),
+            areExtraSymbolLabelsHidden: viewModel.isLabelHidden(.areExtraSymbolLabelsHidden, stored: areExtraSymbolLabelsHidden),
             longPressType: longPressType
         )
     }
@@ -83,8 +87,8 @@ struct DataDrivenKeyboardRootView: View {
                     onSlide: { key, phase in
                         viewModel.handleSlide(key, phase: phase)
                     },
-                    onLongPress: { key in
-                        viewModel.handleLongPress(key, type: longPressType)
+                    onLongPress: { key, type in
+                        viewModel.handleLongPress(key, type: type)
                     },
                     languageLabel: viewModel.currentLanguageLabel,
                     isLanguageLabelShown: viewModel.hasMultipleLanguages,

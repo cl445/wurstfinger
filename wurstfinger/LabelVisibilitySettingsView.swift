@@ -28,10 +28,9 @@ struct LabelVisibilitySettingsView: View {
     private var previewPosition = DeviceLayout.defaultKeyboardPosition
 
     var body: some View {
-        VStack(spacing: 16) {
+        PreviewSettingsLayout(spacing: 16, verticalPadding: 0) {
             InteractiveKeyboardPreview(aspectRatio: $previewAspectRatio, width: $previewWidth, position: $previewPosition)
-                .padding(.horizontal, 16)
-
+        } controls: {
             Form {
                 Section {
                     Toggle("Show Letters", isOn: Binding(

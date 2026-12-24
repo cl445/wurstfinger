@@ -77,5 +77,8 @@ struct LanguageDescriptorTests {
         #expect(definition.id == descriptor.id)
         #expect(definition.title == descriptor.title)
         #expect(definition.localeIdentifier == descriptor.localeIdentifier)
+        #expect(
+            LanguageMetadata(from: descriptor).hasNativeDigits == (definition.numericDigits != NumericLayouts.westernDigits)
+        )
     }
 }

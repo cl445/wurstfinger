@@ -60,9 +60,12 @@ struct KeyboardHealthView: View {
 
     private var emptySection: some View {
         Section {
-            Text("No events recorded yet. Open the keyboard once, then pull to refresh.")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            Text(
+                // swiftlint:disable:next line_length
+                "No events recorded yet. Recording needs Full Access; without it this log stays empty. If Full Access is on, open the keyboard once, then pull to refresh."
+            )
+            .font(.caption)
+            .foregroundColor(.secondary)
         }
     }
 
@@ -83,7 +86,7 @@ struct KeyboardHealthView: View {
         } footer: {
             Text(
                 // swiftlint:disable:next line_length
-                "Every keyboard appearance records at least one entry. If the system keyboard showed instead of Wurstfinger and no entry exists for that moment, iOS did not launch the extension at all — typically due to system memory pressure."
+                "With Full Access on, every keyboard appearance records at least one entry. If the system keyboard showed instead of Wurstfinger and no entry exists for that moment, iOS did not launch the extension at all, typically due to system memory pressure. While Full Access is off, nothing is recorded, so a gap says nothing about iOS."
             )
         }
     }

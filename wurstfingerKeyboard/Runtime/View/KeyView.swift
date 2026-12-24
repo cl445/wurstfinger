@@ -16,6 +16,8 @@ import SwiftUI
 /// setting changes and hands every key the fresh values.
 struct KeyRenderSettings: Equatable {
     var keyboardStyle: KeyboardStyle = .classic
+    /// Decides whether assistive technologies are offered the cut-all action.
+    var isCutAllEnabled = false
     var areLetterLabelsHidden = false
     var areStandardSymbolLabelsHidden = false
     var areExtraSymbolLabelsHidden = false
@@ -44,7 +46,7 @@ struct KeyView: View {
     /// Handles a long press on this key; returns whether it dispatched an
     /// action (a handled long press consumes the touch). Long-press detection
     /// only runs when this is set and the user setting is enabled.
-    var onLongPress: ((KeyDefinition) -> Bool)?
+    var onLongPress: ((KeyDefinition, LongPressType) -> Bool)?
     /// Shared swipe-trail collector, supplied by `KeyboardGridView`. Forwarded
     /// to whichever gesture modifier this key uses; nil means no trail
     /// (previews, tests).
@@ -124,7 +126,9 @@ struct KeyView: View {
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(key.id)
         .accessibilityAddTraits(.isButton)
-        .modifier(KeyAccessibilityActions(key: key, onGesture: onGesture))
+        .modifier(KeyAccessibilityActions(
+            key: key, isCutAllEnabled: settings.isCutAllEnabled, onGesture: onGesture
+        ))
         // The whole cell is the touch target. Adjacent cells tile the surface
         // with no gaps, so a plain rectangle covers it fully.
         .contentShape(Rectangle())
@@ -262,7 +266,7 @@ struct KeyView: View {
     /// setting is off or no handler is wired up (preview contexts).
     private var longPressHandler: (() -> Bool)? {
         guard settings.longPressType != .off, let onLongPress else { return nil }
-        return { onLongPress(key) }
+        return { onLongPress(key, settings.longPressType) }
     }
 
     // MARK: - View Construction

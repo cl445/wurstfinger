@@ -5,10 +5,10 @@ To test the Wurstfinger keyboard:
    - Open Settings > General > Keyboard > Keyboards
    - Tap "Add New Keyboard..."
    - Select "Wurstfinger"
-3. Optionally enable "Allow Full Access" for haptic feedback:
+3. Optionally enable "Allow Full Access":
    - Tap "Wurstfinger" in the keyboard list
    - Toggle "Allow Full Access"
-   - Note: Full Access is only used for haptic feedback, no data is collected
+   - Note: Full Access enables haptic feedback, copy/cut/paste gestures, and saving state from within the keyboard to the storage it shares with the app (last used language, local diagnostics log). The clipboard is accessed only when the user makes a copy, cut or paste gesture; its contents are not stored or sent. No data is collected. Typing, cursor movement and deletion work without Full Access.
 4. Open any app with text input (e.g., Notes, Messages)
 5. Tap the globe icon (🌐) on the keyboard to switch to Wurstfinger
 6. Type by tapping the center of keys, or swipe in 8 directions for additional characters

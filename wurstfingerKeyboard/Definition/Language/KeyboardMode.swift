@@ -60,6 +60,18 @@ struct KeyboardMode: Codable, Equatable {
         )
     }
 
+    /// Returns a copy with the key of the same id replaced, or unchanged if this
+    /// mode has no such key.
+    func replacingKey(_ key: KeyDefinition) -> KeyboardMode {
+        guard keys[key.id] != nil else { return self }
+        var updatedKeys = keys
+        updatedKeys[key.id] = key
+        return KeyboardMode(
+            name: name, keys: updatedKeys, arrangements: arrangements,
+            autoTransitions: autoTransitions
+        )
+    }
+
     /// Returns a copy with a specific binding removed from a key.
     func removingBinding(keyId: String, gesture: GestureType) -> KeyboardMode {
         guard var key = keys[keyId] else { return self }

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import WurstfingerApp
 
 struct AutoCapitalizationTests {
@@ -85,6 +86,40 @@ struct AutoCapitalizationTests {
         #expect(AutoCapitalization.shouldCapitalize(context: "你好。"))
         #expect(AutoCapitalization.shouldCapitalize(context: "什么！"))
         #expect(AutoCapitalization.shouldCapitalize(context: "吗？"))
+    }
+
+    // MARK: - Closing quotes and brackets after the sentence end
+
+    @Test(arguments: [
+        "He said \"Stop.\" ", "She asked: “Why now?” ", "Er rief „Halt!“ ", "Il dit «Stop.» ", "Il dit « Stop. » ",
+        "Hän sanoi »Seis.» ", "'Don't stop.' ", "(Really?) ", "(See the note below.) ", "[Did it work?]\n",
+        "He said \"(See the note.)\" ", "他说：“好。” ", "他说：“好。”",
+    ])
+    func capitalizeAfterSentenceEndInsideClosingMarks(context: String) {
+        #expect(AutoCapitalization.shouldCapitalize(context: context))
+    }
+
+    /// An abbreviation or ellipsis in front of a closing mark is not a sentence
+    /// end, and neither is a closing mark without a sentence ender.
+    @Test(arguments: [
+        "Fruit (e.g.) ", "Obst (z. B.) ", "Äpfel (usw.) ", "in winter (Jan.) ", "the \"etc.\" ", "the \"U.S.\" ",
+        "He said \"Well…\" ", "He said \"Well...\" ", "(…) ", "(...) ", "1.) ", "He said \"stop\" ", "Hello (again) ",
+        "He said \"Stop.\"", "Nice :) ", "() ", ") ",
+    ])
+    func noCapitalizeAfterClosingMarksWithoutSentenceEnd(context: String) {
+        #expect(!AutoCapitalization.shouldCapitalize(context: context))
+    }
+
+    // MARK: - Greek question mark
+
+    @Test(arguments: ["Τι κάνεις; ", "Τι κάνεις\u{37E} ", "Ρώτησε «Τι κάνεις;» "])
+    func semicolonEndsASentenceInGreekOnly(context: String) {
+        for (languageId, isCapitalized) in [("el_GR", true), ("de_DE", false), ("ru_RU", false)] {
+            let (vm, target) = makeViewModel(languageId: languageId)
+            vm.sharedDefaults.set(true, forKey: SettingsKey.autoCapitalizeEnabled.rawValue)
+            target.documentContextBeforeInput = context
+            #expect(vm.evaluateAutoCapitalization() == isCapitalized, "[\(languageId)] \(context)")
+        }
     }
 
     // MARK: - shouldCapitalizeImmediately tests (pure logic)
@@ -485,5 +520,145 @@ struct AutoCapitalizationTests {
 
         vm.dispatchAction(.commitText("Hello. "))
         #expect(vm.activeModeName == ModeNames.main)
+    }
+
+    // MARK: - Capitalization the host field asks for
+
+    @Test func fieldWithoutAutocapitalizationNeverEngagesShift() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.autocapitalizationType = UITextAutocapitalizationType.none
+        target.documentContextBeforeInput = nil
+
+        vm.refreshAutoCapitalization()
+        #expect(vm.activeModeName == ModeNames.main)
+        vm.dispatchAction(.commitText("john. "))
+        #expect(vm.activeModeName == ModeNames.main)
+    }
+
+    @Test(arguments: [UITextAutocapitalizationType?.none, .some(.sentences)])
+    func sentenceFieldsAndSilentFieldsCapitalizeSentences(type: UITextAutocapitalizationType?) {
+        let (vm, target) = makeAutoCapViewModel()
+        target.autocapitalizationType = type
+
+        target.documentContextBeforeInput = ""
+        #expect(vm.evaluateAutoCapitalization() == true)
+        target.documentContextBeforeInput = "Hello "
+        #expect(vm.evaluateAutoCapitalization() == false)
+        target.documentContextBeforeInput = "Hello. "
+        #expect(vm.evaluateAutoCapitalization() == true)
+    }
+
+    @Test func wordFieldsCapitalizeEveryWord() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.autocapitalizationType = .words
+        target.documentContextBeforeInput = nil
+
+        vm.refreshAutoCapitalization()
+        vm.handleGesture(.tap, keyId: GridSlot.topLeft, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.main)
+        vm.handleGesture(.tap, keyId: GridSlot.topLeft, isReturn: false)
+        vm.handleSlide(CommonKeys.spacebar(), phase: .tap)
+        vm.handleGesture(.tap, keyId: GridSlot.topLeft, isReturn: false)
+        #expect(target.documentContextBeforeInput == "Aa A")
+    }
+
+    @Test func allCharacterFieldsKeepShiftEngaged() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.autocapitalizationType = .allCharacters
+        target.documentContextBeforeInput = nil
+
+        vm.refreshAutoCapitalization()
+        for _ in 0 ..< 3 {
+            vm.handleGesture(.tap, keyId: GridSlot.topLeft, isReturn: false)
+        }
+        #expect(target.documentContextBeforeInput == "AAA")
+        #expect(vm.activeModeName == ModeNames.shifted)
+    }
+
+    @Test(arguments: [UITextAutocapitalizationType.none, .words, .allCharacters])
+    func fieldTypeDoesNothingWhileTheUserSettingIsOff(type: UITextAutocapitalizationType) {
+        let (vm, target) = makeViewModel(languageId: "de_DE")
+        target.autocapitalizationType = type
+        #expect(vm.evaluateAutoCapitalization() == nil)
+    }
+
+    @Test func shiftFollowsTheFieldTypeWhenTheFieldChanges() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.documentContextBeforeInput = nil
+        vm.refreshAutoCapitalization()
+        #expect(vm.activeModeName == ModeNames.shifted)
+
+        // The user moves on to a login field, then back.
+        target.autocapitalizationType = UITextAutocapitalizationType.none
+        vm.refreshAutoCapitalization()
+        #expect(vm.activeModeName == ModeNames.main)
+        target.autocapitalizationType = .sentences
+        vm.refreshAutoCapitalization()
+        #expect(vm.activeModeName == ModeNames.shifted)
+    }
+
+    @Test func manualShiftSurvivesAFieldWithoutAutocapitalization() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.autocapitalizationType = UITextAutocapitalizationType.none
+        vm.handleGesture(.swipeUp, keyId: GridSlot.midRight, isReturn: false)
+        vm.refreshAutoCapitalization()
+        #expect(vm.activeModeName == ModeNames.shifted)
+    }
+
+    // MARK: - Engagement after a mode or language switch
+
+    @Test func returningFromDigitsEngagesShiftAfterASentenceEnd() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.documentContextBeforeInput = "See you at 5"
+
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        vm.dispatchAction(.commitText("."))
+        vm.dispatchAction(.space)
+        #expect(vm.activeModeName == ModeNames.numeric)
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.shifted)
+    }
+
+    @Test func returningFromDigitsMidSentenceStaysLowercase() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.documentContextBeforeInput = "See you at 5 "
+
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.main)
+    }
+
+    /// Where a capital is due, the user may still ask for lowercase or caps
+    /// lock; neither choice may be undone by the switch that makes it.
+    @Test func switchingAmongLetterModesKeepsTheChosenCase() {
+        let (vm, target) = makeAutoCapViewModel()
+        target.documentContextBeforeInput = nil
+        vm.refreshAutoCapitalization()
+
+        vm.handleGesture(.swipeUp, keyId: GridSlot.midRight, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.capsLock)
+        vm.handleGesture(.swipeDown, keyId: GridSlot.midRight, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.main)
+        vm.handleGesture(.swipeUp, keyId: GridSlot.midRight, isReturn: false)
+        vm.handleGesture(.swipeDown, keyId: GridSlot.midRight, isReturn: false)
+        #expect(vm.activeModeName == ModeNames.main)
+    }
+
+    @Test(arguments: [("", ModeNames.shifted), ("Hallo wel", ModeNames.main)])
+    func languageSwitchEngagesShiftWhereTheContextCallsForIt(context: String, expectedMode: String) {
+        let defaults = InMemoryUserDefaults()
+        LanguageSettings.saveEnabledLanguageIds(["de_DE", "en_US"], to: defaults)
+        defaults.set(true, forKey: SettingsKey.autoCapitalizeEnabled.rawValue)
+        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: false)
+        let target = MockTextTarget()
+        target.documentContextBeforeInput = context
+        vm.bindTextInputTarget(target)
+        vm.loadDefinition(for: "de_DE")
+        vm.refreshAutoCapitalization()
+
+        vm.handleGesture(.swipeRight, keyId: UtilitySlot.globe, isReturn: false)
+
+        #expect(vm.currentDefinition?.id == "en_US")
+        #expect(vm.activeModeName == expectedMode)
     }
 }

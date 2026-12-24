@@ -24,16 +24,21 @@ struct LanguageMetadata: Identifiable {
     let title: String
     let localeIdentifier: String
 
+    /// Whether the layout types digits of its own script (Arabic ١٢٣, Hindi १२३)
+    /// rather than 0–9 by default.
+    let hasNativeDigits: Bool
+
     /// The locale this language types in. Derived, so the identifier stays the
     /// single source of truth.
     var locale: Locale {
         Locale(identifier: localeIdentifier)
     }
 
-    init(id: String, title: String, localeIdentifier: String) {
+    init(id: String, title: String, localeIdentifier: String, hasNativeDigits: Bool = false) {
         self.id = id
         self.title = title
         self.localeIdentifier = localeIdentifier
+        self.hasNativeDigits = hasNativeDigits
     }
 
     /// Builds metadata from a descriptor without materialising its layout.
@@ -41,6 +46,7 @@ struct LanguageMetadata: Identifiable {
         id = descriptor.id
         title = descriptor.title
         localeIdentifier = descriptor.localeIdentifier
+        hasNativeDigits = descriptor.numericDigits != NumericLayouts.westernDigits
     }
 }
 

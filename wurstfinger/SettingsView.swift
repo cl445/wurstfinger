@@ -31,6 +31,9 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.numpadStyle.rawValue, store: SharedDefaults.store)
     private var numpadTypeRaw = NumpadType.phone.rawValue
 
+    @AppStorage(SettingsKey.areWesternDigitsEnabled.rawValue, store: SharedDefaults.store)
+    private var areWesternDigitsEnabled = false
+
     @AppStorage(SettingsKey.cursorMovementStyle.rawValue, store: SharedDefaults.store)
     private var cursorMovementTypeRaw = CursorMovementType.continuous.rawValue
 
@@ -63,14 +66,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.gestureTrailEnabled.rawValue, store: SharedDefaults.store)
     private var gestureTrailEnabled = false
 
-    @AppStorage(SettingsKey.keyboardFullAccess.rawValue, store: SharedDefaults.store)
-    private var hasFullAccess = false
-
-    /// Mirrors `HapticSettingsView`: an unset key means the keyboard has not
-    /// reported its Full Access status yet, which must not read as "denied".
-    private var hasSyncedFullAccess: Bool {
-        SharedDefaults.store.object(forKey: SettingsKey.keyboardFullAccess.rawValue) != nil
-    }
+    @ReportedFullAccess private var fullAccessStatus
 
     private let licenseURL = URL(string: "https://github.com/cl445/wurstfinger/blob/main/LICENSE")!
 
@@ -170,14 +166,21 @@ struct SettingsView: View {
             Toggle(isOn: $cutAllEnabled) {
                 SettingsRow(icon: "scissors", color: .red, title: "Cut All by Circling")
             }
-            .disabled(isFullAccessDenied)
         } header: {
             Text("Gestures")
         } footer: {
             // The explanation lives here rather than as a row subtitle: a
             // Toggle caps the height of its label, which clips the text in
             // languages whose title wraps. A footer is free to wrap.
-            Text(cutAllFooter)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(cutAllDescription)
+                if fullAccessStatus != .confirmed {
+                    Text(
+                        // swiftlint:disable:next line_length
+                        "Cutting to the clipboard requires Full Access. Enable it in **Settings › Wurstfinger › Keyboards › Wurstfinger › Allow Full Access**."
+                    )
+                }
+            }
         }
     }
 
@@ -217,6 +220,16 @@ struct SettingsView: View {
                 Text("Classic (7-8-9)").tag(NumpadType.classic.rawValue)
             } label: {
                 SettingsRow(icon: "number.square", color: .purple, title: "Numpad Style", subtitle: numpadTypeDescription)
+            }
+
+            if languageSettings.hasLanguageWithNativeDigits {
+                Toggle(isOn: $areWesternDigitsEnabled) {
+                    SettingsRow(
+                        icon: "1.square", color: .brown,
+                        title: "Western Digits",
+                        subtitle: String(localized: "Type 123 instead of native digits")
+                    )
+                }
             }
         } header: {
             Text("Appearance")
@@ -373,21 +386,12 @@ struct SettingsView: View {
         }
     }
 
-    /// Full Access is known to be missing — as opposed to not yet reported,
-    /// which happens before the keyboard has been opened once.
-    private var isFullAccessDenied: Bool {
-        hasSyncedFullAccess && !hasFullAccess
-    }
-
-    private var cutAllFooter: String {
-        if isFullAccessDenied {
-            return String(localized: "Cutting to the clipboard requires Full Access")
-        }
+    private var cutAllDescription: String {
         // The key keeps its clipboard gestures in both modes, so the text names
         // it by the label it carries in the letter mode, where the gesture is
         // found, and then says it survives the switch. Naming the numeric-mode
         // label instead is not possible: it is per language (abc, абв, かな).
-        return String(localized: """
+        String(localized: """
         Circle the 123 key to cut the text around the cursor. \
         Swipe down on the same key to paste it back. \
         Both gestures stay on the key after it switches the keyboard to numbers.

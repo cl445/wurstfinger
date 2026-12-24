@@ -3,7 +3,10 @@ name: App Store Release
 on:
   release:
     types: [published]
-  workflow_dispatch: # Allow manual trigger
+  workflow_dispatch: # Re-run for a tag: gh workflow run appstore-release.yml --ref vX.Y.Z
+
+permissions:
+  contents: read
 
 jobs:
   release:
@@ -11,6 +14,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      # A dispatch without --ref builds the default branch, which can hold
+      # commits that are not part of the release. Only the tag that matches the
+      # project's version may reach App Store Connect.
+      - name: Require the matching release tag
+        run: ./scripts/check-release-tag.sh "$GITHUB_REF"
 
       # The image default (Xcode 16.4 on macos-15) builds against the iOS 18
       # SDK, which App Store Connect rejects since April 2026. Select the
@@ -28,9 +37,9 @@ jobs:
           xcodebuild -version
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Install gems

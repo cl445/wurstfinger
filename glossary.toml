@@ -180,7 +180,7 @@ name = "string catalog key"
 zone = "C"
 definition = "In `Localizable.xcstrings` the English source string is itself the key. Rewording a UI string re-keys the entry and drops its translations in all other languages."
 rejected = []
-note = "156 keys across 22 languages. A case-only difference is a separate key and has already collided once (`Switch Keyboard` versus `Switch keyboard`)."
+note = "164 keys across 22 languages. A case-only difference is a separate key and has already collided once (`Switch Keyboard` versus `Switch keyboard`)."
 
 [[term]]
 name = "accessibilityIdentifier"
