@@ -6,11 +6,21 @@
 import Foundation
 
 /// `w` and `uw` both display `ư`, but repeating the key must restore `w`
-/// and `uw` respectively. Only the standalone shortcut needs keystroke state.
+/// and `uw` respectively. Only the standalone shortcut needs keystroke state:
+/// a first `w` types `ư`, a second replaces it with `w`, and a third directly
+/// after that types out the whole run, so `www` stays `www`.
 final class TelexInputMiddleware: ActionMiddleware {
     private let target: () -> TextInputTarget?
     private let composition: SequentialCompositionMiddleware
-    private var pending: (key: String, cursor: Cursor)?
+    /// The run of `w` keys so far, and the cursor behind its visible text.
+    private var pending: (keys: String, cursor: Cursor)?
+    /// Set after a letter was typed and the host still reports no context.
+    /// An empty field reports none either, but not once it holds a letter.
+    private var withheldContext: WithheldContext?
+
+    private struct WithheldContext: Equatable {
+        let document: UUID?
+    }
 
     /// Check that the next press still follows our insertion, not an unrelated
     /// `ư` after a field switch or caret move. Keep only a small cursor window.
@@ -26,6 +36,16 @@ final class TelexInputMiddleware: ActionMiddleware {
             before = String((prefix + text).suffix(window))
             after = String(target.documentContextAfterInput?.prefix(window) ?? "")
         }
+
+        private init(document: UUID?, before: String, after: String) {
+            self.document = document
+            self.before = before
+            self.after = after
+        }
+
+        func replacingLast(with text: String) -> Cursor {
+            Cursor(document: document, before: before.dropLast() + text, after: after)
+        }
     }
 
     init(target: @escaping () -> TextInputTarget?) {
@@ -36,39 +56,71 @@ final class TelexInputMiddleware: ActionMiddleware {
             deleteBackward: { target()?.deleteBackward() },
             selectedText: { target()?.selectedText },
             composeSuffix: ComposeEngine.composeTelexSyllable,
-            composeSingle: ComposeEngine.composeTelex
+            composeSingle: { _, _ in nil } // composeTelexSyllable covers single letters
         )
     }
 
     func process(_ context: ActionContext, next: (ActionContext) -> Void) {
+        guard let target = target() else {
+            pending = nil
+            next(context)
+            return
+        }
+        let document = WithheldContext(document: target.documentIdentifier)
+        if withheldContext != document || Self.reportsContext(target) {
+            withheldContext = nil
+        }
+        compose(context, target: target, next: next)
+        if case let .commitText(text) = context.action, text.last?.isLetter == true, !Self.reportsContext(target) {
+            withheldContext = document
+        }
+    }
+
+    private static func reportsContext(_ target: TextInputTarget) -> Bool {
+        target.documentContextBeforeInput?.isEmpty == false
+    }
+
+    private func compose(_ context: ActionContext, target: TextInputTarget, next: (ActionContext) -> Void) {
         let previous = pending
         pending = nil
         guard case let .commitText(key) = context.action, key == "w" || key == "W",
-              let target = target(), target.selectedText?.isEmpty != false
+              target.selectedText?.isEmpty != false
         else {
             composition.process(context, next: next)
             return
         }
 
-        var rewritten = context
-        if let previous, previous.cursor == Cursor(target) {
-            target.deleteBackward()
-            rewritten.action = .commitText(previous.key)
+        func commit(_ text: String) {
+            var rewritten = context
+            rewritten.action = .commitText(text)
             next(rewritten)
+        }
+
+        // Without context the cursor cannot be compared. The document is still
+        // the same, and every other key has cleared the pending run.
+        if let previous, withheldContext != nil || previous.cursor == Cursor(target) {
+            if previous.keys.count == 1 {
+                target.deleteBackward()
+                pending = (previous.keys + key, previous.cursor.replacingLast(with: previous.keys))
+                commit(previous.keys)
+            } else {
+                commit(previous.keys.dropFirst() + key)
+            }
             return
         }
 
-        // Shape (or undo) the preceding vowel first: aw, ow, uw and uow.
+        // Shape (or undo) the preceding nucleus first: aw, ow, uw and uow.
         // Only an unconsumed w starts a shortcut, including at an empty caret.
         composition.process(context) { resolved in
-            guard resolved.action == context.action else {
+            guard resolved.action == context.action, withheldContext == nil,
+                  ComposeEngine.canStartTelexHorn(after: target.documentContextBeforeInput ?? "")
+            else {
                 next(resolved)
                 return
             }
             let vowel = key == "w" ? "ư" : "Ư"
             pending = (key, Cursor(target, inserting: vowel))
-            rewritten.action = .commitText(vowel)
-            next(rewritten)
+            commit(vowel)
         }
     }
 }

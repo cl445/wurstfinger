@@ -89,7 +89,8 @@ struct TelexTypingTests {
 
     @Test(arguments: [
         ("twf", "từ"), ("wweb", "web"), ("W", "Ư"), ("Wweb", "Web"), ("WW", "W"), ("wW", "w"),
-        ("aw ow uw uow", "ă ơ ư ươ"), ("aww oww uww", "aw ow uw"), ("www", "wư"),
+        ("aw ow uw uow", "ă ơ ư ươ"), ("aww oww uww", "aw ow uw"), ("www", "www"),
+        ("WWW", "WWW"), ("wwoww", "wow"),
     ])
     func standaloneWTyping(keys: String, expected: String) {
         let (vm, target) = makeViewModel(languageId: "vi_VN")
@@ -97,6 +98,133 @@ struct TelexTypingTests {
             vm.dispatchAction(.commitText(String(key)))
         }
         #expect(target.documentContextBeforeInput == expected)
+    }
+
+    /// `w` types `ư` only where a syllable can still start its vowel.
+    @Test(arguments: [
+        "new", "news", "view", "review", "crew", "kiwi", "few", "jewel", "meow", "runway", "unwind", "kw", "qwt",
+        "5kWh", "NEW", "www.kiwi",
+    ])
+    func wOutsideAVietnameseNucleusStaysLiteral(word: String) {
+        #expect(typed(word) == word)
+    }
+
+    @Test(arguments: [
+        ("tw", "tư"), ("ngw", "ngư"), ("ddwngf", "đừng"), ("giwx", "giữ"), ("gixw", "giữ"), ("giww", "giw"),
+    ])
+    func wStartsANucleus(keys: String, expected: String) {
+        #expect(typed(keys) == expected)
+    }
+
+    /// `w` shapes the whole nucleus, wherever in the syllable it is typed.
+    @Test(arguments: [
+        ("muaw", "mưa"), ("chuaw", "chưa"), ("CHUAW", "CHƯA"), ("luuw", "lưu"), ("huuw", "hưu"),
+        ("nguoiwf", "người"), ("nguoifw", "người"), ("muoiw", "mươi"), ("ruouwj", "rượu"), ("moiws", "mới"),
+        ("guiwr", "gửi"), ("giuowngf", "giường"), ("quaw", "quă"), ("quowr", "quở"),
+        ("dduwong", "đương"), ("dduwongf", "đường"), ("nguwoif", "người"), ("DDUWONG", "ĐƯƠNG"),
+        ("hoangw", "hoăng"), ("truongwf", "trường"), ("truongfw", "trường"), ("trangws", "trắng"), ("banhw", "banhw"),
+        ("oow", "ơ"), ("aaw", "ă"), ("Uow", "Ươ"), ("uOw", "ưƠ"), ("aow", "aow"), ("muooiw", "mươi"),
+    ])
+    func wShapesTheWholeNucleus(keys: String, expected: String) {
+        #expect(typed(keys) == expected)
+    }
+
+    @Test(arguments: [
+        ("thuowr", "thuở"), ("thuwowr", "thuở"), ("huow", "huơ"), ("khuow", "khuơ"), ("THUOWR", "THUỞ"),
+        ("thuowng", "thương"), ("thuowngf", "thường"), ("thuowfng", "thường"), ("huowu", "hươu"), ("huowng", "hương"),
+        ("khuowu", "khươu"), ("huowi", "hươi"), ("thuongw", "thương"), ("chuow", "chươ"), ("nhuow", "nhươ"),
+    ])
+    func openUoAfterHKhThHooksOnlyTheO(keys: String, expected: String) {
+        #expect(typed(keys) == expected)
+    }
+
+    @Test(arguments: [
+        ("uoww", "uow"), ("duoww", "duow"), ("UOWW", "UOW"), ("uowws", "uows"), ("thuoww", "thuow"),
+        ("muaww", "muaw"), ("luuww", "luuw"), ("honww", "honw"), ("moiww", "moiw"),
+    ])
+    func repeatedWRestoresTheTypedLetters(keys: String, expected: String) {
+        #expect(typed(keys) == expected)
+    }
+
+    /// Every onset and coda of the spelling tables carries a tone typed last.
+    @Test(arguments: [
+        "", "b", "c", "ch", "d", "đ", "g", "gh", "h", "k", "kh", "l", "m", "n", "ng", "ngh", "nh",
+        "p", "ph", "q", "r", "s", "t", "th", "tr", "v", "x",
+    ])
+    func validOnsetAcceptsToneAfterCoda(onset: String) {
+        #expect(typed("ans", after: onset) == onset + "án")
+    }
+
+    @Test(arguments: ["", "c", "ch", "m", "n", "ng", "nh", "p", "t"])
+    func validCodaAcceptsTone(coda: String) {
+        #expect(typed("ta" + coda + "s") == "tá" + coda)
+    }
+
+    @Test(arguments: [
+        ("nghieengs", "nghiếng"), ("trangs", "tráng"),
+        ("fans", "fans"), ("blans", "blans"), ("wwans", "wans"), // no Vietnamese onset
+        ("cards", "cảds"), ("bangks", "bangks"), ("talks", "talks"), // no Vietnamese coda
+    ])
+    func toneAfterCodaNeedsAValidSyllable(keys: String, expected: String) {
+        #expect(typed(keys) == expected)
+    }
+
+    /// The letters before the caret match; only the text behind it moved on.
+    @Test func changedTextAfterCaretDoesNotEscapeAnUnrelatedHorn() {
+        let (vm, target) = makeViewModel(languageId: "vi_VN")
+        target.documentContextAfterInput = "a"
+        vm.dispatchAction(.commitText("w"))
+        target.documentContextAfterInput = "b"
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.documentContextBeforeInput == "uw")
+    }
+
+    /// A host that never reports context: the shortcut and its escape still
+    /// work in the empty field, and later keys stay literal.
+    @Test(arguments: [
+        ("w", "ư"), ("ww", "w"), ("wweb", "web"), ("www", "www"), ("new", "new"), ("a w", "a w"), ("news view", "news view"),
+    ])
+    func typingWithoutDocumentContext(keys: String, expected: String) {
+        let (vm, _) = makeViewModel(languageId: "vi_VN")
+        let target = ContextlessTextTarget()
+        vm.bindTextInputTarget(target)
+        for key in keys {
+            vm.dispatchAction(.commitText(String(key)))
+        }
+        #expect(target.text == expected)
+    }
+
+    @Test func withheldContextIsForgottenInAnotherField() {
+        let (vm, _) = makeViewModel(languageId: "vi_VN")
+        let target = ContextlessTextTarget()
+        target.documentIdentifier = UUID()
+        vm.bindTextInputTarget(target)
+        vm.dispatchAction(.commitText("n"))
+        target.text = ""
+        target.documentIdentifier = UUID()
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.text == "ư")
+    }
+
+    /// A chat field emptied by its Send button reports no context, like a
+    /// contextless host, but its context was visible after the last key.
+    @Test(arguments: ["w", "n"])
+    func clearedFieldStartsWithAHornAgain(key: String) {
+        let (vm, target) = makeViewModel(languageId: "vi_VN")
+        vm.dispatchAction(.commitText(key))
+        target.documentContextBeforeInput = nil
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.documentContextBeforeInput == "ư")
+    }
+
+    /// Hosts may report no context at the start of a paragraph.
+    @Test func emptyContextAfterALineBreakIsNotWithheld() {
+        let (vm, _) = makeViewModel(languageId: "vi_VN")
+        let target = ContextlessTextTarget()
+        vm.bindTextInputTarget(target)
+        vm.dispatchAction(.commitText("\n"))
+        vm.dispatchAction(.commitText("w"))
+        #expect(target.text == "\nư")
     }
 
     @Test func interveningEditsDisarmStandaloneW() {
@@ -171,4 +299,34 @@ struct TelexTypingTests {
 
         #expect(target.documentContextBeforeInput == "aa")
     }
+
+    /// Text on the vi_VN layout after typing `keys` behind `context`.
+    private func typed(_ keys: String, after context: String? = nil) -> String? {
+        let (vm, target) = makeViewModel(languageId: "vi_VN")
+        target.documentContextBeforeInput = context
+        for key in keys {
+            vm.dispatchAction(.commitText(String(key)))
+        }
+        return target.documentContextBeforeInput
+    }
+}
+
+/// A host that accepts edits but never reports the text around the caret.
+private final class ContextlessTextTarget: TextInputTarget {
+    var text = ""
+    var documentIdentifier: UUID?
+    let documentContextBeforeInput: String? = nil
+    let documentContextAfterInput: String? = nil
+    let selectedText: String? = nil
+    let hasFullAccess = false
+
+    func insertText(_ text: String) {
+        self.text += text
+    }
+
+    func deleteBackward() {
+        _ = text.popLast()
+    }
+
+    func adjustTextPosition(byCharacterOffset _: Int) {}
 }
