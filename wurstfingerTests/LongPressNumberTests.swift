@@ -140,7 +140,7 @@ struct LongPressNumberPipelineTests {
     @Test func longPressOnDeleteReportsUnhandled() {
         let (vm, target) = makeViewModel()
         // Delete shares SlideGestureHandler with space but has no long-press
-        // binding; the hold must not be consumed.
+        // binding: holding it repeats instead.
         let handled = vm.handleGesture(.longPress, keyId: UtilitySlot.delete, isReturn: false)
         #expect(!handled)
         #expect(target.events.isEmpty)

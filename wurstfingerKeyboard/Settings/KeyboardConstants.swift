@@ -230,6 +230,15 @@ enum KeyboardConstants {
         /// Distance to activate slide-delete (continuous deletion).
         static let slideActivationThreshold: CGFloat = 28
 
+        /// How long the finger must rest on the delete key before it starts
+        /// deleting repeatedly. Shorter than `LongPress.duration`: a hold on
+        /// delete has no competing meaning, so there is no accidental digit
+        /// to guard against.
+        static let holdRepeatDelay: TimeInterval = 0.5
+
+        /// Pause between two deletions while the key stays held.
+        static let holdRepeatInterval: TimeInterval = 0.1
+
         /// Distance per deletion step during slide-delete (one character).
         /// Decoupled from `SpaceGestures.dragStep` so delete and cursor
         /// sensitivity can be tuned independently.

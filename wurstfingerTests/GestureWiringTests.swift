@@ -81,7 +81,8 @@ struct GestureWiringTests {
         let handler = try slideHandler(for: UtilitySlot.delete, in: vm)
         #expect(handler.slideType == .delete)
         handler.onSlide(.tap)
-        #expect(target.events == [.deleteBackward])
+        handler.onSlide(.holdRepeated)
+        #expect(target.events == [.deleteBackward, .deleteBackward])
     }
 
     // MARK: - Assistive technologies

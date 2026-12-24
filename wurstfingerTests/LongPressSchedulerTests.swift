@@ -12,6 +12,7 @@ import Foundation
 import Testing
 @testable import WurstfingerApp
 
+@MainActor
 @Suite(.serialized)
 struct LongPressSchedulerTests {
     @Test func runFireWithPassingGuardConsumesTouch() {
@@ -88,6 +89,58 @@ struct LongPressSchedulerTests {
             #expect(!scheduler.isScheduled)
             #expect(!scheduler.consumedTouch)
         }
+    }
+
+    @Test func repeatingItemFiresUntilItsGuardFails() async {
+        let scheduler = LongPressScheduler()
+        var fires = 0
+        scheduler.scheduleRepeating(after: 0.01, every: 0.01) {
+            fires += 1
+            return fires < 4
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        #expect(fires == 4)
+        #expect(scheduler.consumedTouch)
+        #expect(!scheduler.isScheduled)
+    }
+
+    @Test func cancelStopsARepeatThatIsAlreadyRunning() async {
+        let scheduler = LongPressScheduler()
+        var fires = 0
+        scheduler.scheduleRepeating(after: 0.01, every: 0.01) {
+            fires += 1
+            return true
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        scheduler.cancel()
+        let firesAtCancel = fires
+        #expect(firesAtCancel > 1)
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(fires == firesAtCancel)
+        // The release still has to see that the hold owned this touch.
+        #expect(scheduler.consumedTouch)
+    }
+
+    @Test func repeatingItemWithFailingGuardLeavesTheTouchAlone() async {
+        let scheduler = LongPressScheduler()
+        scheduler.scheduleRepeating(after: 0.01, every: 0.01) { false }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(!scheduler.consumedTouch)
+        #expect(!scheduler.isScheduled)
+    }
+
+    @Test func repeatAbandonedFromItsOwnFireStaysAbandoned() async {
+        let scheduler = LongPressScheduler()
+        var fires = 0
+        scheduler.scheduleRepeating(after: 0.01, every: 0.01) {
+            fires += 1
+            scheduler.abandon()
+            return true
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(fires == 1)
+        #expect(!scheduler.consumedTouch)
+        #expect(!scheduler.isScheduled)
     }
 
     @Test func rescheduleCancelsThePreviouslyArmedItem() async {
