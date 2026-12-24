@@ -79,21 +79,18 @@ enum ThemeColor: Equatable {
         return Color(UIColor(color).resolvedColor(with: traits))
     }
 
-    /// This color after the user picked `color` while judging it in
-    /// `colorScheme`.
+    /// This color after the user picked `color` for `colorScheme` alone.
     ///
-    /// Only the appearance the pick was made in changes. A semantic or adaptive
-    /// role keeps what it renders in the other one: the user could not see that
-    /// side, and freezing the pick for both would put, say, a pastel key chosen
-    /// in light mode under labels that turn white in dark mode. A fixed role is
-    /// one value for both appearances by nature, and stays one.
+    /// The other appearance keeps what it renders today, whatever form the
+    /// color was stored in. Picking the value the other side already has
+    /// collapses the pair to one fixed color.
     func replacing(_ color: Color, in colorScheme: ColorScheme) -> ThemeColor {
         let picked = ThemeColor.from(color)
-        guard case let .fixed(pickedHex) = picked else { return picked }
-        if case .fixed = self { return picked }
         let otherScheme: ColorScheme = colorScheme == .dark ? .light : .dark
-        guard let other = resolvedColor(in: otherScheme),
-              let otherHex = HexColor.string(from: other) else { return picked }
+        guard case let .fixed(pickedHex) = picked,
+              let other = resolvedColor(in: otherScheme),
+              let otherHex = HexColor.string(from: other),
+              otherHex != pickedHex else { return picked }
         return colorScheme == .dark
             ? .adaptive(light: otherHex, dark: pickedHex)
             : .adaptive(light: pickedHex, dark: otherHex)

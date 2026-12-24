@@ -24,11 +24,19 @@ struct ThemeEditorView: View {
     let isNewTheme: Bool
 
     /// The appearance being edited, or nil while it follows the device.
-    /// Everything that shows a color is judged in it, and a pick changes only
-    /// this side of an adaptive color (`ThemeColor.replacing(_:in:)`). The
-    /// segment above the preview switches it, because a theme that serves both
-    /// appearances has to be checked in both.
+    /// Everything that shows a color is judged in it. The segment below the
+    /// preview switches it, because a theme that serves both appearances has
+    /// to be checked in both.
     @State private var appearance: ColorScheme?
+
+    /// Whether a pick changes only the appearance being edited. Off, one color
+    /// serves both. Not stored: a theme that was picked apart shows it in its
+    /// colors (`KeyboardThemeDefinition.hasSeparateAppearanceColors`).
+    @State private var hasSeparateColors: Bool
+
+    /// What switching the separation off reduced to one color per role, so
+    /// switching it back on returns the other appearance's colors.
+    @State private var themeBeforeMerge: (theme: KeyboardThemeDefinition, appearance: ColorScheme)?
 
     /// The user's real keyboard geometry, so the corner-radius slider is
     /// judged against the key size they actually type on.
@@ -51,14 +59,16 @@ struct ThemeEditorView: View {
     let onSave: (KeyboardThemeDefinition) -> Bool
     let onDelete: (String) -> Void
 
-    /// The trail color only renders when the user has the trail switched on,
-    /// so the editor discloses that instead of offering a control that
-    /// silently does nothing.
+    /// The trail color only renders while the trail is switched on, so the
+    /// editor carries the switch. It is the app-wide setting, not part of the
+    /// theme: it applies at once and to every theme.
     @AppStorage(SettingsKey.gestureTrailEnabled.rawValue, store: SharedDefaults.store)
     private var gestureTrailEnabled = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @FocusState private var isNameFocused: Bool
     @State private var showDeleteConfirmation = false
     @State private var showDiscardConfirmation = false
     @State private var showSaveError = false
@@ -80,6 +90,7 @@ struct ThemeEditorView: View {
         _theme = State(initialValue: theme)
         initialTheme = theme
         _appearance = State(initialValue: initialAppearance)
+        _hasSeparateColors = State(initialValue: theme.hasSeparateAppearanceColors)
         self.isNewTheme = isNewTheme
         self.onSave = onSave
         self.onDelete = onDelete
@@ -99,42 +110,46 @@ struct ThemeEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    // The real renderer, not a mock: it is the only way to
-                    // preview glass on glass, and because it mounts the actual
-                    // grid, swiping over it draws the trail in the edited color.
-                    VStack(spacing: 12) {
-                        appearancePicker
-                        InteractiveKeyboardPreview(
-                            aspectRatio: $previewAspectRatio,
-                            width: $previewWidth,
-                            position: $previewPosition,
-                            appearanceOverride: editedAppearance,
-                            themeOverride: theme
-                        )
+            VStack(spacing: 0) {
+                // Above the form, so it stays in view while a color or a
+                // slider further down is changed. Not while the name is being
+                // typed: with the system keyboard up there is no room for both.
+                if !isPreviewInline, !isNameFocused {
+                    preview
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                }
+
+                Form {
+                    if isPreviewInline {
+                        Section {
+                            preview
+                                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                                .listRowBackground(Color.clear)
+                        }
                     }
-                    // No side insets, so the keyboard keeps its real width. The
-                    // row is still clipped to the section's rounded corners;
-                    // the segment on top and the inset below stay clear of it.
-                    .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 16, trailing: 0))
-                    .listRowBackground(Color.clear)
-                }
 
-                // Not auto-focused: the system keyboard that focus raises
-                // covers the live preview, which is the one thing this screen
-                // exists to show. A duplicate arrives with a usable name
-                // already, so naming is a choice, not a gate.
-                Section("Name") {
-                    TextField("Theme name", text: $theme.name)
-                }
+                    // Not auto-focused: the system keyboard that focus raises
+                    // hides the live preview, which is the one thing this
+                    // screen exists to show. A duplicate arrives with a usable
+                    // name already, so naming is a choice, not a gate.
+                    Section("Name") {
+                        TextField("Theme name", text: $theme.name)
+                            .focused($isNameFocused)
+                            .submitLabel(.done)
+                    }
 
-                keysSection
-                backgroundSection
-                labelsSection
-                gestureTrailSection
-                deleteSection
+                    separateColorsSection
+                    keysSection
+                    backgroundSection
+                    labelsSection
+                    gestureTrailSection
+                    deleteSection
+                }
+                .scrollDismissesKeyboard(.immediately)
             }
+            .background(Color(.systemGroupedBackground))
+            .animation(.easeInOut(duration: 0.2), value: isNameFocused)
             // The theme's own name for an existing theme: it fits an inline
             // title between Cancel and Save, which "Edit Theme" does not in
             // every language, and it says *which* theme rather than repeating
@@ -194,6 +209,41 @@ struct ThemeEditorView: View {
         }
     }
 
+    // MARK: - Preview
+
+    /// A phone in landscape is too short to pin anything above the form.
+    private var isPreviewInline: Bool {
+        verticalSizeClass == .compact
+    }
+
+    /// Low enough that some keys stay visible above the system color picker,
+    /// which covers the lower two thirds of the screen (on an iPhone SE, all
+    /// of it).
+    private static var previewHeight: CGFloat {
+        max(180, DeviceLayout.screenBounds.height * 0.25)
+    }
+
+    /// The real renderer, not a mock: it is the only way to preview glass on
+    /// glass, and because it mounts the actual grid, swiping over it draws the
+    /// trail in the edited color. The segment sits below the keyboard, where
+    /// the color picker may cover it but not the keys.
+    private var preview: some View {
+        VStack(spacing: 12) {
+            InteractiveKeyboardPreview(
+                aspectRatio: $previewAspectRatio,
+                width: $previewWidth,
+                position: $previewPosition,
+                appearanceOverride: editedAppearance,
+                themeOverride: theme,
+                compactHeight: Self.previewHeight
+            )
+            // Inline it fills the screen, and a keyboard that takes swipes would
+            // leave next to nothing to scroll the form with.
+            .allowsHitTesting(!isPreviewInline)
+            appearancePicker
+        }
+    }
+
     // MARK: - Sections
 
     private var appearancePicker: some View {
@@ -205,6 +255,37 @@ struct ThemeEditorView: View {
             Label("Dark Mode", systemImage: "moon").tag(ColorScheme.dark)
         }
         .pickerStyle(.segmented)
+    }
+
+    /// Whether light and dark get their own colors, and what a pick changes
+    /// right now. Whole sentences per appearance, because the segment's labels
+    /// do not fit into one in every language.
+    private var separateColorsSection: some View {
+        Section {
+            Toggle("Separate colors for Light and Dark Mode", isOn: Binding(
+                get: { hasSeparateColors },
+                set: { setSeparateColors($0) }
+            ))
+        } footer: {
+            if !hasSeparateColors {
+                Text("Colors you pick apply to Light and Dark Mode.")
+            } else if editedAppearance == .dark {
+                Text("Colors you pick apply to Dark Mode only.")
+            } else {
+                Text("Colors you pick apply to Light Mode only.")
+            }
+        }
+    }
+
+    private func setSeparateColors(_ isOn: Bool) {
+        hasSeparateColors = isOn
+        if !isOn {
+            themeBeforeMerge = (theme, editedAppearance)
+            theme = theme.mergingAppearanceColors(in: editedAppearance)
+        } else if let before = themeBeforeMerge {
+            theme = theme.restoringAppearanceColors(of: before.theme, mergedIn: before.appearance)
+            themeBeforeMerge = nil
+        }
     }
 
     /// Keys: the glass switch, the key colors it replaces, and the shape
@@ -306,13 +387,14 @@ struct ThemeEditorView: View {
 
     private var gestureTrailSection: some View {
         Section {
-            colorRow(title: "Trail color", color: $theme.gestureTrail)
+            Toggle("Gesture Trail", isOn: $gestureTrailEnabled)
+            if gestureTrailEnabled {
+                colorRow(title: "Trail color", color: $theme.gestureTrail)
+            }
         } header: {
             Text("Gesture Trail")
         } footer: {
-            if !gestureTrailEnabled {
-                Text("Turn on Gesture Trail in Settings to draw this color while you swipe.")
-            }
+            Text("The trail switch applies to all themes, right away.")
         }
     }
 
@@ -335,16 +417,22 @@ struct ThemeEditorView: View {
 
     /// A color well for one theme role. Seeds from the color as it renders in
     /// the edited appearance — not as it renders in the sheet the user happens
-    /// to be looking at — and writes back to that appearance only.
+    /// to be looking at — and writes back through `picked(_:for:)`.
     private func colorRow(title: LocalizedStringKey, color: Binding<ThemeColor>) -> some View {
         ColorPicker(
             title,
             selection: Binding(
                 get: { color.wrappedValue.resolvedColor(in: editedAppearance) ?? .gray },
-                set: { color.wrappedValue = color.wrappedValue.replacing($0, in: editedAppearance) }
+                set: { color.wrappedValue = picked($0, for: color.wrappedValue) }
             ),
             supportsOpacity: true
         )
+    }
+
+    /// The stored color after a pick: for the edited appearance alone, or one
+    /// color for both.
+    private func picked(_ color: Color, for original: ThemeColor) -> ThemeColor {
+        hasSeparateColors ? original.replacing(color, in: editedAppearance) : .from(color)
     }
 
     @ViewBuilder private var borderRows: some View {
@@ -364,7 +452,7 @@ struct ThemeEditorView: View {
                 "Border color",
                 selection: Binding(
                     get: { border.resolvedColor(in: editedAppearance) ?? .gray },
-                    set: { theme.keyBorder = border.replacing($0, in: editedAppearance) }
+                    set: { theme.keyBorder = picked($0, for: border) }
                 ),
                 supportsOpacity: true
             )

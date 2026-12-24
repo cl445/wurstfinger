@@ -24561,144 +24561,6 @@
         }
       }
     },
-    "Turn on Gesture Trail in Settings to draw this color while you swipe.": {
-      "comment": "Theme editor: footer under the trail color, shown while the gesture trail feature is off",
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فعِّل أثر الإيماءة في الإعدادات لرسم هذا اللون أثناء التمرير."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktiviere die Wischspur in den Einstellungen, damit diese Farbe beim Wischen gezeichnet wird."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ενεργοποιήστε το «Ίχνος κίνησης» στις Ρυθμίσεις για να σχεδιάζεται αυτό το χρώμα καθώς σαρώνετε."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activa Estela del gesto en Ajustes para que la estela se dibuje con este color al deslizar."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "رد اشاره را در تنظیمات فعال کنید تا این رنگ هنگام کشیدن انگشت ترسیم شود."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ota Eleen jälki käyttöön Asetuksissa, niin tämä väri piirtyy, kun pyyhkäiset."
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I-on ang Bakas ng galaw sa Mga Setting para maiguhit ang kulay na ito habang nagsa-swipe ka."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activez Tracé du geste dans Réglages pour que le tracé s'affiche dans cette couleur lorsque vous balayez."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפעל את שובל התנועה בהגדרות כדי לצייר את הצבע הזה בזמן ההחלקה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "स्वाइप करते समय यह रंग दिखाने के लिए सेटिंग्स में जेस्चर का निशान चालू करें।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uključi „Trag geste” u Postavkama kako bi se ova boja crtala dok prelaziš prstom."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attiva Scia del gesto in Impostazioni per disegnare la scia con questo colore mentre scorri."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "スワイプ中にこの色を描画するには、「設定」で「ジェスチャの軌跡」をオンにしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "스와이프할 때 이 색상이 그려지도록 하려면 설정에서 제스처 궤적을 켜세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Włącz „Ślad gestu” w Ustawieniach, aby ten kolor był rysowany podczas przesuwania palcem."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ative Rasto do gesto em Definições para que o rasto seja desenhado com esta cor ao deslizar."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включите «След жеста» в разделе «Настройки», чтобы этот цвет рисовался при смахивании."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktivera Gestspår i Inställningar så att den här färgen ritas när du sveper."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "เปิดใช้ \"เส้นทางการปัด\" ใน \"การตั้งค่า\" เพื่อวาดสีนี้ขณะที่คุณปัด"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Увімкніть «Слід жесту» у розділі «Налаштування», щоб цей колір малювався, поки ви проводите пальцем."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سوائپ کرتے وقت یہ رنگ دکھانے کے لیے ترتیبات میں اشارے کا نشان فعال کریں۔"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bật Vệt vuốt trong Cài đặt để vẽ màu này khi bạn vuốt."
-          }
-        }
-      }
-    },
     "Themes": {
       "comment": "Settings row and title of the theme gallery",
       "extractionState": "manual",
@@ -25247,144 +25109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "선택은 다크 모드에 적용됩니다"
-          }
-        }
-      }
-    },
-    "Without this, one theme is used in both appearances. The sun and moon buttons above always switch the preview.": {
-      "comment": "Theme gallery: footer of the separate-dark-theme toggle",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne diese Option gilt ein Theme für beide Darstellungen. Sonne und Mond oben schalten immer nur die Vorschau um."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sans cette option, un seul thème est utilisé pour les deux apparences. Les boutons soleil et lune ci-dessus ne changent que l’aperçu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin esta opción se usa un solo tema en ambas apariencias. Los botones de sol y luna de arriba solo cambian la vista previa."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senza questa opzione un solo tema vale per entrambi gli aspetti. I pulsanti sole e luna qui sopra cambiano solo l’anteprima."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без этой настройки одна тема используется в обоих оформлениях. Кнопки солнца и луны выше переключают только предпросмотр."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bez tej opcji jeden motyw obowiązuje w obu wyglądach. Przyciski słońca i księżyca powyżej zmieniają tylko podgląd."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utan detta används ett tema i båda utseendena. Sol- och månknapparna ovan växlar bara förhandsvisningen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ilman tätä sama teema on käytössä molemmissa ulkoasuissa. Yllä olevat aurinko- ja kuupainikkeet vaihtavat vain esikatselun."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bez ove opcije jedna se tema koristi u oba izgleda. Gumbi sunca i mjeseca iznad mijenjaju samo pretpregled."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בלי אפשרות זו נעשה שימוש בערכת נושא אחת בשני המראות. לחצני השמש והירח שלמעלה מחליפים רק את התצוגה המקדימה."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nếu không bật, một chủ đề được dùng cho cả hai giao diện. Nút mặt trời và mặt trăng ở trên chỉ đổi bản xem trước."
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kung wala ito, iisang tema ang ginagamit sa parehong anyo. Ang mga button na araw at buwan sa itaas ay nagpapalit lamang ng preview."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Χωρίς αυτό, ένα θέμα χρησιμοποιείται και στις δύο εμφανίσεις. Τα κουμπιά ήλιου και φεγγαριού παραπάνω αλλάζουν μόνο την προεπισκόπηση."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem esta opção, é usado um só tema em ambos os aspetos. Os botões de sol e lua acima mudam apenas a pré-visualização."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без цього одна тема використовується в обох оформленнях. Кнопки сонця та місяця вище змінюють лише попередній перегляд."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بدون هذا الخيار، تُستخدم سمة واحدة في المظهرين. يبدّل زرّا الشمس والقمر أعلاه المعاينة فقط."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بدون این گزینه، یک پوسته در هر دو حالت استفاده می‌شود. دکمه‌های خورشید و ماه بالا فقط پیش‌نمایش را عوض می‌کنند."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اس کے بغیر دونوں شکلوں میں ایک ہی تھیم استعمال ہوتی ہے۔ اوپر سورج اور چاند کے بٹن صرف پیش منظر بدلتے ہیں۔"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "หากไม่เปิด จะใช้ธีมเดียวกันทั้งสองโหมด ปุ่มพระอาทิตย์และพระจันทร์ด้านบนจะสลับเฉพาะตัวอย่างเท่านั้น"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसके बिना दोनों रूपों में एक ही थीम इस्तेमाल होती है। ऊपर सूरज और चाँद के बटन सिर्फ़ पूर्वावलोकन बदलते हैं।"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オフのときは、両方の外観で同じテーマが使われます。上の太陽と月のボタンはプレビューだけを切り替えます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 옵션이 꺼져 있으면 밝은 모드와 어두운 모드에 같은 테마가 사용됩니다. 위의 해와 달 버튼은 미리보기만 전환합니다."
           }
         }
       }
@@ -26627,6 +26351,834 @@
           "stringUnit": {
             "state": "translated",
             "value": "테마가 더 최신 버전의 Wurstfinger에서 저장되었습니다. 변경하려면 앱을 업데이트하세요."
+          }
+        }
+      }
+    },
+    "Separate colors for Light and Dark Mode": {
+      "comment": "Theme editor: switch that gives light and dark mode their own colors",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell und Dunkel getrennt einstellen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs distinctes pour les modes clair et sombre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores distintos para los modos claro y oscuro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colori distinti per modalità chiara e scura"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разные цвета для светлого и тёмного режимов"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobne kolory dla trybu jasnego i ciemnego"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olika färger för ljust och mörkt läge"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eri värit vaalealle ja tummalle ulkoasulle"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zasebne boje za svijetli i tamni izgled"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבעים נפרדים למצב בהיר ולמצב כהה"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màu riêng cho chế độ sáng và chế độ tối"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magkahiwalay na kulay para sa maliwanag at madilim na mode"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ξεχωριστά χρώματα για φωτεινή και σκοτεινή λειτουργία"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cores separadas para os modos claro e escuro"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Окремі кольори для світлого й темного режимів"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ألوان منفصلة للوضعين الفاتح والداكن"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رنگ‌های جداگانه برای حالت روشن و تیره"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لائٹ اور ڈارک موڈ کے لیے الگ رنگ"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แยกสีสำหรับโหมดสว่างและโหมดมืด"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लाइट और डार्क मोड के लिए अलग रंग"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライトモードとダークモードで色を分ける"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이트 모드와 다크 모드 색상 따로 설정"
+          }
+        }
+      }
+    },
+    "Colors you pick apply to Light and Dark Mode.": {
+      "comment": "Theme editor: footer while light and dark share their colors",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben, die du wählst, gelten für den Hell- und den Dunkelmodus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs choisies s’appliquent aux modes clair et sombre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que elijas se aplican a los modos claro y oscuro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I colori che scegli valgono per la modalità chiara e quella scura."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранные цвета применяются к светлому и тёмному режимам."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane kolory dotyczą trybu jasnego i ciemnego."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färger du väljer gäller både ljust och mörkt läge."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valitsemasi värit koskevat sekä vaaleaa että tummaa ulkoasua."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odabrane boje primjenjuju se na svijetli i tamni izgled."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצבעים שתבחר יחולו על המצב הבהיר ועל המצב הכהה."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màu bạn chọn áp dụng cho cả chế độ sáng và chế độ tối."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ang mga kulay na pipiliin mo ay para sa maliwanag at madilim na mode."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα χρώματα που επιλέγετε ισχύουν για τη φωτεινή και τη σκοτεινή λειτουργία."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As cores que escolher aplicam-se aos modos claro e escuro."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрані кольори застосовуються до світлого й темного режимів."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسري الألوان التي تختارها على الوضعين الفاتح والداكن."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رنگ‌هایی که انتخاب می‌کنید برای هر دو حالت روشن و تیره اعمال می‌شوند."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے منتخب کردہ رنگ لائٹ اور ڈارک دونوں موڈ پر لاگو ہوتے ہیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สีที่คุณเลือกใช้กับทั้งโหมดสว่างและโหมดมืด"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके चुने हुए रंग लाइट और डार्क दोनों मोड पर लागू होते हैं।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ色はライトモードとダークモードの両方に適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 색상은 라이트 모드와 다크 모드에 모두 적용됩니다."
+          }
+        }
+      }
+    },
+    "Colors you pick apply to Light Mode only.": {
+      "comment": "Theme editor: footer while light mode's own colors are being edited",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben, die du wählst, gelten nur für den Hellmodus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs choisies s’appliquent uniquement au mode clair."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que elijas se aplican solo al modo claro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I colori che scegli valgono solo per la modalità chiara."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранные цвета применяются только к светлому режиму."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane kolory dotyczą tylko trybu jasnego."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färger du väljer gäller bara ljust läge."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valitsemasi värit koskevat vain vaaleaa ulkoasua."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odabrane boje primjenjuju se samo na svijetli izgled."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצבעים שתבחר יחולו רק על המצב הבהיר."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màu bạn chọn chỉ áp dụng cho chế độ sáng."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ang mga kulay na pipiliin mo ay para lamang sa maliwanag na mode."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα χρώματα που επιλέγετε ισχύουν μόνο για τη φωτεινή λειτουργία."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As cores que escolher aplicam-se apenas ao modo claro."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрані кольори застосовуються лише до світлого режиму."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسري الألوان التي تختارها على الوضع الفاتح فقط."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رنگ‌هایی که انتخاب می‌کنید فقط برای حالت روشن اعمال می‌شوند."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے منتخب کردہ رنگ صرف لائٹ موڈ پر لاگو ہوتے ہیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สีที่คุณเลือกใช้กับโหมดสว่างเท่านั้น"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके चुने हुए रंग केवल लाइट मोड पर लागू होते हैं।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ色はライトモードにのみ適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 색상은 라이트 모드에만 적용됩니다."
+          }
+        }
+      }
+    },
+    "Colors you pick apply to Dark Mode only.": {
+      "comment": "Theme editor: footer while dark mode's own colors are being edited",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farben, die du wählst, gelten nur für den Dunkelmodus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les couleurs choisies s’appliquent uniquement au mode sombre."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los colores que elijas se aplican solo al modo oscuro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I colori che scegli valgono solo per la modalità scura."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранные цвета применяются только к тёмному режиму."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane kolory dotyczą tylko trybu ciemnego."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färger du väljer gäller bara mörkt läge."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valitsemasi värit koskevat vain tummaa ulkoasua."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odabrane boje primjenjuju se samo na tamni izgled."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצבעים שתבחר יחולו רק על המצב הכהה."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màu bạn chọn chỉ áp dụng cho chế độ tối."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ang mga kulay na pipiliin mo ay para lamang sa madilim na mode."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα χρώματα που επιλέγετε ισχύουν μόνο για τη σκοτεινή λειτουργία."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As cores que escolher aplicam-se apenas ao modo escuro."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибрані кольори застосовуються лише до темного режиму."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسري الألوان التي تختارها على الوضع الداكن فقط."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رنگ‌هایی که انتخاب می‌کنید فقط برای حالت تیره اعمال می‌شوند."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے منتخب کردہ رنگ صرف ڈارک موڈ پر لاگو ہوتے ہیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สีที่คุณเลือกใช้กับโหมดมืดเท่านั้น"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके चुने हुए रंग केवल डार्क मोड पर लागू होते हैं।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ色はダークモードにのみ適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 색상은 다크 모드에만 적용됩니다."
+          }
+        }
+      }
+    },
+    "One theme applies to both appearances. The selection at the top only changes the preview.": {
+      "comment": "Theme gallery: caption while one theme serves light and dark mode; the selection is the light/dark segment",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Theme gilt für beide Darstellungen. Die Auswahl ganz oben ändert nur die Vorschau."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un seul thème s’applique aux deux apparences. La sélection tout en haut ne change que l’aperçu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo tema se aplica a ambas apariencias. La selección de arriba del todo solo cambia la vista previa."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo tema vale per entrambi gli aspetti. La selezione in cima cambia solo l’anteprima."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна тема действует в обоих оформлениях. Выбор в самом верху меняет только предпросмотр."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden motyw obowiązuje w obu wyglądach. Wybór na samej górze zmienia tylko podgląd."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett tema gäller för båda utseendena. Valet högst upp ändrar bara förhandsvisningen."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sama teema on käytössä molemmissa ulkoasuissa. Ylimpänä oleva valinta vaihtaa vain esikatselun."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedna tema vrijedi za oba izgleda. Odabir na samom vrhu mijenja samo pretpregled."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכת נושא אחת חלה על שני המראות. הבחירה בראש המסך משנה רק את התצוגה המקדימה."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chủ đề áp dụng cho cả hai giao diện. Lựa chọn ở trên cùng chỉ đổi bản xem trước."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iisang tema ang ginagamit sa parehong anyo. Ang pagpipilian sa pinakaitaas ay nagpapalit lamang ng preview."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ένα θέμα ισχύει και για τις δύο εμφανίσεις. Η επιλογή στο επάνω μέρος αλλάζει μόνο την προεπισκόπηση."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um só tema aplica-se a ambos os aspetos. A seleção no topo muda apenas a pré-visualização."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна тема діє в обох оформленнях. Вибір угорі змінює лише попередній перегляд."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسري سمة واحدة على المظهرين. الاختيار في الأعلى يغيّر المعاينة فقط."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک پوسته برای هر دو حالت اعمال می‌شود. انتخاب بالای صفحه فقط پیش‌نمایش را عوض می‌کند."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایک ہی تھیم دونوں شکلوں پر لاگو ہوتی ہے۔ سب سے اوپر کا انتخاب صرف پیش منظر بدلتا ہے۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ธีมเดียวใช้กับทั้งสองโหมด ตัวเลือกด้านบนสุดเปลี่ยนเฉพาะตัวอย่างเท่านั้น"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक ही थीम दोनों दिखावटों पर लागू होती है। सबसे ऊपर का चयन केवल प्रीव्यू बदलता है।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのテーマが両方の外観に適用されます。一番上の選択はプレビューだけを切り替えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하나의 테마가 두 외관에 모두 적용됩니다. 맨 위의 선택은 미리보기만 바꿉니다."
+          }
+        }
+      }
+    },
+    "The trail switch applies to all themes, right away.": {
+      "comment": "Theme editor: footer of the gesture-trail section; the switch is an app-wide setting, the color belongs to the theme",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schalter für die Wischspur gilt sofort und für alle Themes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’interrupteur du tracé s’applique immédiatement, à tous les thèmes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El interruptor de la estela se aplica de inmediato a todos los temas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’interruttore della scia vale subito e per tutti i temi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключатель следа действует сразу и для всех тем."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przełącznik śladu działa od razu i dla wszystkich motywów."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglaget för gestspåret gäller direkt och för alla teman."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jäljen kytkin vaikuttaa heti ja kaikkiin teemoihin."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prekidač za trag vrijedi odmah i za sve teme."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתג השובל חל מיד ועל כל ערכות הנושא."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công tắc vệt vuốt áp dụng ngay cho mọi chủ đề."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agad na nalalapat sa lahat ng tema ang switch ng bakas."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ο διακόπτης του ίχνους ισχύει αμέσως και για όλα τα θέματα."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O interruptor do rasto aplica-se de imediato a todos os temas."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перемикач сліду діє одразу й для всіх тем."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسري مفتاح الأثر فورًا على جميع السمات."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید رد اشاره بلافاصله و برای همهٔ پوسته‌ها اعمال می‌شود."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان کا سوئچ فوراً تمام تھیمز پر لاگو ہوتا ہے۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สวิตช์เส้นทางการปัดมีผลทันทีกับทุกธีม"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "निशान का स्विच तुरंत सभी थीम पर लागू होता है।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡のスイッチはすべてのテーマにすぐ適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "궤적 스위치는 모든 테마에 즉시 적용됩니다."
           }
         }
       }

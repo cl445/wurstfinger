@@ -57,6 +57,10 @@ struct InteractiveKeyboardPreview: View {
     /// instead of a second, drift-prone mock renderer.
     var themeOverride: KeyboardThemeDefinition?
 
+    /// Shows the keyboard alone, without the heading and the typed text, and
+    /// shrunk to at most this height. `nil` shows everything at full size.
+    var compactHeight: CGFloat?
+
     @StateObject private var previewViewModel = KeyboardViewModel(shouldPersistSettings: false)
     @StateObject private var previewTarget = PreviewTextTarget()
     @Environment(\.colorScheme) private var systemColorScheme
@@ -66,13 +70,15 @@ struct InteractiveKeyboardPreview: View {
         width: Binding<Double> = .constant(DeviceLayout.defaultKeyboardWidth),
         position: Binding<Double> = .constant(0.5),
         appearanceOverride: ColorScheme? = nil,
-        themeOverride: KeyboardThemeDefinition? = nil
+        themeOverride: KeyboardThemeDefinition? = nil,
+        compactHeight: CGFloat? = nil
     ) {
         _aspectRatio = aspectRatio
         _width = width
         _position = position
         self.appearanceOverride = appearanceOverride
         self.themeOverride = themeOverride
+        self.compactHeight = compactHeight
     }
 
     private var previewHeight: CGFloat {
@@ -85,6 +91,17 @@ struct InteractiveKeyboardPreview: View {
     }
 
     var body: some View {
+        if let compactHeight {
+            let scale = min(1, compactHeight / previewHeight)
+            keyboard
+                .scaleEffect(scale, anchor: .top)
+                .frame(height: previewHeight * scale, alignment: .top)
+        } else {
+            keyboardWithTypedText
+        }
+    }
+
+    private var keyboardWithTypedText: some View {
         VStack(spacing: 12) {
             HStack {
                 Text("Preview")
@@ -119,53 +136,57 @@ struct InteractiveKeyboardPreview: View {
                     .cornerRadius(8)
             }
 
-            GeometryReader { proxy in
-                ZStack(alignment: .top) {
-                    Color(.systemGray6)
+            keyboard
+        }
+    }
 
-                    // The proxy width makes the preview lay out against its
-                    // real container instead of the full screen width, so the
-                    // fit-clamp and horizontal position match the extension.
-                    DataDrivenKeyboardRootView(
-                        viewModel: previewViewModel,
-                        overrideWidth: proxy.size.width,
-                        // Pinned to one appearance: hosted in a sheet, system
-                        // colors would otherwise render at the elevated level
-                        // the real keyboard never has.
-                        themeOverride: themeOverride?.frozen(in: appearanceOverride ?? systemColorScheme)
-                    )
-                    .onChange(of: aspectRatio) { _, newValue in
-                        previewViewModel.keyAspectRatio = newValue
-                    }
-                    .onChange(of: width) { _, newValue in
-                        previewViewModel.keyboardWidth = newValue
-                    }
-                    .onChange(of: position) { _, newValue in
-                        previewViewModel.keyboardHorizontalPosition = newValue
-                    }
-                    .onAppear {
-                        previewViewModel.keyAspectRatio = aspectRatio
-                        previewViewModel.keyboardWidth = width
-                        previewViewModel.keyboardHorizontalPosition = position
+    private var keyboard: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                Color(.systemGray6)
 
-                        // Wire up preview text target and load definition
-                        previewViewModel.bindTextInputTarget(previewTarget)
-                        let languageId = SharedDefaults.store.string(
-                            forKey: SettingsKey.selectedLanguageId.rawValue
-                        ) ?? LanguageSettings.detectSystemLanguage()
-                        previewViewModel.loadDefinition(for: languageId)
-                    }
+                // The proxy width makes the preview lay out against its
+                // real container instead of the full screen width, so the
+                // fit-clamp and horizontal position match the extension.
+                DataDrivenKeyboardRootView(
+                    viewModel: previewViewModel,
+                    overrideWidth: proxy.size.width,
+                    // Pinned to one appearance: hosted in a sheet, system
+                    // colors would otherwise render at the elevated level
+                    // the real keyboard never has.
+                    themeOverride: themeOverride?.frozen(in: appearanceOverride ?? systemColorScheme)
+                )
+                .onChange(of: aspectRatio) { _, newValue in
+                    previewViewModel.keyAspectRatio = newValue
+                }
+                .onChange(of: width) { _, newValue in
+                    previewViewModel.keyboardWidth = newValue
+                }
+                .onChange(of: position) { _, newValue in
+                    previewViewModel.keyboardHorizontalPosition = newValue
+                }
+                .onAppear {
+                    previewViewModel.keyAspectRatio = aspectRatio
+                    previewViewModel.keyboardWidth = width
+                    previewViewModel.keyboardHorizontalPosition = position
+
+                    // Wire up preview text target and load definition
+                    previewViewModel.bindTextInputTarget(previewTarget)
+                    let languageId = SharedDefaults.store.string(
+                        forKey: SettingsKey.selectedLanguageId.rawValue
+                    ) ?? LanguageSettings.detectSystemLanguage()
+                    previewViewModel.loadDefinition(for: languageId)
                 }
             }
-            .frame(height: previewHeight)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            // Preview the chosen slot's appearance (light/dark) independent of
-            // the device; the keyboard resolves its theme from this colorScheme.
-            .environment(\.colorScheme, appearanceOverride ?? systemColorScheme)
-            .animation(.easeInOut(duration: 0.2), value: aspectRatio)
-            .animation(.easeInOut(duration: 0.2), value: width)
-            .animation(.easeInOut(duration: 0.2), value: position)
         }
+        .frame(height: previewHeight)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        // Preview the chosen slot's appearance (light/dark) independent of
+        // the device; the keyboard resolves its theme from this colorScheme.
+        .environment(\.colorScheme, appearanceOverride ?? systemColorScheme)
+        .animation(.easeInOut(duration: 0.2), value: aspectRatio)
+        .animation(.easeInOut(duration: 0.2), value: width)
+        .animation(.easeInOut(duration: 0.2), value: position)
     }
 }
 

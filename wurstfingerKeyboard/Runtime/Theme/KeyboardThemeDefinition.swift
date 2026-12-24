@@ -121,18 +121,63 @@ extension KeyboardThemeDefinition {
     /// level, so in dark mode a live `systemBackground` comes out lighter there
     /// than in the real keyboard and in the color wells.
     func frozen(in colorScheme: ColorScheme) -> KeyboardThemeDefinition {
-        var frozen = self
-        let roles: [WritableKeyPath<KeyboardThemeDefinition, ThemeColor>] = [
+        mappingColors { $0.frozen(in: colorScheme) }
+    }
+
+    /// Whether any color was picked for light and dark separately. Semantic
+    /// colors do not count: they follow the appearance on their own.
+    var hasSeparateAppearanceColors: Bool {
+        var isSeparate = false
+        _ = mappingColors { color in
+            if case .adaptive = color { isSeparate = true }
+            return color
+        }
+        return isSeparate
+    }
+
+    /// The theme with every separately picked pair reduced to its value in
+    /// `colorScheme`, so one color serves both appearances again.
+    func mergingAppearanceColors(in colorScheme: ColorScheme) -> KeyboardThemeDefinition {
+        mappingColors { color in
+            guard case .adaptive = color else { return color }
+            return color.frozen(in: colorScheme)
+        }
+    }
+
+    /// Undoes `mergingAppearanceColors(in:)` for every color that was not
+    /// changed since: `original` is the theme the merge started from.
+    func restoringAppearanceColors(
+        of original: KeyboardThemeDefinition,
+        mergedIn colorScheme: ColorScheme
+    ) -> KeyboardThemeDefinition {
+        let merged = original.mergingAppearanceColors(in: colorScheme)
+        var restored = self
+        for role in Self.colorRoles where self[keyPath: role] == merged[keyPath: role] {
+            restored[keyPath: role] = original[keyPath: role]
+        }
+        if keyBorder == merged.keyBorder {
+            restored.keyBorder = original.keyBorder
+        }
+        return restored
+    }
+
+    /// Every color role except the optional border.
+    private static var colorRoles: [WritableKeyPath<KeyboardThemeDefinition, ThemeColor>] {
+        [
             \.boardColor, \.keyColor, \.keyColorActive,
             \.mainLabel, \.utilityLabel,
             \.hintLetter, \.hintSymbol, \.hintIconProminent, \.hintIconSubtle,
             \.gestureTrail,
         ]
-        for role in roles {
-            frozen[keyPath: role] = self[keyPath: role].frozen(in: colorScheme)
+    }
+
+    private func mappingColors(_ transform: (ThemeColor) -> ThemeColor) -> KeyboardThemeDefinition {
+        var mapped = self
+        for role in Self.colorRoles {
+            mapped[keyPath: role] = transform(self[keyPath: role])
         }
-        frozen.keyBorder = keyBorder?.frozen(in: colorScheme)
-        return frozen
+        mapped.keyBorder = keyBorder.map(transform)
+        return mapped
     }
 }
 

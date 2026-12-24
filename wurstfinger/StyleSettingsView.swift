@@ -169,7 +169,6 @@ struct StyleSettingsView: View {
                     appearanceSection
                     builtInSection
                     userThemesSection
-                    darkSlotSection
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 20)
@@ -239,10 +238,12 @@ struct StyleSettingsView: View {
 
     // MARK: - Sections
 
-    /// The light/dark segment. Always visible, and a pure preview control
-    /// until a separate dark theme is assigned — see `previewAppearance`.
+    /// The light/dark segment and the switch that decides what it means: a
+    /// pure preview control while one theme serves both appearances, and the
+    /// choice of slot once dark has a theme of its own. The two sit together
+    /// so that the switch visibly acts on something.
     private var appearanceSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Picker("Editing appearance", selection: Binding(
                 get: { effectiveAppearance },
                 set: { previewAppearance = $0 }
@@ -252,25 +253,40 @@ struct StyleSettingsView: View {
             }
             .pickerStyle(.segmented)
 
-            // Only while the split is on does the segment also decide *which*
-            // slot a tap writes. Saying so is the difference between two
-            // controls and one control with two meanings.
-            //
-            // Two whole sentences rather than one with the mode interpolated:
-            // the segment's own labels are bare adjectives in most languages
-            // ("Hell", "Clair"), and "applies to Hell" is not a sentence in any
-            // of them.
-            if hasSeparateDarkTheme {
-                Group {
-                    if effectiveAppearance == .dark {
-                        Text("Your choice applies to Dark Mode")
-                    } else {
-                        Text("Your choice applies to Light Mode")
-                    }
+            Toggle("Use a different theme in Dark Mode", isOn: $hasSeparateDarkTheme)
+                .onChange(of: hasSeparateDarkTheme) { _, isOn in
+                    // The dark slot is left exactly as it is: the resolver
+                    // ignores it while the flag is off
+                    // (`ThemeStore.theme(lightId:darkId:hasSeparateDarkTheme:for:)`),
+                    // so collapsing it into the light id would buy nothing and
+                    // cost the user their dark assignment on a single tap.
+                    guard isOn else { return }
+                    // The first time there is no dark assignment yet. Pin it
+                    // to the current theme, so nothing changes until the user
+                    // picks — and so picking a light theme next does not drag
+                    // the dark one along.
+                    selectedThemeDark = selectedThemeDark ?? selectedThemeLight ?? BuiltInThemes.classic.id
+                    // Switching the split on is a statement about the dark
+                    // slot, so show it — otherwise the toggle appears to do
+                    // nothing at all on a light device.
+                    previewAppearance = .dark
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+
+            // Two whole sentences for the slots rather than one with the mode
+            // interpolated: the segment's own labels are bare adjectives in
+            // most languages ("Hell", "Clair"), and "applies to Hell" is not a
+            // sentence in any of them.
+            Group {
+                if !hasSeparateDarkTheme {
+                    Text("One theme applies to both appearances. The selection at the top only changes the preview.")
+                } else if effectiveAppearance == .dark {
+                    Text("Your choice applies to Dark Mode")
+                } else {
+                    Text("Your choice applies to Light Mode")
+                }
             }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -317,35 +333,6 @@ struct StyleSettingsView: View {
         }
     }
 
-    /// The split assignment, at the bottom because it is the rarer choice —
-    /// and because the segment above now works without it.
-    private var darkSlotSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Toggle("Use a different theme in Dark Mode", isOn: $hasSeparateDarkTheme)
-                .onChange(of: hasSeparateDarkTheme) { _, isOn in
-                    // The dark slot is left exactly as it is: the resolver
-                    // ignores it while the flag is off
-                    // (`ThemeStore.theme(lightId:darkId:hasSeparateDarkTheme:for:)`),
-                    // so collapsing it into the light id would buy nothing and
-                    // cost the user their dark assignment on a single tap.
-                    guard isOn else { return }
-                    // The first time there is no dark assignment yet. Pin it
-                    // to the current theme, so nothing changes until the user
-                    // picks — and so picking a light theme next does not drag
-                    // the dark one along.
-                    selectedThemeDark = selectedThemeDark ?? selectedThemeLight ?? BuiltInThemes.classic.id
-                    // Switching the split on is a statement about the dark
-                    // slot, so show it — otherwise the toggle appears to do
-                    // nothing at all on a light device.
-                    previewAppearance = .dark
-                }
-
-            Text("Without this, one theme is used in both appearances. The sun and moon buttons above always switch the preview.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
     /// The theme the gallery currently shows as selected, or Classic when the
     /// stored id no longer resolves.
     private var activeTheme: KeyboardThemeDefinition {
@@ -380,27 +367,42 @@ struct StyleSettingsView: View {
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
 
             HStack(spacing: 4) {
-                // Beside the name rather than on the miniature: every corner
-                // of the miniature is a key, so a badge there sits on top of
-                // the very rendering the card exists to show.
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                Button {
+                    select(theme)
+                } label: {
+                    cardName(theme, isSelected: isSelected)
                 }
-
-                Text(theme.displayName)
-                    .font(.subheadline)
-                    .foregroundColor(.primary)
-                    .lineLimit(2)
-
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                // The miniature above already is this button for VoiceOver.
+                .accessibilityHidden(true)
 
                 cardMenu(for: theme)
             }
         }
         // Scroll anchor for a freshly saved theme (see `themeToRevealId`).
         .id(theme.id)
+    }
+
+    private func cardName(_ theme: KeyboardThemeDefinition, isSelected: Bool) -> some View {
+        HStack(spacing: 4) {
+            // Beside the name rather than on the miniature: every corner of the
+            // miniature is a key, so a badge there sits on top of the very
+            // rendering the card exists to show.
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+
+            Text(theme.displayName)
+                .font(.subheadline)
+                .foregroundColor(.primary)
+                .lineLimit(2)
+
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 
     private func miniature(_ theme: KeyboardThemeDefinition, isSelected: Bool) -> some View {
@@ -426,10 +428,10 @@ struct StyleSettingsView: View {
     /// labelled control rather than a duplicate glyph on somebody else's card
     /// plus a footnote.
     private var newThemeCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                isChoosingTemplate = true
-            } label: {
+        Button {
+            isChoosingTemplate = true
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
                 // `Color.clear` carries the square, not the content: applying
                 // `.aspectRatio` to a stack of intrinsically-sized views asks
                 // it to fit *its* content into the ratio, which is not the same
@@ -449,19 +451,19 @@ struct StyleSettingsView: View {
                                 style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])
                             )
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("New Theme")
 
-            // Same slot as a card's name, so the tile lines up with the
-            // miniatures beside it instead of floating a name-row short.
-            Text("New Theme")
-                .font(.subheadline)
-                .foregroundStyle(Color.accentColor)
-                .lineLimit(2)
-                .frame(height: 44, alignment: .center)
+                // Same slot as a card's name, so the tile lines up with the
+                // miniatures beside it instead of floating a name-row short.
+                Text("New Theme")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.accentColor)
+                    .lineLimit(2)
+                    .frame(height: 44, alignment: .center)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("New Theme")
     }
 
     /// Every action a card offers, behind one control.

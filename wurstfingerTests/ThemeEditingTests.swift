@@ -563,9 +563,45 @@ struct ThemeColorReplacementTests {
         #expect(original.replacing(pick, in: .dark) == .adaptive(light: "#000000", dark: "#FFF3B0"))
     }
 
-    @Test func aFixedColorStaysFixed() {
+    @Test func aFixedColorSplitsIntoTwoSides() {
         let pick = HexColor.color(from: .init(rgb: 0xFFF3B0, alpha: 1))
-        #expect(ThemeColor.fixed(hex: "#D1AA05").replacing(pick, in: .light) == .fixed(hex: "#FFF3B0"))
+        let gold = ThemeColor.fixed(hex: "#D1AA05")
+        #expect(gold.replacing(pick, in: .light) == .adaptive(light: "#FFF3B0", dark: "#D1AA05"))
+        #expect(gold.replacing(pick, in: .dark) == .adaptive(light: "#D1AA05", dark: "#FFF3B0"))
+    }
+
+    @Test func pickingTheOtherSidesColorMakesItOneColorAgain() {
+        let pick = HexColor.color(from: .init(rgb: 0xFFF3B0, alpha: 1))
+        let pair = ThemeColor.adaptive(light: "#000000", dark: "#FFF3B0")
+        #expect(pair.replacing(pick, in: .light) == .fixed(hex: "#FFF3B0"))
+    }
+
+    @Test func onlyPickedPairsCountAsSeparateColors() {
+        #expect(BuiltInThemes.all.allSatisfy { !$0.hasSeparateAppearanceColors })
+        var theme = BuiltInThemes.classic
+        theme.keyBorder = .adaptive(light: "#000000", dark: "#FFFFFF")
+        #expect(theme.hasSeparateAppearanceColors)
+    }
+
+    /// Switching the separation off and on again must not cost the colors of
+    /// the appearance that was not on screen, nor undo a pick made meanwhile.
+    @Test func mergingAndRestoringKeepsBothSidesAndLaterPicks() {
+        var original = BuiltInThemes.classic
+        original.keyColor = .adaptive(light: "#111111", dark: "#222222")
+        original.mainLabel = .adaptive(light: "#333333", dark: "#444444")
+        original.keyBorder = .adaptive(light: "#555555", dark: "#666666")
+
+        var merged = original.mergingAppearanceColors(in: .dark)
+        #expect(merged.keyColor == .fixed(hex: "#222222"))
+        #expect(merged.keyBorder == .fixed(hex: "#666666"))
+        #expect(merged.boardColor == original.boardColor)
+        #expect(!merged.hasSeparateAppearanceColors)
+        #expect(merged.restoringAppearanceColors(of: original, mergedIn: .dark) == original)
+
+        merged.keyColor = .fixed(hex: "#777777")
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.keyColor == .fixed(hex: "#777777"))
+        #expect(restored.mainLabel == original.mainLabel)
     }
 
     @Test func freezingPinsEveryRoleToOneAppearance() {
