@@ -132,7 +132,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | Note |
   | --- | --- |
-  | `SettingsKey` cases | 24 cases; four carry a **pinned rawValue** after their rename, the other 20 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
+  | `SettingsKey` cases | 26 cases; four carry a **pinned rawValue** after their rename, the other 22 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
   | `AppSettingsKey` cases | 3 cases, all with explicit rawValues (`onboarding.*`). Here the case names are free and the strings are the contract. |
   | `gesture.*` | The tuning keys in `GesturePreprocessor`, written as string literals. |
   | `KeyboardHealthLog.Entry` properties | `Codable` with no `CodingKeys`, written to a JSON file in the app group — the property names *are* the on-disk field names. |
@@ -143,7 +143,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | What a rename costs |
   | --- | --- |
-  | `Localizable.xcstrings` keys | The English source string *is* the key. Rewording a UI string re-keys the entry and drops its translations — 156 keys across 22 languages. A case-only difference is a separate key, and has collided once already (`Switch Keyboard` vs. `Switch keyboard`). |
+  | `Localizable.xcstrings` keys | The English source string *is* the key. Rewording a UI string re-keys the entry and drops its translations — 164 keys across 22 languages. A case-only difference is a separate key, and has collided once already (`Switch Keyboard` vs. `Switch keyboard`). |
   | `accessibilityIdentifier` values | The UI tests query keys by slot id; renaming a slot renames the test hook with it. |
   | `group.de.akator.wurstfinger.shared` | The app-group suite. Renaming it orphans every setting on every installed device. |
   | `FORCE_LANGUAGE`, `FORCE_LAYER`, `SCREENSHOT_MODE`, `GENERATE_SCREENSHOTS`, … | Read by `scripts/generate-screenshots.sh` and the workflows. They move together with those files or not at all — which is why `FORCE_LAYER` still says "layer", and why its values are `lower`, `upper`, `numbers`, `symbols` rather than the mode names they map to. |

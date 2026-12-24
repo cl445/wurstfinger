@@ -99,8 +99,8 @@ final class KeyboardViewModel: ObservableObject {
     /// Locale used by the pipeline (set from the keyboard definition).
     var pipelineLocale: Locale?
     /// Where an in-keyboard language switch is recorded. Set by the keyboard
-    /// extension; without it (previews, showcases) the switch goes straight to
-    /// `sharedDefaults`.
+    /// extension; without it the switch goes straight to `sharedDefaults`, or
+    /// nowhere in a preview that does not persist settings.
     var languageSelection: LanguageSelection?
     /// Published so the globe hint (`hasMultipleLanguages`) re-renders when the
     /// enabled-language set changes in Settings without the active language

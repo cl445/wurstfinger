@@ -5,14 +5,36 @@
 ### Added
 
 - The naming glossary is now checkable: its vocabulary lives in `glossary.toml` with a zone per term (internal, persisted, or user-facing contract), `scripts/check_naming.py` reports every identifier that contradicts it, and `.naming-budget.json` freezes the existing backlog per file so it can shrink but never grow. Sections 7 to 9 of `docs/GLOSSARY.md` are generated from the same source, so the list of rejected spellings and the list of what is actually enforced cannot drift apart
+- A "Western Digits" setting for Arabic, Persian, Urdu, Hindi and Thai: numeric mode, holding a key and holding the space bar type 0-9 instead of the script's own digits. Off by default, and shown only when one of these languages is enabled. Number, decimal and phone fields get 0-9 without it
 
 ### Changed
 
 - The names the codebase uses internally now match the glossary everywhere: the backlog it was measured against is down to zero. Nothing about the keyboard's behaviour changes, and the settings you have set stay set — the four renamed settings flags keep the storage keys they have always been written under, and a test holds that in place
+- On the Urdu layout the top-left key types ہ instead of ه, and the period swipe types ۔. ه moved to circling the same key, the Latin period to the return swipe
+- On the Hiragana layout the colon swipe types ・, as on Katakana. The colon moved to the return swipe
+- Hiding the standard symbols now also hides the everyday punctuation of the Arabic, Hindi, Japanese, Hebrew and Catalan layouts and the local currency signs. These used to count as extra symbols
+- Vietnamese Telex: `w` can be typed anywhere after the vowels and shapes the whole vowel group, so `chuaw` types chưa, `nguoiwf` người and `truongwf` trường. It also replaces a circumflex (`oow` types ơ)
+- The nightly TestFlight build is retried until a commit has been uploaded, the release workflow only accepts the tag that matches the project version, and unit tests also run on `develop` after a merge. Gems, `setup-ruby`, markdownlint and Periphery are pinned
 
 ### Fixed
 
+- Vietnamese Telex places the tone on the syllable's vowel even when the tone key comes after the final consonant, so `Tieengs Vieetj` types Tiếng Việt. An early tone moves along as the syllable grows, and a standalone `w` types ư, with a second `w` restoring the literal letter (#312)
 - Flicks that launch out of a rolling start are recognized again. A flick that follows a slight drag — settling on the key, then flicking — lost every one of its fast samples, because the filter measured them against the drift and a drift is slow by definition. The letter that got committed came from the drift instead, which for a drift running across the flick is a neighbouring letter rather than the center one. A jump is now measured against the longer of the movement already established and the movement it leads into (#303)
+- Vietnamese Telex: `w` stays a literal w where no ư can stand, so new, view, crew and kiwi type as written. thuở, huơ and khuơ can be typed, and repeating `w` after ươ no longer swallows the key
+- Characters that could not be typed at all: Urdu ہ, ھ and ۔, the Catalan middle dot (col·legi), the Japanese quotation marks 「」, ・ on Hiragana, Greek Ύ, and the currency signs ₪, ₴ and ₽ on the Hebrew, Ukrainian and Russian layouts
+- Pressing the space bar with a drifting thumb types a space again. A drift of 8 to 22 pt used to count as a cursor slide that never moved the cursor
+- A short swipe on the delete key always deletes one character. Swipes between 28 and 42 pt used to delete nothing
+- Return swipes are recognized when one direction is much faster than the other, and when a brief stall swallows part of the way back
+- Auto-capitalization follows the text field: login, email and URL fields that ask for no capitals get none. It also works right after switching the language and after returning from numbers to letters, recognizes a sentence that ends inside quotes or brackets, and knows the Greek question mark
+- Capitalizing a word includes the part before an apostrophe: don't becomes DON'T instead of don'T
+- The keyboard remembers the last used language without Full Access
+- Onboarding, README and privacy policy now say what Full Access is for: haptic feedback, copy/cut/paste and saving state from within the keyboard. Cursor control and deletion never needed it
+- Haptics and Cut All say when Full Access is probably off or has not been confirmed for a while, and how to enable it. The keyboard health screen says that it records nothing without Full Access
+- Trying gestures on a settings preview no longer changes the real keyboard's language or label visibility
+- The settings screens with a keyboard preview are usable in landscape, and on small iPhones a large keyboard no longer pushes the controls off screen
+- VoiceOver names the setup switches and the settings sliders, announces language rows as buttons, and offers "Cut all" only while the feature is switched on
+- The Test tab explains how to switch keyboards and languages on Wurstfinger's own globe key
+- The imprint no longer links to the EU dispute-resolution platform, which was discontinued in July 2025
 
 ## v1.4.1 — 2026-08-09
 
