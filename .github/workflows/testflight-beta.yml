@@ -6,30 +6,40 @@ on:
     - cron: '0 2 * * *'
   workflow_dispatch: # Allow manual trigger
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   check-changes:
     runs-on: ubuntu-latest
     outputs:
       has_changes: ${{ steps.check.outputs.has_changes }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 2
-
-      - name: Check for changes in last 24 hours
+      # Asks whether this exact commit was uploaded before, not whether it is
+      # recent: a failed upload is retried every night and stays red until it
+      # succeeds, and a late scheduled run cannot skip a commit. Oldest runs
+      # first, because the upload precedes the skipped runs that follow it.
+      - name: Check whether this commit was already uploaded
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/testflight-beta.yml/runs
         run: |
-          # Get commits from last 24 hours
-          COMMITS=$(git log --since="24 hours ago" --oneline)
-          if [ -z "$COMMITS" ]; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-            echo "No commits in the last 24 hours"
-          else
-            echo "has_changes=true" >> $GITHUB_OUTPUT
-            echo "Found commits in the last 24 hours:"
-            echo "$COMMITS"
-          fi
+          set -euo pipefail
+          RUN_IDS=$(gh api --paginate "$RUNS?head_sha=$GITHUB_SHA&status=success&per_page=100" \
+            --jq '.workflow_runs[].id' | sort -n)
+          for run_id in $RUN_IDS; do
+            UPLOADS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all" \
+              --jq '[.jobs[] | select(.name == "build-upload" and .conclusion == "success")] | length')
+            if [ "$UPLOADS" -gt 0 ]; then
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              echo "$GITHUB_SHA was already uploaded by run $run_id"
+              exit 0
+            fi
+          done
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA has not been uploaded yet"
 
   build-upload:
     needs: check-changes
@@ -55,9 +65,9 @@ jobs:
           xcodebuild -version
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.4'
           bundler-cache: true
 
       - name: Install gems
