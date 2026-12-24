@@ -460,6 +460,10 @@ extension KeyboardViewModel {
             // Only reported when the horizontal slide never activated, so
             // this cannot interfere with cursor movement in either style.
             toggleLabelVisibility(grouped: isReturn)
+        case .holdRepeated:
+            // The space bar does not repeat; `SlideGestureConfiguration`
+            // never reports this for it. Only keeps the switch exhaustive.
+            break
         }
     }
 
@@ -644,6 +648,9 @@ extension KeyboardViewModel {
         case .ended, .cancelled:
             isDeleteDragging = false
             deleteDragResidual = 0
+        case .holdRepeated:
+            dispatchAction(.deleteBackward)
+            feedbackDrag()
         case .tap:
             handleGesture(.tap, keyId: key.id, isReturn: false)
         case .swipeUp:

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Holding the delete key deletes repeatedly until the finger lifts. Sliding out of a hold still switches to slide-delete (#313)
 - The naming glossary is now checkable: its vocabulary lives in `glossary.toml` with a zone per term (internal, persisted, or user-facing contract), `scripts/check_naming.py` reports every identifier that contradicts it, and `.naming-budget.json` freezes the existing backlog per file so it can shrink but never grow. Sections 7 to 9 of `docs/GLOSSARY.md` are generated from the same source, so the list of rejected spellings and the list of what is actually enforced cannot drift apart
 
 ### Changed

@@ -24,6 +24,9 @@ enum SlidePhase: Equatable {
     /// (MessagEase: up toggles extra-symbol labels, return-up toggles
     /// letter + standard-symbol labels).
     case swipeUp(isReturn: Bool)
+    /// The finger rests on the key without sliding, and the key repeats while
+    /// held. Reported once per repeat, until the finger lifts or slides.
+    case holdRepeated
     /// Touch sequence was cancelled by the system (incoming call, edge
     /// swipe, keyboard dismissal mid-drag). Consumers must discard drag
     /// state without committing any input.
@@ -49,6 +52,10 @@ struct SlideGestureConfiguration: Equatable {
     /// gesture that produces nothing at all, reads as a dropped input.
     let swipeUpThreshold: CGFloat?
 
+    /// Whether resting on the key reports `.holdRepeated` over and over. Such
+    /// a key has no long press: both are the same physical gesture.
+    var repeatsWhileHeld = false
+
     static let moveCursor = SlideGestureConfiguration(
         activationThreshold: KeyboardConstants.SpaceGestures.dragActivationThreshold,
         swipeUpThreshold: KeyboardConstants.SpaceGestures.swipeUpActivationThreshold
@@ -56,7 +63,8 @@ struct SlideGestureConfiguration: Equatable {
 
     static let delete = SlideGestureConfiguration(
         activationThreshold: KeyboardConstants.DeleteGestures.slideActivationThreshold,
-        swipeUpThreshold: nil
+        swipeUpThreshold: nil,
+        repeatsWhileHeld: true
     )
 
     /// A key without slide behavior: nothing can latch.
@@ -288,7 +296,9 @@ struct SlideGestureHandler: ViewModifier {
                         // don't feed the state machine, or the movement would
                         // start a cursor slide after the digit was typed. The
                         // trail already froze when the press fired.
-                        if longPress.consumedTouch {
+                        // A hold repeat is the exception: it keeps feeding the
+                        // state machine so that a slide can take over from it.
+                        if longPress.consumedTouch, !configuration.repeatsWhileHeld {
                             isActive = true
                             return
                         }
@@ -299,7 +309,17 @@ struct SlideGestureHandler: ViewModifier {
                         if update.isTouchDown {
                             trail?.begin(at: value.location, from: trailToken)
                             onTouchDown()
-                            scheduleLongPress()
+                            if configuration.repeatsWhileHeld {
+                                scheduleHoldRepeat()
+                            } else {
+                                scheduleLongPress()
+                            }
+                        } else if longPress.consumedTouch {
+                            // Resting first and sliding afterwards is still a
+                            // slide: stop repeating and hand the touch over.
+                            // Anything short of that is drift, which must not
+                            // interrupt the repeat.
+                            if state.isSliding { longPress.abandon() }
                         } else {
                             trail?.extend(to: value.location, from: trailToken)
                             if longPress.isScheduled,
@@ -383,6 +403,23 @@ struct SlideGestureHandler: ViewModifier {
                 && onLongPress?() == true
             if fired { trail?.finish(from: trailToken) }
             return fired
+        }
+    }
+
+    /// Arms the repeating deletion. Only the first fire checks the movement
+    /// tolerance: once the key repeats, the finger may drift until it slides.
+    private func scheduleHoldRepeat() {
+        longPress.scheduleRepeating(
+            after: KeyboardConstants.DeleteGestures.holdRepeatDelay,
+            every: KeyboardConstants.DeleteGestures.holdRepeatInterval
+        ) {
+            guard state.dragStarted, !state.isSliding else { return false }
+            if !longPress.consumedTouch {
+                guard state.maxDisplacement <= KeyboardConstants.LongPress.movementTolerance else { return false }
+                trail?.finish(from: trailToken)
+            }
+            onSlide(.holdRepeated)
+            return true
         }
     }
 

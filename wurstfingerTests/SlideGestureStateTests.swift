@@ -575,6 +575,24 @@ struct SpaceLabelTogglePipelineTests {
         #expect(target.events.isEmpty)
     }
 
+    @Test func eachHoldRepeatOnDeleteKeyDeletesOneCharacter() throws {
+        let (vm, target) = makeViewModel(languageId: "de_DE")
+        target.documentContextBeforeInput = "hello"
+        let deleteKey = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.delete))
+
+        vm.handleSlide(deleteKey, phase: .holdRepeated)
+        vm.handleSlide(deleteKey, phase: .holdRepeated)
+        #expect(target.events == [.deleteBackward, .deleteBackward])
+    }
+
+    @Test func onlyTheDeleteKeyRepeatsWhileHeld() {
+        // A repeating key gives up its long press, which the space bar needs
+        // for its zero.
+        #expect(SlideGestureConfiguration.for(.delete).repeatsWhileHeld)
+        #expect(!SlideGestureConfiguration.for(.moveCursor).repeatsWhileHeld)
+        #expect(!SlideGestureConfiguration.for(.none).repeatsWhileHeld)
+    }
+
     @Test func upSwipeOnDeleteKeyIsIgnored() throws {
         let (vm, target) = makeViewModel(languageId: "de_DE")
         target.documentContextBeforeInput = "hello"
