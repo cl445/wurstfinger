@@ -168,6 +168,24 @@ struct LongPressNumberPipelineTests {
         #expect(target.events.isEmpty)
     }
 
+    /// The hold may have been armed before the mode switched under it.
+    @Test func uppercaseLongPressResolvesInTheModeActiveWhenItFires() throws {
+        let (vm, target) = makeViewModel()
+        let letterKey = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        #expect(!vm.handleLongPress(letterKey, type: .uppercase))
+        #expect(target.events.isEmpty)
+    }
+
+    /// Consuming the touch would swallow a swipe that follows a short rest.
+    @Test(arguments: ["ar", "he_IL", "hi_IN", "th_TH", "ja_JP", "ko_KR"])
+    func uppercaseLongPressIsLeftAloneWhereLettersHaveNoCase(languageId: String) throws {
+        let (vm, target) = makeViewModel(languageId: languageId)
+        let key = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        #expect(!vm.handleLongPress(key, type: .uppercase))
+        #expect(target.events.isEmpty)
+    }
+
     @Test func longPressTypeSelectsBetweenDigitAndNothing() throws {
         let (vm, target) = makeViewModel()
         let key = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))

@@ -7865,7 +7865,7 @@
           }
         }
       },
-      "comment": "Slider minimum label (intensity off)"
+      "comment": "Slider minimum label (intensity off); also a picker option: holding a letter key types nothing extra"
     },
     "Minimal": {
       "extractionState": "manual",
@@ -18349,7 +18349,7 @@
           }
         }
       },
-      "comment": "ACCESSIBILITY label for the 123 key that switches to the numeric mode (VoiceOver)"
+      "comment": "ACCESSIBILITY label for the 123 key that switches to the numeric mode (VoiceOver); also a picker option: holding a letter key types its digit"
     },
     "Letters": {
       "extractionState": "manual",

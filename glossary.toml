@@ -151,7 +151,12 @@ name = "isLongPressDigitEnabled"
 zone = "B"
 definition = "Whether holding a letter key types the digit that key carries on the numeric mode."
 rejected = ["longPressNumbersEnabled"]
-note = "Also fixes the vocabulary: the keys carry digits, not numbers."
+note = "Legacy flag, read only until `longPressType` is set. Also fixes the vocabulary: the keys carry digits, not numbers."
+
+[[term]]
+name = "longPressType"
+zone = "B"
+definition = "What holding a letter key types, stored as a `LongPressType` rawValue: nothing extra, its digit or its capital."
 
 [[term]]
 name = "isLanguageLabelShown"

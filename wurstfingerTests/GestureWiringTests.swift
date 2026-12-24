@@ -62,6 +62,18 @@ struct GestureWiringTests {
         #expect(target.events == [.insertText(expected)])
     }
 
+    /// The stored choice, not only an injected one, has to reach the keys.
+    @Test(arguments: LongPressType.allCases)
+    func theStoredLongPressTypeReachesTheKeys(type: LongPressType) throws {
+        let key = SettingsKey.longPressType.rawValue
+        let previous = SharedDefaults.store.object(forKey: key)
+        SharedDefaults.store.set(type.rawValue, forKey: key)
+        defer { SharedDefaults.store.set(previous, forKey: key) }
+
+        let (vm, _) = makeViewModel()
+        #expect(try keyView(for: GridSlot.topLeft, in: vm).settings.longPressType == type)
+    }
+
     // MARK: - Slide keys
 
     @Test func aSpaceSlideReachesTheViewModel() throws {
