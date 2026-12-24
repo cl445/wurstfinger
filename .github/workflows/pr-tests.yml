@@ -3,6 +3,10 @@ name: PR Tests
 on:
   pull_request:
     branches: [ "develop" ]
+  # Two pull requests can each be green and still break each other once merged.
+  push:
+    branches: [ "develop" ]
+  workflow_dispatch:
 
 # Nothing here writes to the repository: every job reads the tree, builds it
 # and reports. Declaring it keeps a same-repository pull request from running
@@ -68,7 +72,7 @@ jobs:
 
       # Rules and ignores come from .markdownlint-cli2.jsonc in the repo root.
       - name: Run markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@v24
+        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
         with:
           globs: "**/*.md"
 
@@ -79,11 +83,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # 3.8.0 is the last open-source release: the repository is archived and
+      # the Homebrew formula is disabled from 2027-08-12. The pinned binary does
+      # not depend on either, but a Swift version it cannot read will need a
+      # replacement.
       - name: Install Periphery
-        run: brew install periphery
+        env:
+          PERIPHERY_VERSION: 3.8.0
+          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
+        run: |
+          mkdir -p "$RUNNER_TEMP/periphery"
+          cd "$RUNNER_TEMP/periphery"
+          curl -fsSL --retry 3 -o periphery.zip "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
+          echo "${PERIPHERY_SHA256}  periphery.zip" | shasum -a 256 --check
+          unzip -q periphery.zip
 
       - name: Scan for Dead Code
-        run: periphery scan --disable-update-check
+        run: '"$RUNNER_TEMP/periphery/periphery" scan --disable-update-check'
 
   test:
     runs-on: macos-latest
