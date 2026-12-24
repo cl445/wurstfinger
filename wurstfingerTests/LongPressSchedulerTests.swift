@@ -128,6 +128,20 @@ struct LongPressSchedulerTests {
         #expect(!scheduler.isScheduled)
     }
 
+    @Test func repeatAbandonedFromItsOwnFireStaysAbandoned() async {
+        let scheduler = LongPressScheduler()
+        var fires = 0
+        scheduler.scheduleRepeating(after: 0.01, every: 0.01) {
+            fires += 1
+            scheduler.abandon()
+            return true
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(fires == 1)
+        #expect(!scheduler.consumedTouch)
+        #expect(!scheduler.isScheduled)
+    }
+
     @Test func rescheduleCancelsThePreviouslyArmedItem() async {
         await confirmation(expectedCount: 0) { superseded in
             await confirmation { fired in

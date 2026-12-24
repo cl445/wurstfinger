@@ -29,7 +29,8 @@ enum SlidePhase: Equatable {
     /// held. Reported once per repeat, until the finger lifts or slides.
     case holdRepeated
     /// Touch sequence was cancelled by the system (incoming call, edge
-    /// swipe, keyboard dismissal mid-drag). Consumers must discard drag
+    /// swipe, keyboard dismissal mid-drag), or a slide out of a hold repeat
+    /// lifted before its first step and has nothing left to do. Consumers must discard drag
     /// state without committing any input.
     case cancelled
 }
@@ -125,7 +126,7 @@ struct SlideGestureState {
     private var slideTravel: CGFloat = 0
     private var hasSlideStepped = false
     /// Whether this touch already acted through a hold repeat.
-    private var hasHoldRepeated = false
+    private(set) var hasHoldRepeated = false
 
     /// Events produced by a single drag update.
     struct Update: Equatable {
@@ -206,9 +207,16 @@ struct SlideGestureState {
         return update
     }
 
-    /// Notes that the key repeated while held during this touch.
-    mutating func handleHoldRepeated() {
+    /// Processes a due hold repeat. Returns whether the key may repeat: the
+    /// finger must be down and must not slide. Only the first repeat checks
+    /// the movement tolerance, exactly like a long press; once the key
+    /// repeats, the finger may drift until it slides.
+    mutating func handleHoldRepeated() -> Bool {
+        guard dragStarted, !isSliding,
+              hasHoldRepeated || maxDisplacement <= KeyboardConstants.LongPress.movementTolerance
+        else { return false }
         hasHoldRepeated = true
+        return true
     }
 
     /// Processes `onEnded`. Returns the phase to report, or nil when the
@@ -287,7 +295,8 @@ struct SlideGestureHandler: ViewModifier {
     /// finger has rested for `KeyboardConstants.LongPress.duration` without
     /// sliding or moving beyond the tolerance; returns whether it was
     /// handled. A handled long press consumes the touch (no tap, no slide
-    /// on release). `nil` disables detection.
+    /// on release). `nil` disables detection. Never called for a key that
+    /// repeats while held.
     var onLongPress: (() -> Bool)?
 
     /// Collects the touch path for the gesture trail overlay. Nil disables the
@@ -369,7 +378,11 @@ struct SlideGestureHandler: ViewModifier {
                             // slide: stop repeating and hand the touch over.
                             // Anything short of that is drift, which must not
                             // interrupt the repeat.
-                            if state.isSliding { longPress.abandon() }
+                            if state.isSliding {
+                                longPress.abandon()
+                                // The hold froze the trail; the slide draws its own.
+                                trail?.begin(at: value.location, from: trailToken)
+                            }
                         } else {
                             trail?.extend(to: value.location, from: trailToken)
                             if longPress.isScheduled,
@@ -456,19 +469,16 @@ struct SlideGestureHandler: ViewModifier {
         }
     }
 
-    /// Arms the repeating deletion. Only the first fire checks the movement
-    /// tolerance: once the key repeats, the finger may drift until it slides.
+    /// Arms the repeating deletion. The first repeat freezes the trail, like a
+    /// fired long press.
     private func scheduleHoldRepeat() {
         longPress.scheduleRepeating(
             after: KeyboardConstants.DeleteGestures.holdRepeatDelay,
             every: KeyboardConstants.DeleteGestures.holdRepeatInterval
         ) {
-            guard state.dragStarted, !state.isSliding else { return false }
-            if !longPress.consumedTouch {
-                guard state.maxDisplacement <= KeyboardConstants.LongPress.movementTolerance else { return false }
-                trail?.finish(from: trailToken)
-            }
-            state.handleHoldRepeated()
+            let isFirst = !state.hasHoldRepeated
+            guard state.handleHoldRepeated() else { return false }
+            if isFirst { trail?.finish(from: trailToken) }
             onSlide(.holdRepeated)
             return true
         }

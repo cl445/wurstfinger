@@ -613,7 +613,8 @@ struct SpaceLabelTogglePipelineTests {
         func touch(holdFirst: Bool, slideTo x: CGFloat) {
             _ = state.handleChanged(translation: .zero, configuration: .delete)
             if holdFirst {
-                state.handleHoldRepeated()
+                let isRepeating = state.handleHoldRepeated()
+                #expect(isRepeating)
                 vm.handleSlide(deleteKey, phase: .holdRepeated)
             }
             let slide = CGSize(width: x, height: 0)
@@ -632,6 +633,29 @@ struct SpaceLabelTogglePipelineTests {
         // One step's worth of slide after the hold adds exactly that step.
         touch(holdFirst: true, slideTo: short - KeyboardConstants.DeleteGestures.dragStep)
         #expect(target.events.count == 4)
+    }
+
+    @Test func aHoldRepeatsOnlyWhileTheFingerRests() {
+        let drift = CGSize(width: KeyboardConstants.LongPress.movementTolerance + 1, height: 0)
+        let slide = CGSize(width: KeyboardConstants.DeleteGestures.slideActivationThreshold + 1, height: 0)
+
+        /// Whether the hold repeats after each of the finger positions.
+        func repeats(at positions: [CGSize]) -> [Bool] {
+            var state = SlideGestureState()
+            return positions.map { position in
+                _ = state.handleChanged(translation: position, configuration: .delete)
+                return state.handleHoldRepeated()
+            }
+        }
+
+        // Moving away before the first repeat gives the hold up. Afterwards
+        // the same drift is tolerated, but a slide is not.
+        #expect(repeats(at: [drift, .zero]) == [false, false])
+        #expect(repeats(at: [.zero, drift, slide]) == [true, true, false])
+
+        var untouched = SlideGestureState()
+        let repeatsWithoutAFinger = untouched.handleHoldRepeated()
+        #expect(!repeatsWithoutAFinger)
     }
 
     @Test func onlyTheDeleteKeyRepeatsWhileHeld() {

@@ -45,8 +45,8 @@ final class LongPressScheduler {
     /// `interval` until `fire` returns `false` or the timer is cancelled.
     /// The first successful fire consumes the touch, exactly like `schedule`.
     ///
-    /// Each fire arms the next one only after it ran, so a host app that is
-    /// slow to answer stretches the interval instead of piling up a backlog
+    /// Each fire arms the next one only after it ran, so a `fire` that blocks
+    /// the main thread stretches the interval instead of piling up a backlog
     /// that would keep firing after the finger lifted.
     func scheduleRepeating(
         after delay: TimeInterval,
@@ -56,8 +56,12 @@ final class LongPressScheduler {
         cancel()
         let item = DispatchWorkItem { [weak self] in
             guard let self else { return }
+            let fired = fire()
+            // `fire` may cancel the timer it runs from. That has to hold, so
+            // a cancelled repeat neither consumes the touch nor goes on.
+            guard pending != nil else { return }
             pending = nil
-            guard fire() else { return }
+            guard fired else { return }
             consumedTouch = true
             scheduleRepeating(after: interval, every: interval, fire: fire)
         }
