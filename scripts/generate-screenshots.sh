@@ -287,6 +287,13 @@ else
   echo "  - Verify simulator is available"
   echo "  - Verify Pillow and numpy are installed: pip3 install Pillow numpy"
   echo "  - Run tests manually: xcodebuild test -scheme $SCHEME -destination '$DESTINATION' -only-testing:$TEST_TARGET TEST_RUNNER_GENERATE_SCREENSHOTS=1"
+  exit 1
+fi
+
+# Screenshots from a failed run are kept, but the set may be incomplete.
+if [ "$TEST_EXIT_CODE" -ne 0 ]; then
+  echo -e "${RED}❌ The UI tests failed (exit code: $TEST_EXIT_CODE); the screenshots above may be incomplete${NC}"
+  exit "$TEST_EXIT_CODE"
 fi
 
 echo -e "${GREEN}✨ Done!${NC}"
