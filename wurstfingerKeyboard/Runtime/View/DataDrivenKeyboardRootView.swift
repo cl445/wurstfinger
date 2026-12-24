@@ -97,20 +97,21 @@ struct DataDrivenKeyboardRootView: View {
 
         let theme = resolvedTheme
         ZStack {
-            // The board is never fully transparent, whatever the theme asks
-            // for: a keyboard extension only delivers touches over rendered
+            // The gaps between the keys are never fully transparent, whatever
+            // the theme asks for: a keyboard extension only delivers touches over rendered
             // pixels and UIKit hit-testing ignores `alpha <= 0.01`, so a clear
             // board would drop every tap that lands in an inter-key gap (#198).
             // The resolver floors a color board to
-            // `KeyboardThemeDefinition.minimumBoardOpacity` and paints a glass
-            // board as `glassBoardColor` — faint enough to read as clear over
-            // the `UIInputView(.keyboard)` backdrop, opaque enough to stay live.
+            // `KeyboardThemeDefinition.minimumBoardOpacity`; a glass board
+            // paints its fill behind the grid only (below) and stays clear out
+            // here, where no key takes a touch, so nothing separates it from
+            // the system's globe and dictation strip.
             //
             // It renders as a plain `Color`, matching the pre-engine board
             // exactly: `Color` and `Rectangle().fill` have different ideal
             // sizes, and in the height-free showcase layout that difference
             // would shift the whole keyboard.
-            theme.boardBackground
+            (theme.hasGlassBoard ? Color.clear : theme.boardBackground)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if let mode = viewModel.activeModeFromDefinition,
@@ -135,6 +136,12 @@ struct DataDrivenKeyboardRootView: View {
                     renderSettings: renderSettings,
                     metrics: metrics
                 )
+                // Before the paddings: exactly the area the touch cells tile.
+                .background {
+                    if theme.hasGlassBoard {
+                        theme.boardBackground
+                    }
+                }
                 .padding(.horizontal, KeyboardConstants.Layout.horizontalPadding)
                 .padding(.top, KeyboardConstants.Layout.verticalPaddingTop)
                 .padding(.bottom, KeyboardConstants.Layout.verticalPaddingBottom)

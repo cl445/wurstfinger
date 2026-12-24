@@ -12,8 +12,8 @@ import Foundation
 /// How the board behind the keys is painted.
 ///
 /// `glass` is deliberately **not** a material. It paints
-/// `KeyboardThemeDefinition.glassBoardColor`, a nearly clear constant color, so
-/// the `UIInputView(.keyboard)` backdrop reads through it while the board stays
+/// `KeyboardThemeDefinition.glassBoardColor`, a nearly clear fill, behind the
+/// key grid only, so the system backdrop reads through it while the gaps stay
 /// a *rendered* surface — a keyboard extension only receives touches over
 /// rendered pixels, so a truly transparent board would drop every tap that
 /// lands in the gaps between keys (#198).

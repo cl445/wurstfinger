@@ -30,6 +30,12 @@ struct ResolvedTheme: Equatable {
     /// than derived from a resolved `keySurface`: that field would have no
     /// reader other than its own getter.
     let hasGlassKeys: Bool
+
+    /// Whether the board is glass. Its fill exists only to keep the gaps
+    /// between the keys touchable, so it is painted behind the key grid alone:
+    /// carried to the keyboard's edges it would end in a visible step against
+    /// the system's globe and dictation strip.
+    let hasGlassBoard: Bool
 }
 
 extension KeyboardThemeDefinition {
@@ -38,11 +44,11 @@ extension KeyboardThemeDefinition {
     /// a fully transparent board would drop taps between keys (#198).
     static let minimumBoardOpacity = 0.02
 
-    /// The board a glass theme paints: nearly clear so the backdrop comes
-    /// through, but still rendered (#198). The opacity is the one Liquid Glass
-    /// shipped with, over a neutral gray instead of `systemBackground`; that it
-    /// coincides with `minimumBoardOpacity` is a coincidence, not a derivation.
-    static let glassBoardColor: ThemeColor = .semantic(.gray, opacity: 0.02)
+    /// The fill a glass board paints behind the key grid: nearly clear so the
+    /// backdrop comes through, but still rendered (#198). It follows the
+    /// appearance — white in light mode, black in dark — because a mid gray
+    /// lightens the dark system backdrop enough to show.
+    static let glassBoardColor: ThemeColor = .semantic(.systemBackground, opacity: minimumBoardOpacity)
 
     /// Resolves the definition into renderable values. Unparsable hex colors
     /// fall back to the Classic value of the same role, so a broken user
@@ -66,7 +72,8 @@ extension KeyboardThemeDefinition {
             hintIconProminent: hintIconProminent.resolvedColor(fallback: fallback.hintIconProminent),
             hintIconSubtle: hintIconSubtle.resolvedColor(fallback: fallback.hintIconSubtle),
             gestureTrail: gestureTrail.resolvedColor(fallback: fallback.gestureTrail),
-            hasGlassKeys: keySurface == .glass
+            hasGlassKeys: keySurface == .glass,
+            hasGlassBoard: boardSurface == .glass
         )
     }
 }

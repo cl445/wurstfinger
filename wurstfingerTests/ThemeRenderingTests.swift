@@ -47,6 +47,33 @@ struct ThemeRenderingTests {
         #expect(image.fraction { $0.red > 8 } > 0.05)
     }
 
+    /// A glass board is painted where it is needed for touches, between the
+    /// keys, and nowhere else: a fill reaching the keyboard's edges ends in a
+    /// visible step against the system's globe and dictation strip.
+    @Test func aGlassBoardFillsOnlyTheGapsBetweenTheKeys() throws {
+        var theme = BuiltInThemes.classic
+        theme.boardSurface = .glass
+        theme.keyColor = .fixed(hex: "#FF0000")
+        let image = try snapshot(
+            ZStack {
+                Color.white.ignoresSafeArea()
+                DataDrivenKeyboardRootView(
+                    viewModel: makeViewModel(),
+                    overrideWidth: Self.size.width,
+                    themeOverride: theme
+                )
+            }
+            // Dark, so the nearly clear fill is black and shows on white.
+            .environment(\.colorScheme, .dark)
+        )
+        let isFill = { (pixel: PixelBuffer.Pixel) in
+            pixel.green == pixel.red && pixel.green == pixel.blue && (245 ... 252).contains(pixel.green)
+        }
+        #expect(image.fraction(where: isFill) > 0.02)
+        let margin = 0 ..< Int(KeyboardConstants.Layout.horizontalPadding) - 1
+        #expect(image.fraction(inColumns: margin) { $0.red == 255 && $0.green == 255 && $0.blue == 255 } == 1)
+    }
+
     // MARK: - Helpers
 
     private static let size = CGSize(width: 360, height: 300)
@@ -77,7 +104,10 @@ struct ThemeRenderingTests {
 }
 
 private struct PixelBuffer {
+    typealias Pixel = (red: UInt8, green: UInt8, blue: UInt8)
+
     private var bytes: [UInt8]
+    private let width: Int
 
     init(_ image: CGImage) throws {
         var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
@@ -94,12 +124,15 @@ private struct PixelBuffer {
             context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         }
         self.bytes = bytes
+        width = image.width
     }
 
-    /// Share of pixels that satisfy `matches`.
-    func fraction(where matches: ((red: UInt8, green: UInt8, blue: UInt8)) -> Bool) -> Double {
-        let pixels = stride(from: 0, to: bytes.count, by: 4)
+    /// Share of pixels that satisfy `matches`, optionally in some columns only.
+    func fraction(inColumns columns: Range<Int>? = nil, where matches: (Pixel) -> Bool) -> Double {
+        let pixels = stride(from: 0, to: bytes.count, by: 4).filter { offset in
+            columns?.contains(offset / 4 % width) ?? true
+        }
         let count = pixels.count { matches((bytes[$0], bytes[$0 + 1], bytes[$0 + 2])) }
-        return Double(count) / Double(bytes.count / 4)
+        return Double(count) / Double(pixels.count)
     }
 }

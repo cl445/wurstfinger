@@ -318,7 +318,9 @@ struct BuiltInThemeTests {
     @Test func aGlassBoardPaintsTheTouchableConstant() {
         // Two assertions, not one tautology: raising the touch floor must not
         // silently recolor every glass theme's board.
-        #expect(BuiltInThemes.liquidGlass.resolved().boardBackground == Color.gray.opacity(0.02))
+        #expect(BuiltInThemes.liquidGlass.resolved().boardBackground == Color(.systemBackground).opacity(0.02))
+        #expect(BuiltInThemes.liquidGlass.resolved().hasGlassBoard)
+        #expect(!BuiltInThemes.classic.resolved().hasGlassBoard)
         #expect(KeyboardThemeDefinition.minimumBoardOpacity == 0.02)
     }
 
@@ -407,7 +409,8 @@ struct ThemeResolverTests {
 
         let resolved = theme.resolved()
         #expect(!resolved.hasGlassKeys)
-        #expect(resolved.boardBackground == Color.gray.opacity(KeyboardThemeDefinition.minimumBoardOpacity))
+        #expect(resolved.hasGlassBoard)
+        #expect(resolved.boardBackground == Color(.systemBackground).opacity(KeyboardThemeDefinition.minimumBoardOpacity))
         // The key still paints its own color, not the glass constant.
         #expect(resolved.keyColor == HexColor.color(from: "#333A48"))
     }
@@ -421,7 +424,7 @@ struct ThemeResolverTests {
         let resolved = theme.resolved()
         #expect(resolved.hasGlassKeys)
         #expect(resolved.boardBackground == HexColor.color(from: "#252A34"))
-        #expect(resolved.boardBackground != Color.gray.opacity(KeyboardThemeDefinition.minimumBoardOpacity))
+        #expect(!resolved.hasGlassBoard)
     }
 
     @Test func unparsableHexFallsBackToClassicRole() {
