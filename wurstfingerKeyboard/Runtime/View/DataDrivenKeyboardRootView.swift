@@ -36,7 +36,14 @@ struct DataDrivenKeyboardRootView: View {
     private var areExtraSymbolLabelsHidden = KeyRenderSettings.stock.areExtraSymbolLabelsHidden
 
     @AppStorage(SettingsKey.isLongPressDigitEnabled.rawValue, store: SharedDefaults.store)
-    private var isLongPressDigitEnabled = KeyRenderSettings.stock.isLongPressDigitEnabled
+    private var isLongPressDigitEnabled = false
+
+    @AppStorage(SettingsKey.longPressType.rawValue, store: SharedDefaults.store)
+    private var storedLongPressType: LongPressType?
+
+    private var longPressType: LongPressType {
+        .effective(stored: storedLongPressType, isLegacyDigitEnabled: isLongPressDigitEnabled)
+    }
 
     private var renderSettings: KeyRenderSettings {
         KeyRenderSettings(
@@ -44,7 +51,7 @@ struct DataDrivenKeyboardRootView: View {
             areLetterLabelsHidden: areLetterLabelsHidden,
             areStandardSymbolLabelsHidden: areStandardSymbolLabelsHidden,
             areExtraSymbolLabelsHidden: areExtraSymbolLabelsHidden,
-            isLongPressDigitEnabled: isLongPressDigitEnabled
+            longPressType: longPressType
         )
     }
 
@@ -77,7 +84,7 @@ struct DataDrivenKeyboardRootView: View {
                         viewModel.handleSlide(key, phase: phase)
                     },
                     onLongPress: { key in
-                        viewModel.handleGesture(.longPress, keyId: key.id, isReturn: false)
+                        viewModel.handleLongPress(key, type: longPressType)
                     },
                     languageLabel: viewModel.currentLanguageLabel,
                     isLanguageLabelShown: viewModel.hasMultipleLanguages,

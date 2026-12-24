@@ -19,7 +19,7 @@ struct KeyRenderSettings: Equatable {
     var areLetterLabelsHidden = false
     var areStandardSymbolLabelsHidden = false
     var areExtraSymbolLabelsHidden = false
-    var isLongPressDigitEnabled = false
+    var longPressType: LongPressType = .off
 
     /// The values a key renders with when nothing is stored yet. Single source
     /// for those defaults: `DataDrivenKeyboardRootView` initializes its
@@ -63,7 +63,7 @@ struct KeyView: View {
     /// (ultimately read once in `DataDrivenKeyboardRootView`) — see
     /// `KeyRenderSettings`. No default, for the same reason as `metrics`: a
     /// defaulted snapshot would let a missing injection compile and silently
-    /// render stock settings (labels shown, long-press numbers off) instead of
+    /// render stock settings (labels shown, long press off) instead of
     /// failing the build.
     let settings: KeyRenderSettings
 
@@ -259,9 +259,9 @@ struct KeyView: View {
     }
 
     /// Long-press handler for the gesture recognizer, or nil when the
-    /// opt-in setting is off or no handler is wired up (preview contexts).
+    /// setting is off or no handler is wired up (preview contexts).
     private var longPressHandler: (() -> Bool)? {
-        guard settings.isLongPressDigitEnabled, let onLongPress else { return nil }
+        guard settings.longPressType != .off, let onLongPress else { return nil }
         return { onLongPress(key) }
     }
 

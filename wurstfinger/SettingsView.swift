@@ -43,6 +43,17 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.isLongPressDigitEnabled.rawValue, store: SharedDefaults.store)
     private var isLongPressDigitEnabled = false
 
+    @AppStorage(SettingsKey.longPressType.rawValue, store: SharedDefaults.store)
+    private var storedLongPressType: LongPressType?
+
+    /// Shows the legacy on/off setting until the user makes an explicit choice.
+    private var longPressType: Binding<LongPressType> {
+        Binding(
+            get: { .effective(stored: storedLongPressType, isLegacyDigitEnabled: isLongPressDigitEnabled) },
+            set: { storedLongPressType = $0 }
+        )
+    }
+
     @AppStorage(SettingsKey.doubleSpacePeriodEnabled.rawValue, store: SharedDefaults.store)
     private var doubleSpacePeriodEnabled = false
 
@@ -121,12 +132,14 @@ struct SettingsView: View {
                 )
             }
 
-            Toggle(isOn: $isLongPressDigitEnabled) {
-                SettingsRow(
-                    icon: "123.rectangle", color: .pink,
-                    title: "Type Numbers by Holding",
-                    subtitle: String(localized: "Hold a letter key to type its digit")
-                )
+            Picker(selection: longPressType) {
+                Text("Off").tag(LongPressType.off)
+                Text("Numbers").tag(LongPressType.digit)
+                Text("Capital Letters").tag(LongPressType.uppercase)
+            } label: {
+                // No subtitle: next to the widest value ("Capital Letters")
+                // it would push the picker onto a second line.
+                SettingsRow(icon: "hand.tap", color: .pink, title: "Long Press")
             }
 
             Picker(selection: $cursorMovementTypeRaw) {

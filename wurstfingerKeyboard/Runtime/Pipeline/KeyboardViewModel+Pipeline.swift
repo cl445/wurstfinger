@@ -333,6 +333,17 @@ extension KeyboardViewModel {
         return true
     }
 
+    /// Handles a long press according to the user's setting. Returns whether
+    /// it typed anything; an unhandled press leaves the touch to its release,
+    /// so holding a key without a letter still types what a tap would.
+    func handleLongPress(_ key: KeyDefinition, type: LongPressType) -> Bool {
+        switch type {
+        case .off: false
+        case .digit: handleGesture(.longPress, keyId: key.id, isReturn: false)
+        case .uppercase: tryUppercaseCenter(key: key)
+        }
+    }
+
     /// Handles a circular gesture. Checks for an explicit binding first
     /// (e.g. superscripts in numeric mode), then falls back to
     /// inserting the uppercase center character, then tries the opposite
@@ -348,7 +359,7 @@ extension KeyboardViewModel {
             return
         }
         // 2. Uppercase of center character (letter keys)
-        if tryCircularUppercase(key: key) {
+        if tryUppercaseCenter(key: key) {
             return
         }
         // 3. Fallback to opposite direction's binding
@@ -359,7 +370,7 @@ extension KeyboardViewModel {
 
     /// Tries to insert the uppercase center character.
     @discardableResult
-    private func tryCircularUppercase(key: KeyDefinition) -> Bool {
+    private func tryUppercaseCenter(key: KeyDefinition) -> Bool {
         guard let tapBinding = key.bindings[.tap],
               case let .commitText(text) = tapBinding.action,
               text.first?.isLetter == true

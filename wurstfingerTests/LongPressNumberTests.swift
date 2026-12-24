@@ -146,6 +146,37 @@ struct LongPressNumberPipelineTests {
         #expect(target.events.isEmpty)
     }
 
+    @Test func uppercaseLongPressTypesTheCapitalCenterLetter() throws {
+        let (vm, target) = makeViewModel()
+        let key = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        guard case let .commitText(letter) = key.bindings[.tap]?.action else {
+            Issue.record("top-left key has no letter")
+            return
+        }
+        #expect(vm.handleLongPress(key, type: .uppercase))
+        #expect(target.events == [.insertText(letter.uppercased())])
+        #expect(vm.activeModeName == ModeNames.main)
+    }
+
+    @Test func uppercaseLongPressLeavesKeysWithoutALetterToTheirRelease() throws {
+        let (vm, target) = makeViewModel()
+        let space = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.space))
+        #expect(!vm.handleLongPress(space, type: .uppercase))
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        let digit = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        #expect(!vm.handleLongPress(digit, type: .uppercase))
+        #expect(target.events.isEmpty)
+    }
+
+    @Test func longPressTypeSelectsBetweenDigitAndNothing() throws {
+        let (vm, target) = makeViewModel()
+        let key = try #require(vm.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        #expect(!vm.handleLongPress(key, type: .off))
+        #expect(target.events.isEmpty)
+        #expect(vm.handleLongPress(key, type: .digit))
+        #expect(target.events == [.insertText("1")])
+    }
+
     @Test func unhandledLongPressReportsFalseAndTypesNothing() {
         let (vm, target) = makeViewModel()
         // Utility keys have no digit in numeric mode: the long press must
