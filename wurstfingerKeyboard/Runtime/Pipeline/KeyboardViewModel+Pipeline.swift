@@ -487,6 +487,10 @@ extension KeyboardViewModel {
             spaceDragResidual = 0
             spaceDragPeak = 0
         case .tap:
+            // May follow a `.began` whose slide never took a step.
+            isSpaceDragging = false
+            spaceDragResidual = 0
+            spaceDragPeak = 0
             handleGesture(.tap, keyId: key.id, isReturn: false)
         case let .swipeUp(isReturn):
             // Only reported when the horizontal slide never activated, so
@@ -659,21 +663,32 @@ extension KeyboardViewModel {
         case .began:
             isDeleteDragging = true
             deleteDragResidual = 0
+            deleteDragDirection = 0
+            hasDeleteDragStepped = false
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
+            if deleteDragDirection == 0 { deleteDragDirection = deltaX }
             deleteDragResidual += deltaX
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
                 dispatchAction(.deleteBackward)
                 feedbackDrag()
+                hasDeleteDragStepped = true
                 deleteDragResidual += step
             }
             while deleteDragResidual >= step {
                 dispatchAction(.deleteForward)
                 feedbackDrag()
+                hasDeleteDragStepped = true
                 deleteDragResidual -= step
             }
         case .ended, .cancelled:
+            // A flick that latched the slide but lifted before the first step
+            // still asked for a deletion, on the side it set out to.
+            if phase == .ended, isDeleteDragging, !hasDeleteDragStepped {
+                dispatchAction(deleteDragDirection > 0 ? .deleteForward : .deleteBackward)
+                feedbackDrag()
+            }
             isDeleteDragging = false
             deleteDragResidual = 0
         case .tap:

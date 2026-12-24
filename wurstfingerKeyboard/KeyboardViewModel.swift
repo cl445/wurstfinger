@@ -155,6 +155,10 @@ final class KeyboardViewModel: ObservableObject {
     var spaceDragCursorType: CursorMovementType = .continuous
     var isDeleteDragging = false
     var deleteDragResidual: CGFloat = 0
+    /// Side a delete slide set out to, as the sign of its first movement.
+    var deleteDragDirection: CGFloat = 0
+    /// Whether the current delete slide has already deleted something.
+    var hasDeleteDragStepped = false
     private var userDefaultsObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
 
