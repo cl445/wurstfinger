@@ -106,6 +106,9 @@ final class KeyboardViewModel: ObservableObject {
     /// enabled-language set changes in Settings without the active language
     /// changing. `private(set)` keeps the normalisation invariants intact.
     @Published private(set) var enabledLanguageIds: [String] = []
+    /// Label-visibility flags toggled on a view model that does not persist
+    /// settings (see `isLabelHidden(_:)`). Always empty in the extension.
+    @Published var labelFlagOverrides: [SettingsKey: LabelFlagOverride] = [:]
 
     // MARK: - Settings (delegated to extracted classes)
 
@@ -210,6 +213,7 @@ final class KeyboardViewModel: ObservableObject {
                 reloadSettings()
             } else {
                 hapticSettings.reload()
+                dropOutdatedLabelFlagOverrides()
             }
         }
     }
@@ -335,7 +339,7 @@ final class KeyboardViewModel: ObservableObject {
         if nextId != currentId {
             if let languageSelection {
                 languageSelection.record(nextId, hasFullAccess: textInputTarget?.hasFullAccess ?? false)
-            } else {
+            } else if shouldPersistSettings {
                 sharedDefaults.set(nextId, forKey: SettingsKey.selectedLanguageId.rawValue)
             }
             loadDefinition(for: nextId)

@@ -45,9 +45,9 @@ struct DataDrivenKeyboardRootView: View {
         KeyRenderSettings(
             keyboardStyle: keyboardStyle,
             isCutAllEnabled: isCutAllEnabled,
-            areLetterLabelsHidden: areLetterLabelsHidden,
-            areStandardSymbolLabelsHidden: areStandardSymbolLabelsHidden,
-            areExtraSymbolLabelsHidden: areExtraSymbolLabelsHidden,
+            areLetterLabelsHidden: viewModel.isLabelHidden(.areLetterLabelsHidden, stored: areLetterLabelsHidden),
+            areStandardSymbolLabelsHidden: viewModel.isLabelHidden(.areStandardSymbolLabelsHidden, stored: areStandardSymbolLabelsHidden),
+            areExtraSymbolLabelsHidden: viewModel.isLabelHidden(.areExtraSymbolLabelsHidden, stored: areExtraSymbolLabelsHidden),
             isLongPressDigitEnabled: isLongPressDigitEnabled
         )
     }

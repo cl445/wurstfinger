@@ -525,7 +525,7 @@ private final class WriteCountingDefaults: InMemoryUserDefaults {
 @Suite(.serialized)
 struct SpaceLabelTogglePipelineTests {
     private func hides(_ vm: KeyboardViewModel, _ key: SettingsKey) -> Bool {
-        vm.sharedDefaults.bool(forKey: key.rawValue)
+        vm.isLabelHidden(key)
     }
 
     /// A grouped toggle re-asserts both flags. When one already holds the
@@ -534,7 +534,7 @@ struct SpaceLabelTogglePipelineTests {
     /// not change.
     @Test func groupedToggleWritesOnlyTheFlagThatChanges() throws {
         let defaults = WriteCountingDefaults()
-        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: false)
+        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: true)
         vm.loadDefinition(for: "de_DE")
         let spaceKey = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.space))
         defaults.set(true, forKey: SettingsKey.areLetterLabelsHidden.rawValue)

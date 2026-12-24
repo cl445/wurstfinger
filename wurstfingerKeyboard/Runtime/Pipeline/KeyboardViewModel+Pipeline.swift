@@ -532,12 +532,11 @@ extension KeyboardViewModel {
     /// show them again, otherwise it hides both.
     private func toggleLabelVisibility(grouped: Bool) {
         if grouped {
-            let hidden = sharedDefaults.bool(forKey: SettingsKey.areLetterLabelsHidden.rawValue)
-                && sharedDefaults.bool(forKey: SettingsKey.areStandardSymbolLabelsHidden.rawValue)
+            let hidden = isLabelHidden(.areLetterLabelsHidden) && isLabelHidden(.areStandardSymbolLabelsHidden)
             setLabelFlag(!hidden, forKey: .areLetterLabelsHidden)
             setLabelFlag(!hidden, forKey: .areStandardSymbolLabelsHidden)
         } else {
-            let hidden = sharedDefaults.bool(forKey: SettingsKey.areExtraSymbolLabelsHidden.rawValue)
+            let hidden = isLabelHidden(.areExtraSymbolLabelsHidden)
             setLabelFlag(!hidden, forKey: .areExtraSymbolLabelsHidden)
         }
         // Confirmation tick, not a second tap impact: the touch-down already
@@ -553,7 +552,11 @@ extension KeyboardViewModel {
     /// round-trip for nothing — which the grouped toggle would otherwise do
     /// whenever the two flags start out of sync.
     private func setLabelFlag(_ hidden: Bool, forKey key: SettingsKey) {
-        guard sharedDefaults.bool(forKey: key.rawValue) != hidden else { return }
+        guard isLabelHidden(key) != hidden else { return }
+        guard shouldPersistSettings else {
+            overrideLabelFlag(hidden, forKey: key)
+            return
+        }
         sharedDefaults.set(hidden, forKey: key.rawValue)
     }
 
