@@ -61,6 +61,10 @@ final class DocumentProxyTarget: TextInputTarget {
         proxy?.keyboardType?.isNumeric ?? false
     }
 
+    var autocapitalizationType: UITextAutocapitalizationType? {
+        proxy?.autocapitalizationType
+    }
+
     var hasFullAccess: Bool {
         controller?.hasFullAccess ?? false
     }

@@ -156,6 +156,12 @@ enum AutoCapitalization {
             && lastWord.count(where: { $0.isLetter || $0.isNumber }) > 1
     }
 
+    /// Whether the cursor stands where a new word begins: at the start of the
+    /// text or behind whitespace. For fields that capitalize every word.
+    static func isAtWordStart(context: String?) -> Bool {
+        context?.last?.isWhitespace ?? true
+    }
+
     /// Determines if the next character should be capitalized immediately (without space).
     /// This is used for Spanish inverted punctuation (¿ and ¡).
     static func shouldCapitalizeImmediately(after character: String) -> Bool {

@@ -288,6 +288,19 @@ extension KeyboardViewModel {
               sharedDefaults.bool(forKey: SettingsKey.autoCapitalizeEnabled.rawValue)
         else { return nil }
         let context = textInputTarget?.documentContextBeforeInput
+        // The host field has the last word on what to capitalize. A field that
+        // declares nothing gets sentences, which is also UIKit's default.
+        switch textInputTarget?.autocapitalizationType ?? .sentences {
+        case .none:
+            // Not nil: a shift engaged for the previous field must be released.
+            return false
+        case .allCharacters:
+            return true
+        case .words where AutoCapitalization.isAtWordStart(context: context):
+            return true
+        default:
+            break
+        }
         // Sentence-opening punctuation (Spanish ¿/¡) capitalizes the letter
         // that immediately follows it, matching iOS system keyboards.
         if let last = context?.last,
@@ -343,6 +356,12 @@ extension KeyboardViewModel {
             handleSwitchMode(targetMode)
             if activeModeName != previousMode {
                 feedbackStateChange()
+                // Text typed on the digits or symbols may have ended a
+                // sentence. Switches among the letter modes are the user's own
+                // choice of case and stay as they are.
+                if !Self.letterModes.contains(previousMode) {
+                    refreshAutoCapitalization()
+                }
             }
             return true
         }
@@ -352,6 +371,9 @@ extension KeyboardViewModel {
             switchToNextLanguage()
             if currentDefinition?.id != previousLanguage {
                 feedbackStateChange()
+                // The new definition starts in its default mode, whatever the
+                // context calls for.
+                refreshAutoCapitalization()
             }
             return true
         }
@@ -404,6 +426,11 @@ extension KeyboardViewModel {
         dispatchAction(.commitText(uppercased))
         return true
     }
+
+    /// Modes that differ only in the case of the letters they type.
+    private static let letterModes: Set<String> = [
+        ModeNames.main, ModeNames.shifted, ModeNames.capsLock,
+    ]
 
     /// Handles `.switchMode` actions.
     func handleSwitchMode(_ targetMode: String) {

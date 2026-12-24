@@ -5,7 +5,7 @@
 //  Protocol abstracting text-input operations for the middleware pipeline.
 //
 
-import Foundation
+import UIKit
 
 /// Minimal protocol for the text-input operations the middleware pipeline
 /// performs. A thin wrapper around `UITextDocumentProxy` (declared in the
@@ -44,6 +44,10 @@ protocol TextInputTarget: AnyObject {
     /// phone pad, …). Such fields commonly accept only the digits 0–9.
     var isNumericField: Bool { get }
 
+    /// How the active field wants its text capitalized. `nil` when the field
+    /// does not say, which counts as `.sentences`.
+    var autocapitalizationType: UITextAutocapitalizationType? { get }
+
     /// Whether Full Access (Open Access) is enabled for the keyboard.
     /// Clipboard operations require this.
     var hasFullAccess: Bool { get }
@@ -58,5 +62,10 @@ extension TextInputTarget {
     /// Preview and in-memory targets carry no keyboard type.
     var isNumericField: Bool {
         false
+    }
+
+    /// In-memory targets have no field that could declare a capitalization.
+    var autocapitalizationType: UITextAutocapitalizationType? {
+        nil
     }
 }

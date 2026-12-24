@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import WurstfingerApp
 
 /// Mock implementation of TextInputTarget for pipeline tests.
@@ -26,6 +27,7 @@ final class MockTextTarget: TextInputTarget {
     var selectedText: String?
     var isNumericField: Bool = false
     var hasFullAccess: Bool = false
+    var autocapitalizationType: UITextAutocapitalizationType?
 
     func insertText(_ text: String) {
         events.append(.insertText(text))
