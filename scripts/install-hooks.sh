@@ -17,6 +17,14 @@ HOOKS_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-path hoo
 HOOK="$HOOKS_DIR/pre-commit"
 mkdir -p "$HOOKS_DIR"
 
+# With core.hooksPath=scripts, Git already runs the script itself. Installing
+# would replace it with a launcher that calls itself. A symlink to the script,
+# on the other hand, is replaced below.
+if [ ! -L "$HOOK" ] && [ "$HOOK" -ef "$REPO_ROOT/scripts/pre-commit" ]; then
+    echo "Git already runs scripts/pre-commit directly, nothing to install"
+    exit 0
+fi
+
 if [ -e "$HOOK" ] && [ ! -L "$HOOK" ] && ! grep -qF "$MARKER" "$HOOK"; then
     echo "warning: overwriting existing pre-commit hook"
 fi

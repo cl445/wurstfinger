@@ -27,6 +27,12 @@ jobs:
           RUNS: repos/${{ github.repository }}/actions/workflows/testflight-beta.yml/runs
         run: |
           set -euo pipefail
+          # A manual run always builds: it is the way to repeat an external
+          # distribution that Apple refused after a successful upload.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           RUN_IDS=$(gh api --paginate "$RUNS?head_sha=$GITHUB_SHA&status=success&per_page=100" \
             --jq '.workflow_runs[].id' | sort -n)
           for run_id in $RUN_IDS; do

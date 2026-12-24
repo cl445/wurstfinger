@@ -13,10 +13,12 @@ final class TelexInputMiddleware: ActionMiddleware {
     private let target: () -> TextInputTarget?
     private let composition: SequentialCompositionMiddleware
     /// The run of `w` keys so far, and the cursor behind its visible text.
-    private var pending: (keys: String, cursor: Cursor)?
+    private var pending: (keys: String, cursor: Cursor, pressed: TimeInterval)?
     /// Set after a letter was typed and the host still reports no context.
     /// An empty field reports none either, but not once it holds a letter.
     private var withheldContext: WithheldContext?
+    /// Clock for `telexRepeatWindow`, injected so tests can drive it.
+    private let now: () -> TimeInterval
 
     private struct WithheldContext: Equatable {
         let document: UUID?
@@ -48,8 +50,12 @@ final class TelexInputMiddleware: ActionMiddleware {
         }
     }
 
-    init(target: @escaping () -> TextInputTarget?) {
+    init(
+        target: @escaping () -> TextInputTarget?,
+        now: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
+    ) {
         self.target = target
+        self.now = now
         composition = SequentialCompositionMiddleware(
             isActive: { true },
             documentContextBefore: { target()?.documentContextBeforeInput },
@@ -80,6 +86,14 @@ final class TelexInputMiddleware: ActionMiddleware {
         target.documentContextBeforeInput?.isEmpty == false
     }
 
+    /// Whether the caret still stands behind the pending run. Without context
+    /// it cannot be compared; the document is the same and every other key has
+    /// cleared the run, so only a caret move is left, which takes time.
+    private func stillFollows(_ cursor: Cursor, pressed: TimeInterval, in target: TextInputTarget) -> Bool {
+        guard withheldContext != nil else { return cursor == Cursor(target) }
+        return (0 ... KeyboardConstants.TextInput.telexRepeatWindow).contains(now() - pressed)
+    }
+
     private func compose(_ context: ActionContext, target: TextInputTarget, next: (ActionContext) -> Void) {
         let previous = pending
         pending = nil
@@ -96,12 +110,10 @@ final class TelexInputMiddleware: ActionMiddleware {
             next(rewritten)
         }
 
-        // Without context the cursor cannot be compared. The document is still
-        // the same, and every other key has cleared the pending run.
-        if let previous, withheldContext != nil || previous.cursor == Cursor(target) {
+        if let previous, stillFollows(previous.cursor, pressed: previous.pressed, in: target) {
             if previous.keys.count == 1 {
                 target.deleteBackward()
-                pending = (previous.keys + key, previous.cursor.replacingLast(with: previous.keys))
+                pending = (previous.keys + key, previous.cursor.replacingLast(with: previous.keys), now())
                 commit(previous.keys)
             } else {
                 commit(previous.keys.dropFirst() + key)
@@ -119,7 +131,7 @@ final class TelexInputMiddleware: ActionMiddleware {
                 return
             }
             let vowel = key == "w" ? "ư" : "Ư"
-            pending = (key, Cursor(target, inserting: vowel))
+            pending = (key, Cursor(target, inserting: vowel), now())
             commit(vowel)
         }
     }

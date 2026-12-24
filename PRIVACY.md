@@ -37,7 +37,7 @@ Wurstfinger does not require network access and does not connect to the internet
 
 Your keyboard preferences (such as haptic feedback intensity and keyboard scale) are stored locally on your device using iOS's standard settings storage. This data never leaves your device.
 
-With Full Access enabled, the keyboard also keeps a local diagnostics log that helps to find out why iOS did not show the keyboard. Each entry holds the time, the name of an event (such as the keyboard appearing or closing) and the keyboard's memory use, never anything you typed. Only the most recent entries are kept. You can view and clear the log in the app under Settings > Expert > Keyboard Health. Wurstfinger does not send it anywhere.
+With Full Access enabled, the keyboard also keeps a local diagnostics log that helps to find out why iOS did not show the keyboard. Each entry holds the time, the name of an event (such as the keyboard appearing or closing) and the keyboard's memory use, never anything you typed. Only the most recent entries are kept. You can view and clear the log in the app under Settings > Expert > Keyboard Health, once you have turned on "I understand, show expert settings" there. Wurstfinger does not send it anywhere.
 
 ## Children's Privacy
 

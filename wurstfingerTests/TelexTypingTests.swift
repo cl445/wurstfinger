@@ -194,6 +194,22 @@ struct TelexTypingTests {
         #expect(target.text == expected)
     }
 
+    /// Without context a moved caret goes unnoticed, so a late second `w` must
+    /// not delete the character in front of it.
+    @Test(arguments: [(0.5, "w"), (5.0, "ưw"), (-3.0, "ưw")])
+    func escapeWithoutDocumentContextExpires(delay: TimeInterval, expected: String) {
+        let target = ContextlessTextTarget()
+        var time: TimeInterval = 100
+        let middleware = TelexInputMiddleware(target: { target }, now: { time })
+        for _ in 0 ..< 2 {
+            middleware.process(ActionContext(action: .commitText("w"), binding: nil, mode: ModeNames.main)) { context in
+                if case let .commitText(text) = context.action { target.insertText(text) }
+            }
+            time += delay
+        }
+        #expect(target.text == expected)
+    }
+
     @Test func withheldContextIsForgottenInAnotherField() {
         let (vm, _) = makeViewModel(languageId: "vi_VN")
         let target = ContextlessTextTarget()

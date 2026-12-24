@@ -61,8 +61,8 @@ jobs:
           mkdir -p /tmp/old-screenshots
           cp docs/images/*.webp /tmp/old-screenshots/ 2>/dev/null || true
 
-      # A failing run can still leave usable screenshots, so the steps below
-      # publish what there is and the last step reports the failure.
+      # Failing UI tests can still leave usable screenshots, so the steps below
+      # publish what was fully exported and the last step reports the failure.
       - name: Generate screenshots
         id: generate
         continue-on-error: true
@@ -73,6 +73,7 @@ jobs:
 
       - name: Check for visual screenshot changes
         id: check_changes
+        if: steps.generate.outputs.exported == 'true'
         run: |
           source venv/bin/activate
           python3 << 'PYEOF'

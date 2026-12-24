@@ -155,6 +155,13 @@ struct UnevenReturnSwipeTests {
         }
     }
 
+    /// Closer on screen, but farther once the key's width is normalized away.
+    @Test func aJumpAcrossAGapOnAWideKeyKeepsTheDirection() {
+        let points = [CGPoint.zero, CGPoint(x: 30, y: 0), CGPoint(x: 80, y: 0), CGPoint(x: 0, y: 70)]
+        let result = KeyGestureRecognizer.classify(positions: points, aspectRatio: 1.5, trailingGap: 0.05)
+        #expect(result.gesture == .swipeRight)
+    }
+
     @Test func aGapDoesNotLeakIntoTheNextTouch() {
         var sequence = KeyGestureSequence()
         _ = sequence.handleChanged(translation: CGSize(width: 5, height: 0), time: 1)
