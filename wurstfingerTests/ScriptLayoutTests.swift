@@ -5,7 +5,6 @@
 //  Script-specific characters of the non-Latin layouts, driven end-to-end
 //  through the pipeline (makeViewModel + handleGesture) so the binding, the
 //  resolver chain and the circle-gesture fallback are all covered.
-//  Every position here comes from the MessagEase reference layout.
 //
 
 import Foundation
@@ -117,8 +116,19 @@ struct KanaLayoutTests {
         #expect(inserts(target) == ["ャ", "ァ", "ュ", "ゥ", "ェ", "ョ", "ォ", "ィ", "ヮ"])
     }
 
-    @Test func katakanaSeparatorKeepsTheColonOnItsReturnSwipe() {
-        let (vm, target) = makeViewModel(languageId: "ja_JP_katakana")
+    @Test(arguments: ["ja_JP", "ja_JP_katakana"])
+    func cornerBracketsSitOnTheTopCornerKeys(id: String) {
+        let (vm, target) = makeViewModel(languageId: id)
+
+        vm.handleGesture(.swipeUp, keyId: GridSlot.topLeft, isReturn: false)
+        vm.handleGesture(.swipeUp, keyId: GridSlot.topRight, isReturn: false)
+
+        #expect(inserts(target) == ["「", "」"])
+    }
+
+    @Test(arguments: ["ja_JP", "ja_JP_katakana"])
+    func kanaSeparatorKeepsTheColonOnItsReturnSwipe(id: String) {
+        let (vm, target) = makeViewModel(languageId: id)
 
         vm.handleGesture(.swipeDownRight, keyId: GridSlot.bottomCenter, isReturn: false)
         vm.handleGesture(.swipeDownRight, keyId: GridSlot.bottomCenter, isReturn: true)
@@ -243,6 +253,40 @@ struct ArabicScriptLayoutTests {
         }
     }
 
+    /// ہ is one of the most frequent Urdu letters and takes the tap; ھ and the
+    /// Arabic ه each keep one gesture on the same key.
+    @Test func urduTypesAllThreeHehsOnOneKey() {
+        let (vm, target) = makeViewModel(languageId: "ur")
+
+        vm.handleGesture(.tap, keyId: GridSlot.topLeft, isReturn: false)
+        vm.handleGesture(.swipeUpRight, keyId: GridSlot.topLeft, isReturn: false)
+        vm.handleGesture(.circularClockwise, keyId: GridSlot.topLeft, isReturn: false)
+        vm.handleGesture(.circularCounterclockwise, keyId: GridSlot.topLeft, isReturn: false)
+
+        #expect(inserts(target) == ["ہ", "ھ", "ه", "ه"])
+    }
+
+    /// Only Urdu ends a sentence with ۔; Arabic and Persian write the Western
+    /// full stop.
+    @Test(arguments: [("ur", ["۔", "."]), ("ar", [".", "…"]), ("fa_IR", [".", "…"])])
+    func fullStopFollowsTheLanguage(id: String, expected: [String]) {
+        let (vm, target) = makeViewModel(languageId: id)
+
+        vm.handleGesture(.swipeDown, keyId: GridSlot.bottomCenter, isReturn: false)
+        vm.handleGesture(.swipeDown, keyId: GridSlot.bottomCenter, isReturn: true)
+
+        #expect(inserts(target) == expected)
+    }
+
+    @Test func urduEllipsisStaysOnTheNumericModeReturnSwipe() {
+        let (vm, target) = makeViewModel(languageId: "ur")
+
+        vm.handleGesture(.tap, keyId: UtilitySlot.symbols, isReturn: false)
+        vm.handleGesture(.swipeDown, keyId: GridSlot.bottomCenter, isReturn: true)
+
+        #expect(inserts(target) == ["…"])
+    }
+
     /// Standard Persian and Urdu orthography needs the half-space inside words.
     @Test(arguments: ["fa_IR", "ur"])
     func persianAndUrduTatweelReturnTypesZeroWidthNonJoiner(id: String) {
@@ -286,5 +330,33 @@ struct HebrewPunctuationTests {
         vm.handleGesture(.swipeUpLeft, keyId: GridSlot.bottomCenter, isReturn: true)
 
         #expect(inserts(target) == ["'", "\""])
+    }
+}
+
+// MARK: - Local currency and Catalan
+
+struct LocalSymbolTests {
+    @Test(arguments: [
+        ("ru_RU", GestureType.swipeUp, "₽"), ("uk_UA", .swipeUp, "₴"), ("he_IL", .swipeUp, "₪"),
+        ("ca_ES", .swipeUpRight, "·"),
+    ])
+    func symbolSitsOnTheTopLeftKey(id: String, gesture: GestureType, symbol: String) {
+        let (vm, target) = makeViewModel(languageId: id)
+
+        vm.handleGesture(gesture, keyId: GridSlot.topLeft, isReturn: false)
+
+        #expect(inserts(target) == [symbol])
+    }
+
+    /// The middle dot sits between two l, so it must not consume a one-shot shift
+    /// or break up a caps-lock word (COL·LEGI).
+    @Test func middleDotKeepsCapsLock() {
+        let (vm, target) = makeViewModel(languageId: "ca_ES")
+        vm.switchToMode(ModeNames.capsLock)
+
+        vm.handleGesture(.swipeUpRight, keyId: GridSlot.topLeft, isReturn: false)
+
+        #expect(inserts(target) == ["·"])
+        #expect(vm.activeModeName == ModeNames.capsLock)
     }
 }

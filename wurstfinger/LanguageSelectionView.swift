@@ -72,27 +72,32 @@ private struct LanguageRow: View {
             )
             .accessibilityValue(isEnabled ? String(localized: "Enabled") : String(localized: "Disabled"))
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(language.title)
-                    .font(.body)
-                    .foregroundColor(.primary)
+            Button(action: onTap) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(language.title)
+                            .font(.body)
+                            .foregroundColor(.primary)
 
-                Text("MessagEase Layout")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                        Text("MessagEase Layout")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+
+                    Spacer()
+
+                    if isDefault {
+                        Text("Default")
+                            .font(.caption)
+                            .foregroundColor(.accentColor)
+                            .fontWeight(.medium)
+                    }
+                }
+                .contentShape(Rectangle())
             }
-
-            Spacer()
-
-            if isDefault {
-                Text("Default")
-                    .font(.caption)
-                    .foregroundColor(.accentColor)
-                    .fontWeight(.medium)
-            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Sets the default startup language")
         }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onTap)
     }
 }
 

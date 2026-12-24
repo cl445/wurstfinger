@@ -235,7 +235,7 @@ enum LanguageDefinitions {
                 ["ת", "ה", "ל"],
             ],
             directionalOverrides: [
-                GridSlot.topLeft: [.swipeDownRight: "ן"],
+                GridSlot.topLeft: [.swipeUp: "₪", .swipeDownRight: "ן"],
                 GridSlot.topCenter: [.swipeDown: "ג"],
                 GridSlot.topRight: [.swipeDownLeft: "צ"],
                 GridSlot.midLeft: [.swipeRight: "ם"],
@@ -353,7 +353,7 @@ enum LanguageDefinitions {
                 ["е", "р", "н"],
             ],
             directionalOverrides: [
-                GridSlot.topLeft: [.swipeDown: "ц", .swipeDownRight: "п"],
+                GridSlot.topLeft: [.swipeUp: "₽", .swipeDown: "ц", .swipeDownRight: "п"],
                 GridSlot.topCenter: [.swipeUp: "й", .swipeDown: "к"],
                 GridSlot.topRight: [.swipeDownLeft: "ь"],
                 GridSlot.midLeft: [.swipeUp: "б", .swipeDown: "ъ", .swipeRight: "ы"],
@@ -388,7 +388,8 @@ enum LanguageDefinitions {
                 ["t", "e", "s"],
             ],
             directionalOverrides: [
-                GridSlot.topLeft: [.swipeUp: "à", .swipeDown: "á", .swipeDownRight: "v"],
+                // The middle dot is a mandatory part of Catalan spelling (col·legi).
+                GridSlot.topLeft: [.swipeUp: "à", .swipeUpRight: "·", .swipeDown: "á", .swipeDownRight: "v"],
                 GridSlot.topCenter: [.swipeUp: "ñ", .swipeDown: "l"],
                 GridSlot.topRight: [.swipeUpLeft: "í", .swipeUpRight: "ï", .swipeDownLeft: "x"],
                 GridSlot.midLeft: [.swipeUp: "ü", .swipeDown: "ç", .swipeRight: "k"],

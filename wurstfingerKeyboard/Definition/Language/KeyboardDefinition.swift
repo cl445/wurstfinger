@@ -70,6 +70,24 @@ struct KeyboardDefinition: Codable, Equatable {
         modes[name]
     }
 
+    /// Returns a copy that types `digits` everywhere a digit comes from: the
+    /// numeric mode (in phone order) and the hold on the space bar of every
+    /// other mode. A hold on a letter key resolves to the numeric mode's digit.
+    func replacingDigits(with digits: [String]) -> KeyboardDefinition {
+        guard digits != numericDigits else { return self }
+        let spacebar = CommonKeys.spacebar(zeroDigit: digits[0])
+        var updated = modes.mapValues { $0.replacingKey(spacebar) }
+        updated[ModeNames.numeric] = NumericLayouts.phone(
+            digits: digits, backToAlphaLabel: numericBackToAlphaLabel
+        )
+        return KeyboardDefinition(
+            title: title, id: id, localeIdentifier: localeIdentifier,
+            modes: updated, defaultMode: defaultMode, settings: settings,
+            numericBackToAlphaLabel: numericBackToAlphaLabel,
+            numericDigits: digits
+        )
+    }
+
     /// Returns a copy with `name`'s mode replaced. Used to swap the numeric
     /// mode (phone/classic) at load time based on user settings.
     func replacingMode(_ name: String, with mode: KeyboardMode) -> KeyboardDefinition {

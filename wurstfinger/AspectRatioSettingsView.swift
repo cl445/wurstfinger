@@ -17,65 +17,66 @@ struct AspectRatioSettingsView: View {
     private var keyboardHorizontalPosition = DeviceLayout.defaultKeyboardPosition
 
     var body: some View {
-        VStack(spacing: 20) {
-            // Keyboard Preview
+        PreviewSettingsLayout {
             InteractiveKeyboardPreview(aspectRatio: $aspectRatio, width: $keyboardWidth, position: $keyboardHorizontalPosition)
-                .padding(.horizontal, 16)
-
-            // Slider Section
-            VStack(spacing: 16) {
-                HStack {
-                    Text("Aspect Ratio")
-                        .font(.headline)
-                    Spacer()
-                    TextField("Value", value: $aspectRatio, formatter: NumberFormatter.decimalFormatter(minimum: 1.0, maximum: 1.62))
-                        .keyboardType(.decimalPad)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 80)
-                        .multilineTextAlignment(.trailing)
-                }
-
-                VStack(spacing: 8) {
-                    Slider(value: $aspectRatio, in: 1.0 ... 1.62, step: 0.01)
-
+        } controls: {
+            ScrollView {
+                VStack(spacing: 16) {
                     HStack {
-                        Text("1.0")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        Text("Aspect Ratio")
+                            .font(.headline)
                         Spacer()
-                        Text("Square · Default")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Text("1.5")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Text("Wide")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Text("1.62")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        Spacer()
-                        Text("Golden")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        TextField("Value", value: $aspectRatio, formatter: NumberFormatter.decimalFormatter(minimum: 1.0, maximum: 1.62))
+                            .keyboardType(.decimalPad)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 80)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Aspect Ratio")
                     }
-                }
-                Text(
-                    "Adjust the width-to-height ratio of the keys. 1.0 creates square keys (the default), and 1.62 is the golden ratio (widest)."
-                )
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 16)
 
-            Spacer()
+                    VStack(spacing: 8) {
+                        Slider(value: $aspectRatio, in: 1.0 ... 1.62, step: 0.01)
+                            .accessibilityLabel("Aspect Ratio")
+                            .accessibilityValue(Text(verbatim: String(format: "%.2f", aspectRatio)))
+
+                        HStack {
+                            Text("1.0")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("Square · Default")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("1.5")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("Wide")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("1.62")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("Golden")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    Text(
+                        "Adjust the width-to-height ratio of the keys. 1.0 creates square keys (the default), and 1.62 is the golden ratio (widest)."
+                    )
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
         }
-        .padding(.vertical, 20)
         .navigationTitle("Key Aspect Ratio")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

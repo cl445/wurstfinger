@@ -10,7 +10,7 @@ Automatically generates screenshots of the keyboard for documentation purposes.
 ### Usage
 
 ```bash
-cd wurstfinger/wurstfinger
+cd wurstfinger
 ./scripts/generate-screenshots.sh
 ```
 

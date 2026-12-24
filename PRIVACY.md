@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 2025**
+**Last updated: December 2026**
 
 ## Overview
 
@@ -21,9 +21,11 @@ Specifically:
 
 ## Full Access Permission
 
-iOS may ask you to grant "Full Access" to the keyboard. This permission is **optional** and only used for:
+iOS may ask you to grant "Full Access" to the keyboard. This permission is **optional**. Typing, moving the cursor and deleting work without it. It is only used for:
 
-- Haptic feedback (vibration when you tap keys)
+- Haptic feedback (vibration when you touch or drag on keys)
+- Copy, cut and paste: the keyboard reads or writes the system clipboard only when you make one of these gestures; it does not keep clipboard contents or send them anywhere
+- Saving state from within the keyboard to the storage it shares with the app, such as the language you last used and the diagnostics log described under "Data Storage"
 
 Even with Full Access enabled, Wurstfinger does not transmit any data. All processing happens locally on your device.
 
@@ -34,6 +36,8 @@ Wurstfinger does not require network access and does not connect to the internet
 ## Data Storage
 
 Your keyboard preferences (such as haptic feedback intensity and keyboard scale) are stored locally on your device using iOS's standard settings storage. This data never leaves your device.
+
+With Full Access enabled, the keyboard also keeps a local diagnostics log that helps to find out why iOS did not show the keyboard. Each entry holds the time, the name of an event (such as the keyboard appearing or closing) and the keyboard's memory use, never anything you typed. Only the most recent entries are kept. You can view and clear the log in the app under Settings > Expert > Keyboard Health, once you have turned on "I understand, show expert settings" there. Wurstfinger does not send it anywhere.
 
 ## Children's Privacy
 

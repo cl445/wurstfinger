@@ -231,6 +231,30 @@ struct AdvancedTextCapitalizeWordTests {
         #expect(target.documentContextBeforeInput == "abc123DEF")
     }
 
+    @Test(arguments: [
+        ("don't", "DON'T"),
+        ("say don\u{2019}t", "say DON\u{2019}T"),
+        ("aujourd\u{2019}hui", "AUJOURD\u{2019}HUI"),
+        ("сім'я", "СІМ'Я"),
+        ("rock'n'roll", "ROCK'N'ROLL"),
+        ("col·lecció", "COL·LECCIÓ"),
+        // Quotation marks around a word are not part of it.
+        ("say 'hello", "say 'HELLO"),
+        ("\u{2019}tis", "\u{2019}TIS"),
+        ("'hello'", "'hello'"),
+        ("a''b", "a''B"),
+        ("90's", "90'S"),
+    ])
+    func joinersInsideAWordBelongToIt(context: String, expected: String) {
+        let target = MockTextTarget()
+        target.documentContextBeforeInput = context
+        let middleware = AdvancedTextFixtures.middleware(target: target)
+
+        middleware.process(AdvancedTextFixtures.context(.capitalizeWord(uppercased: true))) { _ in }
+
+        #expect(target.documentContextBeforeInput == expected)
+    }
+
     @Test func usesGermanLocaleForSharpS() {
         let target = MockTextTarget()
         target.documentContextBeforeInput = "straße"

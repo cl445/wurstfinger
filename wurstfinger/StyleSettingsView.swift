@@ -21,11 +21,9 @@ struct StyleSettingsView: View {
     private var previewPosition = DeviceLayout.defaultKeyboardPosition
 
     var body: some View {
-        VStack(spacing: 20) {
-            // Keyboard Preview
+        PreviewSettingsLayout {
             InteractiveKeyboardPreview(aspectRatio: $previewAspectRatio, width: $previewWidth, position: $previewPosition)
-                .padding(.horizontal, 16)
-
+        } controls: {
             ScrollView {
                 VStack(spacing: 24) {
                     // Style Selection
@@ -51,7 +49,6 @@ struct StyleSettingsView: View {
                 .padding(.vertical, 8)
             }
         }
-        .padding(.vertical, 20)
         .navigationTitle("Style")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -87,6 +84,7 @@ struct StyleSettingsView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(keyboardStyleRaw == style.rawValue ? .isSelected : [])
         .padding(.horizontal, 16)
     }
 }

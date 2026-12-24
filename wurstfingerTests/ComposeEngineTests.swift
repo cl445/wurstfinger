@@ -242,26 +242,6 @@ struct ComposeEngineTests {
         #expect(ComposeEngine.composeTelex(previous: "E", trigger: "e") == "Ê")
     }
 
-    // MARK: - Vietnamese Telex: Digraph
-
-    @Test func telexDigraphCompose() {
-        let result = ComposeEngine.composeTelexDigraph(prev2: "u", prev1: "o", trigger: "w")
-        #expect(result?.0 == "ươ")
-        #expect(result?.1 == 2)
-    }
-
-    @Test func telexDigraphCasePreservation() {
-        let result = ComposeEngine.composeTelexDigraph(prev2: "U", prev1: "o", trigger: "w")
-        #expect(result?.0 == "Ươ")
-        #expect(result?.1 == 2)
-    }
-
-    @Test func telexDigraphNonMatchReturnsNil() {
-        // "ao" is not a recognized digraph for w
-        #expect(ComposeEngine.composeTelexDigraph(prev2: "a", prev1: "o", trigger: "w") == nil)
-        #expect(ComposeEngine.composeTelexDigraph(prev2: "u", prev1: "o", trigger: "s") == nil)
-    }
-
     // MARK: - Vietnamese Telex: Tone Marks
 
     @Test func telexToneAcute() {
@@ -350,14 +330,6 @@ struct ComposeEngineTests {
         #expect(ComposeEngine.composeTelex(previous: "ạ", trigger: "j") == "aj")
         #expect(ComposeEngine.composeTelex(previous: "ả", trigger: "r") == "ar")
         #expect(ComposeEngine.composeTelex(previous: "ã", trigger: "x") == "ax")
-    }
-
-    // MARK: - Vietnamese Telex: Undo Digraph
-
-    @Test func telexUndoDigraph() {
-        let result = ComposeEngine.composeTelexDigraph(prev2: "ư", prev1: "ơ", trigger: "w")
-        #expect(result?.0 == "uo")
-        #expect(result?.1 == 2)
     }
 
     // MARK: - Vietnamese Telex: Tone Replacement

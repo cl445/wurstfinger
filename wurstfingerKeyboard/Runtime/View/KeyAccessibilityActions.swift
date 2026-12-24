@@ -18,12 +18,13 @@ import SwiftUI
 /// callback as a real touch, so they share the resolver chain and pipeline.
 struct KeyAccessibilityActions: ViewModifier {
     let key: KeyDefinition
+    let isCutAllEnabled: Bool
     let onGesture: (KeyDefinition, GestureType, Bool) -> Void
 
     func body(content: Content) -> some View {
         withActivation(content)
             .accessibilityActions {
-                ForEach(key.accessibilityActions, id: \.gesture) { action in
+                ForEach(key.accessibilityActions(isCutAllEnabled: isCutAllEnabled), id: \.gesture) { action in
                     Button(action.name) { onGesture(key, action.gesture, false) }
                 }
             }

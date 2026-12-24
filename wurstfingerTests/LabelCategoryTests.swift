@@ -33,6 +33,19 @@ struct LabelCategoryTests {
         }
     }
 
+    /// Every script's everyday punctuation hides with the standard symbols,
+    /// like the Latin mark it stands for.
+    @Test(arguments: ["،", "؛", "؟", "۔", "٭", "।", "、", "。", "・", "「", "」", "·", "׳", "״"])
+    func classifyRecognisesScriptPunctuationAsStandard(symbol: String) {
+        #expect(LabelCategory.classify(symbol) == .standardSymbol)
+    }
+
+    /// A layout's own currency sign ranks with €, not with the rarer $.
+    @Test(arguments: ["₹", "₪", "₴", "₽"])
+    func classifyRecognisesLocalCurrencyAsStandard(symbol: String) {
+        #expect(LabelCategory.classify(symbol) == .standardSymbol)
+    }
+
     @Test func classifyTreatsRareSymbolsAsExtra() {
         for symbol in ["$", "^", "#", "\\", "{", "~", "<", "|"] {
             #expect(LabelCategory.classify(symbol) == .extraSymbol, "\(symbol) should be an extra symbol")

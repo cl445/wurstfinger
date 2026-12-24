@@ -137,7 +137,7 @@ struct ComposeEngine {
         "o": ["o": "ô"]
     ]
 
-    private static let telexVowelReverseMap: [String: (base: String, trigger: String)] = [
+    static let telexVowelReverseMap: [String: (base: String, trigger: String)] = [
         "â": ("a", "a"), "ă": ("a", "w"), "ê": ("e", "e"),
         "ô": ("o", "o"), "ơ": ("o", "w"), "ư": ("u", "w"), "đ": ("d", "d")
     ]
@@ -177,44 +177,6 @@ struct ComposeEngine {
         }
         return result
     }()
-
-    private static let telexDigraphMap: [String: [String: String]] = [
-        "w": ["uo": "ươ"]
-    ]
-
-    private static let telexDigraphReverseMap: [String: (original: String, trigger: String)] = [
-        "ươ": ("uo", "w")
-    ]
-
-    /// Telex digraph composition (2-char lookback).
-    /// Returns (replacement, charsToDelete) or nil.
-    static func composeTelexDigraph(prev2: String, prev1: String, trigger: String) -> (String, Int)? {
-        let lt = trigger.lowercased()
-        let lp2 = prev2.lowercased()
-        let lp1 = prev1.lowercased()
-        let digraph = lp2 + lp1
-        let isUpper2 = prev2 != lp2
-        let isUpper1 = prev1 != lp1
-
-        // Undo digraph: ươ+w -> "uo"
-        if let (original, originalTrigger) = telexDigraphReverseMap[digraph],
-           originalTrigger == lt {
-            let chars = Array(original)
-            let c0 = isUpper2 ? String(chars[0]).uppercased() : String(chars[0])
-            let c1 = isUpper1 ? String(chars[1]).uppercased() : String(chars[1])
-            return (c0 + c1, 2)
-        }
-
-        // Compose digraph: uo+w -> ươ
-        if let result = telexDigraphMap[lt]?[digraph] {
-            let chars = Array(result)
-            let c0 = isUpper2 ? String(chars[0]).uppercased() : String(chars[0])
-            let c1 = isUpper1 ? String(chars[1]).uppercased() : String(chars[1])
-            return (c0 + c1, 2)
-        }
-
-        return nil
-    }
 
     /// Single-char Telex compose. Priority:
     /// 1. Undo vowel mod  2. Undo/replace tone  3. Compose vowel mod

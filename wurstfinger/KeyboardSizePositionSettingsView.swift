@@ -31,20 +31,14 @@ struct KeyboardSizePositionSettingsView: View {
     }
 
     var body: some View {
-        VStack(spacing: 20) {
-            // Keyboard Preview
+        PreviewSettingsLayout {
             InteractiveKeyboardPreview(aspectRatio: $keyAspectRatio, width: $width, position: $position)
-                .padding(.horizontal, 16)
-
-            // The controls scroll below the pinned preview, like the other
-            // preview screens (Style, Haptics). The preview's height follows the
-            // configured keyboard size, so with a large keyboard, a wordy
-            // translation or a large Dynamic Type size the sliders and their
-            // explanations stop fitting: in a plain VStack SwiftUI compressed
-            // them instead, and the size explainer below was silently cut to a
-            // single truncated line in every language. Keeping the preview
-            // *outside* the ScrollView also keeps its typing gestures from
-            // competing with the scroll gesture.
+        } controls: {
+            // The preview's height follows the configured keyboard size, so
+            // with a large keyboard, a wordy translation or a large Dynamic
+            // Type size the sliders and their explanations do not fit without
+            // scrolling: a plain VStack would compress them and cut the
+            // explanations to a single truncated line.
             ScrollView {
                 VStack(spacing: 20) {
                     sizeControls
@@ -53,7 +47,6 @@ struct KeyboardSizePositionSettingsView: View {
                 .padding(.vertical, 8)
             }
         }
-        .padding(.vertical, 20)
         .navigationTitle("Size & Position")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -86,10 +79,15 @@ struct KeyboardSizePositionSettingsView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 80)
                 .multilineTextAlignment(.trailing)
+                .accessibilityLabel("Keyboard Size")
             }
 
             VStack(spacing: 8) {
                 Slider(value: sizePercent, in: Self.minPercent ... Self.maxPercent, step: 1)
+                    .accessibilityLabel("Keyboard Size")
+                    // Without this the position within the slider's own range
+                    // is announced, which is a different percentage.
+                    .accessibilityValue(Text(verbatim: "\(Int(sizePercent.wrappedValue.rounded()))%"))
 
                 HStack {
                     Text("35%")
@@ -128,10 +126,12 @@ struct KeyboardSizePositionSettingsView: View {
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 80)
                     .multilineTextAlignment(.trailing)
+                    .accessibilityLabel("Horizontal Position")
             }
 
             VStack(spacing: 8) {
                 Slider(value: $position, in: 0.0 ... 1.0, step: 0.01)
+                    .accessibilityLabel("Horizontal Position")
 
                 HStack {
                     Text("Left")
