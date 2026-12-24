@@ -1,5 +1,5 @@
 //
-//  KeyConfig+Accessibility.swift
+//  KeyDefinition+Accessibility.swift
 //  Wurstfinger
 //
 //  What a key offers to assistive technologies, derived from its bindings.
@@ -13,7 +13,7 @@ struct KeyAccessibilityAction: Equatable {
     let gesture: GestureType
 }
 
-extension KeyConfig {
+extension KeyDefinition {
     /// Gesture that must replace the synthesized tap when an assistive
     /// technology activates this key, or nil when the tap already does
     /// something — VoiceOver activation reaches the recognizer as a plain
@@ -21,8 +21,8 @@ extension KeyConfig {
     var accessibilityActivationOverride: GestureType? {
         // Annotated so `.none` reads as the key action, not `Optional.none`.
         let tapAction: KeyAction = bindings[.tap]?.action ?? .none
-        guard tapAction == .none else { return nil }
-        guard let gesture = accessibilityActivationGesture,
+        guard tapAction == .none,
+              let gesture = accessibilityActivationGesture,
               let binding = bindings[gesture], binding.action != .none
         else { return nil }
         return gesture

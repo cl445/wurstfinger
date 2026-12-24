@@ -28,17 +28,17 @@ struct DataDrivenKeyboardRootView: View {
     // re-renders on changes and passes fresh values down. The unstored-value
     // defaults come from `KeyRenderSettings.stock`, so this site and the
     // snapshot type agree on what an untouched installation renders.
-    @AppStorage(SettingsKey.hideLetters.rawValue, store: SharedDefaults.store)
-    private var hideLetters = KeyRenderSettings.stock.hideLetters
+    @AppStorage(SettingsKey.areLetterLabelsHidden.rawValue, store: SharedDefaults.store)
+    private var areLetterLabelsHidden = KeyRenderSettings.stock.areLetterLabelsHidden
 
-    @AppStorage(SettingsKey.hideStandardSymbols.rawValue, store: SharedDefaults.store)
-    private var hideStandardSymbols = KeyRenderSettings.stock.hideStandardSymbols
+    @AppStorage(SettingsKey.areStandardSymbolLabelsHidden.rawValue, store: SharedDefaults.store)
+    private var areStandardSymbolLabelsHidden = KeyRenderSettings.stock.areStandardSymbolLabelsHidden
 
-    @AppStorage(SettingsKey.hideExtraSymbols.rawValue, store: SharedDefaults.store)
-    private var hideExtraSymbols = KeyRenderSettings.stock.hideExtraSymbols
+    @AppStorage(SettingsKey.areExtraSymbolLabelsHidden.rawValue, store: SharedDefaults.store)
+    private var areExtraSymbolLabelsHidden = KeyRenderSettings.stock.areExtraSymbolLabelsHidden
 
-    @AppStorage(SettingsKey.longPressNumbersEnabled.rawValue, store: SharedDefaults.store)
-    private var longPressNumbersEnabled = KeyRenderSettings.stock.longPressNumbersEnabled
+    @AppStorage(SettingsKey.isLongPressDigitEnabled.rawValue, store: SharedDefaults.store)
+    private var isLongPressDigitEnabled = KeyRenderSettings.stock.isLongPressDigitEnabled
 
     // The theme selection is observed at the same single site, for the same
     // reason: the resolved theme is handed down through the environment
@@ -63,10 +63,10 @@ struct DataDrivenKeyboardRootView: View {
 
     private var renderSettings: KeyRenderSettings {
         KeyRenderSettings(
-            hideLetters: hideLetters,
-            hideStandardSymbols: hideStandardSymbols,
-            hideExtraSymbols: hideExtraSymbols,
-            longPressNumbersEnabled: longPressNumbersEnabled
+            areLetterLabelsHidden: areLetterLabelsHidden,
+            areStandardSymbolLabelsHidden: areStandardSymbolLabelsHidden,
+            areExtraSymbolLabelsHidden: areExtraSymbolLabelsHidden,
+            isLongPressDigitEnabled: isLongPressDigitEnabled
         )
     }
 
