@@ -53,7 +53,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # The image default (Xcode 16.4 on macos-15) builds against the iOS 18
       # SDK, which App Store Connect rejects since April 2026. Select the

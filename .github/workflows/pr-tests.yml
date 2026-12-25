@@ -23,7 +23,7 @@ jobs:
       - name: Checkout
         # The SwiftLint container below sees the whole checkout, so no token
         # is left behind in .git/config.
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -61,7 +61,7 @@ jobs:
       - name: Checkout
         # This job runs Python out of the pull request's own tree, so it does
         # not get the checkout token left behind in .git/config.
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -90,11 +90,11 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # Rules and ignores come from .markdownlint-cli2.jsonc in the repo root.
       - name: Run markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: "**/*.md"
 
@@ -103,7 +103,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # 3.8.0 is the last open-source release: the repository is archived and
       # the Homebrew formula is disabled from 2027-08-12. The pinned binary does
@@ -128,7 +128,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install xcpretty
         run: gem install xcpretty

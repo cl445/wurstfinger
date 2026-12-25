@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # The image default (Xcode 16.4 on macos-15) lacks the iPhone 17 / 16e
       # simulators the script renders on. Select the newest installed Xcode 26.
