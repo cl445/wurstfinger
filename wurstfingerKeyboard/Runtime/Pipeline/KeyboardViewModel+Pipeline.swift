@@ -21,7 +21,7 @@ extension KeyboardViewModel {
         guard let base = KeyboardRegistry.load(id: id)
             ?? KeyboardRegistry.load(id: LanguageMetadata.english.id)
         else { return }
-        let definition = applyNumpadType(to: base)
+        let definition = applyNumpadType(to: applyDigitSet(to: base))
         currentDefinition = definition
         // Record the signature of what was actually loaded (the id may differ
         // from the requested one after the English fallback) so the controller
@@ -56,6 +56,38 @@ extension KeyboardViewModel {
             backToAlphaLabel: definition.numericBackToAlphaLabel
         )
         return definition.replacingMode(ModeNames.numeric, with: classicNumeric)
+    }
+
+    /// Whether a layout with native digits types 0–9 instead: because the user
+    /// chose so, or because the active field takes numeric input, where native
+    /// digits are commonly rejected.
+    private var shouldUseWesternDigits: Bool {
+        sharedDefaults.bool(forKey: SettingsKey.areWesternDigitsEnabled.rawValue)
+            || textInputTarget?.isNumericField == true
+    }
+
+    /// Like `applyNumpadType`, derives a copy and leaves the cached definition alone.
+    private func applyDigitSet(to definition: KeyboardDefinition) -> KeyboardDefinition {
+        shouldUseWesternDigits ? definition.replacingDigits(with: NumericLayouts.westernDigits) : definition
+    }
+
+    /// Brings the loaded definition in line with the digits the setting and the
+    /// active field call for. Runs on every settings reload and host text
+    /// change, so it returns early unless the digit set really changes. Unlike
+    /// `loadDefinition(for:)` it keeps the active mode: a field change can
+    /// arrive while the keyboard stays on screen.
+    func refreshDigits() {
+        guard let loaded = currentDefinition,
+              KeyboardRegistry.available.first(where: { $0.id == loaded.id })?.hasNativeDigits == true,
+              shouldUseWesternDigits != (loaded.numericDigits == NumericLayouts.westernDigits),
+              let base = KeyboardRegistry.load(id: loaded.id)
+        else { return }
+        // `currentDefinition` is not published, and no published property
+        // changes along with it here.
+        objectWillChange.send()
+        currentDefinition = applyNumpadType(to: applyDigitSet(to: base))
+        rebuildResolverChain()
+        rebuildPipeline()
     }
 
     /// Injects the text input target (typically a `DocumentProxyTarget`).
@@ -256,13 +288,26 @@ extension KeyboardViewModel {
               sharedDefaults.bool(forKey: SettingsKey.autoCapitalizeEnabled.rawValue)
         else { return nil }
         let context = textInputTarget?.documentContextBeforeInput
+        // The host field has the last word on what to capitalize. A field that
+        // declares nothing gets sentences, which is also UIKit's default.
+        switch textInputTarget?.autocapitalizationType ?? .sentences {
+        case .none:
+            // Not nil: a shift engaged for the previous field must be released.
+            return false
+        case .allCharacters:
+            return true
+        case .words where AutoCapitalization.isAtWordStart(context: context):
+            return true
+        default:
+            break
+        }
         // Sentence-opening punctuation (Spanish ¿/¡) capitalizes the letter
         // that immediately follows it, matching iOS system keyboards.
         if let last = context?.last,
            AutoCapitalization.shouldCapitalizeImmediately(after: String(last)) {
             return true
         }
-        return AutoCapitalization.shouldCapitalize(context: context)
+        return AutoCapitalization.shouldCapitalize(context: context, locale: pipelineLocale)
     }
 
     /// Engages the shifted mode for the next key. Only fires from `main`:
@@ -311,6 +356,12 @@ extension KeyboardViewModel {
             handleSwitchMode(targetMode)
             if activeModeName != previousMode {
                 feedbackStateChange()
+                // Text typed on the digits or symbols may have ended a
+                // sentence. Switches among the letter modes are the user's own
+                // choice of case and stay as they are.
+                if !Self.letterModes.contains(previousMode) {
+                    refreshAutoCapitalization()
+                }
             }
             return true
         }
@@ -320,6 +371,9 @@ extension KeyboardViewModel {
             switchToNextLanguage()
             if currentDefinition?.id != previousLanguage {
                 feedbackStateChange()
+                // The new definition starts in its default mode, whatever the
+                // context calls for.
+                refreshAutoCapitalization()
             }
             return true
         }
@@ -330,6 +384,30 @@ extension KeyboardViewModel {
             mode: activeModeName
         )
         pipeline?.process(context)
+        return true
+    }
+
+    /// Handles a long press according to the user's setting. Returns whether
+    /// it typed anything; an unhandled press leaves the touch to its release,
+    /// so holding a key without a letter still types what a tap would.
+    func handleLongPress(_ key: KeyDefinition, type: LongPressType) -> Bool {
+        switch type {
+        case .off: false
+        case .digit: handleGesture(.longPress, keyId: key.id, isReturn: false)
+        case .uppercase: typeCapitalByHolding(keyId: key.id)
+        }
+    }
+
+    /// Types the key's letter as a capital, resolved in the mode that is
+    /// active now: the hold may have started before a mode switch. Where the
+    /// capital is what a tap types anyway (caps lock, scripts without case),
+    /// the hold must not consume the touch, or resting on the key would
+    /// swallow the swipe that follows.
+    private func typeCapitalByHolding(keyId: String) -> Bool {
+        guard let key = activeModeFromDefinition?.key(for: keyId),
+              let center = centerLetter(of: key), center.capital != center.letter
+        else { return false }
+        dispatchAction(.commitText(center.capital))
         return true
     }
 
@@ -348,7 +426,7 @@ extension KeyboardViewModel {
             return
         }
         // 2. Uppercase of center character (letter keys)
-        if tryCircularUppercase(key: key) {
+        if tryUppercaseCenter(key: key) {
             return
         }
         // 3. Fallback to opposite direction's binding
@@ -358,20 +436,30 @@ extension KeyboardViewModel {
     }
 
     /// Tries to insert the uppercase center character.
-    @discardableResult
-    private func tryCircularUppercase(key: KeyDefinition) -> Bool {
+    private func tryUppercaseCenter(key: KeyDefinition) -> Bool {
+        guard let center = centerLetter(of: key) else { return false }
+        dispatchAction(.commitText(center.capital))
+        return true
+    }
+
+    /// The letter a tap on the key types, and its capital. Nil for keys
+    /// without a letter.
+    private func centerLetter(of key: KeyDefinition) -> (letter: String, capital: String)? {
         guard let tapBinding = key.bindings[.tap],
               case let .commitText(text) = tapBinding.action,
               text.first?.isLetter == true
-        else { return false }
+        else { return nil }
         let locale = pipelineLocale ?? Locale.current
         // keyboardUppercased (not plain uppercased) keeps ß → ẞ as a single
         // character, matching the shifted-mode generation in the definition
         // layer — a layout with ß on a tap position must not expand to "SS".
-        let uppercased = text.keyboardUppercased(with: locale)
-        dispatchAction(.commitText(uppercased))
-        return true
+        return (text, text.keyboardUppercased(with: locale))
     }
+
+    /// Modes that differ only in the case of the letters they type.
+    private static let letterModes: Set<String> = [
+        ModeNames.main, ModeNames.shifted, ModeNames.capsLock,
+    ]
 
     /// Handles `.switchMode` actions.
     func handleSwitchMode(_ targetMode: String) {
@@ -455,11 +543,19 @@ extension KeyboardViewModel {
             spaceDragResidual = 0
             spaceDragPeak = 0
         case .tap:
+            // May follow a `.began` whose slide never took a step.
+            isSpaceDragging = false
+            spaceDragResidual = 0
+            spaceDragPeak = 0
             handleGesture(.tap, keyId: key.id, isReturn: false)
         case let .swipeUp(isReturn):
             // Only reported when the horizontal slide never activated, so
             // this cannot interfere with cursor movement in either style.
             toggleLabelVisibility(grouped: isReturn)
+        case .holdRepeated:
+            // The space bar does not repeat; `SlideGestureConfiguration`
+            // never reports this for it. Only keeps the switch exhaustive.
+            break
         }
     }
 
@@ -469,12 +565,11 @@ extension KeyboardViewModel {
     /// show them again, otherwise it hides both.
     private func toggleLabelVisibility(grouped: Bool) {
         if grouped {
-            let hidden = sharedDefaults.bool(forKey: SettingsKey.areLetterLabelsHidden.rawValue)
-                && sharedDefaults.bool(forKey: SettingsKey.areStandardSymbolLabelsHidden.rawValue)
+            let hidden = isLabelHidden(.areLetterLabelsHidden) && isLabelHidden(.areStandardSymbolLabelsHidden)
             setLabelFlag(!hidden, forKey: .areLetterLabelsHidden)
             setLabelFlag(!hidden, forKey: .areStandardSymbolLabelsHidden)
         } else {
-            let hidden = sharedDefaults.bool(forKey: SettingsKey.areExtraSymbolLabelsHidden.rawValue)
+            let hidden = isLabelHidden(.areExtraSymbolLabelsHidden)
             setLabelFlag(!hidden, forKey: .areExtraSymbolLabelsHidden)
         }
         // Confirmation tick, not a second tap impact: the touch-down already
@@ -490,7 +585,11 @@ extension KeyboardViewModel {
     /// round-trip for nothing — which the grouped toggle would otherwise do
     /// whenever the two flags start out of sync.
     private func setLabelFlag(_ hidden: Bool, forKey key: SettingsKey) {
-        guard sharedDefaults.bool(forKey: key.rawValue) != hidden else { return }
+        guard isLabelHidden(key) != hidden else { return }
+        guard shouldPersistSettings else {
+            overrideLabelFlag(hidden, forKey: key)
+            return
+        }
         sharedDefaults.set(hidden, forKey: key.rawValue)
     }
 
@@ -627,23 +726,37 @@ extension KeyboardViewModel {
         case .began:
             isDeleteDragging = true
             deleteDragResidual = 0
+            deleteDragDirection = 0
+            hasDeleteDragStepped = false
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
+            if deleteDragDirection == 0 { deleteDragDirection = deltaX }
             deleteDragResidual += deltaX
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
                 dispatchAction(.deleteBackward)
                 feedbackDrag()
+                hasDeleteDragStepped = true
                 deleteDragResidual += step
             }
             while deleteDragResidual >= step {
                 dispatchAction(.deleteForward)
                 feedbackDrag()
+                hasDeleteDragStepped = true
                 deleteDragResidual -= step
             }
         case .ended, .cancelled:
+            // A flick that latched the slide but lifted before the first step
+            // still asked for a deletion, on the side it set out to.
+            if phase == .ended, isDeleteDragging, !hasDeleteDragStepped {
+                dispatchAction(deleteDragDirection > 0 ? .deleteForward : .deleteBackward)
+                feedbackDrag()
+            }
             isDeleteDragging = false
             deleteDragResidual = 0
+        case .holdRepeated:
+            dispatchAction(.deleteBackward)
+            feedbackDrag()
         case .tap:
             handleGesture(.tap, keyId: key.id, isReturn: false)
         case .swipeUp:

@@ -21,7 +21,7 @@ struct KeyboardGridView: View {
     var onTouchDown: (() -> Void)?
     var onSlide: ((KeyDefinition, SlidePhase) -> Void)?
     /// Forwarded to `KeyView`; returns whether the long press was handled.
-    var onLongPress: ((KeyDefinition) -> Bool)?
+    var onLongPress: ((KeyDefinition, LongPressType) -> Bool)?
     /// Active-language hint for the switch key, supplied by `KeyboardViewModel`
     /// so it reflects the loaded definition rather than re-derived storage.
     var languageLabel: String = ""
@@ -100,8 +100,9 @@ struct KeyboardGridView: View {
         }
     }
 
+    /// Not private so that a test can follow the callbacks through it.
     @ViewBuilder
-    private func cellContent(for cell: SolvedCell, totalRows: Int) -> some View {
+    func cellContent(for cell: SolvedCell, totalRows: Int) -> some View {
         if let key = keys[cell.keyId] {
             KeyView(
                 key: key,

@@ -3,7 +3,7 @@
 //  WurstfingerTests
 //
 //  Tests for KeyboardViewModel's circular-gesture handling (handleCircular /
-//  tryCircularUppercase / dispatchBinding), driven end-to-end through the
+//  tryUppercaseCenter / dispatchBinding), driven end-to-end through the
 //  data-driven pipeline via makeViewModel + MockTextTarget.
 //
 
@@ -27,7 +27,7 @@ struct CircularGesturePipelineTests {
 
         vm.handleGesture(.circularClockwise, keyId: GridSlot.topLeft, isReturn: false)
 
-        // Match production: tryCircularUppercase uppercases with the pipeline
+        // Match production: tryUppercaseCenter uppercases with the pipeline
         // locale, so locale-sensitive letters can't drift from the assertion.
         #expect(target.events.contains(.insertText(letter.uppercased(with: vm.pipelineLocale ?? .current))))
     }
@@ -46,7 +46,7 @@ struct CircularGesturePipelineTests {
 
         vm.handleGesture(.circularCounterclockwise, keyId: GridSlot.topLeft, isReturn: false)
 
-        // Match production: tryCircularUppercase uppercases with the pipeline
+        // Match production: tryUppercaseCenter uppercases with the pipeline
         // locale, so locale-sensitive letters can't drift from the assertion.
         #expect(target.events.contains(.insertText(letter.uppercased(with: vm.pipelineLocale ?? .current))))
     }

@@ -1,36 +1,48 @@
 #!/bin/bash
 # Installs git hooks for the Wurstfinger project
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-HOOKS_DIR="$REPO_ROOT/.git/hooks"
+set -euo pipefail
 
-# Handle worktrees: .git may be a file pointing to the actual git dir
-if [ -f "$REPO_ROOT/.git" ]; then
-    GIT_DIR=$(sed -n 's/^gitdir: //p' "$REPO_ROOT/.git" | head -n 1 | tr -d '\r')
-    # Handle both absolute and relative paths
-    if [[ "$GIT_DIR" = /* ]]; then
-        HOOKS_DIR="$GIT_DIR/hooks"
-    else
-        RESOLVED_GIT_DIR="$(cd "$REPO_ROOT/$GIT_DIR" 2>/dev/null && pwd)" || {
-            echo "error: cannot resolve gitdir path: $REPO_ROOT/$GIT_DIR"
-            exit 1
-        }
-        HOOKS_DIR="$RESOLVED_GIT_DIR/hooks"
-    fi
-fi
-
-mkdir -p "$HOOKS_DIR"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+MARKER="# Installed by scripts/install-hooks.sh"
 
 if [ ! -f "$REPO_ROOT/scripts/pre-commit" ]; then
     echo "error: scripts/pre-commit not found"
     exit 1
 fi
 
-if [ -e "$HOOKS_DIR/pre-commit" ] && [ ! -L "$HOOKS_DIR/pre-commit" ]; then
-    echo "warning: overwriting existing pre-commit hook (was not a symlink)"
+# Git decides where hooks live: linked worktrees share the main checkout's
+# directory, and core.hooksPath can move it.
+HOOKS_DIR="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-path hooks)"
+HOOK="$HOOKS_DIR/pre-commit"
+mkdir -p "$HOOKS_DIR"
+
+# With core.hooksPath=scripts, Git already runs the script itself. Installing
+# would replace it with a launcher that calls itself. A symlink to the script,
+# on the other hand, is replaced below.
+if [ ! -L "$HOOK" ] && [ "$HOOK" -ef "$REPO_ROOT/scripts/pre-commit" ]; then
+    echo "Git already runs scripts/pre-commit directly, nothing to install"
+    exit 0
 fi
 
+if [ -e "$HOOK" ] && [ ! -L "$HOOK" ] && ! grep -qF "$MARKER" "$HOOK"; then
+    echo "warning: overwriting existing pre-commit hook"
+fi
 
-ln -sf "$REPO_ROOT/scripts/pre-commit" "$HOOKS_DIR/pre-commit"
-echo "Installed pre-commit hook to $HOOKS_DIR/pre-commit"
+# A launcher rather than a symlink: every worktree runs its own version of the
+# script, and removing the worktree this was installed from breaks nothing.
+# Remove first, because writing through an existing symlink would overwrite
+# the script it points to.
+rm -f "$HOOK"
+cat > "$HOOK" << EOF
+#!/bin/bash
+$MARKER
+SCRIPT="\$(git rev-parse --show-toplevel)/scripts/pre-commit"
+if [ ! -f "\$SCRIPT" ]; then
+    echo "warning: no scripts/pre-commit in this checkout, skipping checks" >&2
+    exit 0
+fi
+exec "\$SCRIPT" "\$@"
+EOF
+chmod +x "$HOOK"
+echo "Installed pre-commit hook to $HOOK"

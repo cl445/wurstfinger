@@ -19,10 +19,12 @@ import SwiftUI
 /// `\.keyboardTheme` environment instead, because it also has to reach the
 /// board background that sits outside any key.
 struct KeyRenderSettings: Equatable {
+    /// Decides whether assistive technologies are offered the cut-all action.
+    var isCutAllEnabled = false
     var areLetterLabelsHidden = false
     var areStandardSymbolLabelsHidden = false
     var areExtraSymbolLabelsHidden = false
-    var isLongPressDigitEnabled = false
+    var longPressType: LongPressType = .off
 
     /// The values a key renders with when nothing is stored yet. Single source
     /// for those defaults: `DataDrivenKeyboardRootView` initializes its
@@ -47,7 +49,7 @@ struct KeyView: View {
     /// Handles a long press on this key; returns whether it dispatched an
     /// action (a handled long press consumes the touch). Long-press detection
     /// only runs when this is set and the user setting is enabled.
-    var onLongPress: ((KeyDefinition) -> Bool)?
+    var onLongPress: ((KeyDefinition, LongPressType) -> Bool)?
     /// Shared swipe-trail collector, supplied by `KeyboardGridView`. Forwarded
     /// to whichever gesture modifier this key uses; nil means no trail
     /// (previews, tests).
@@ -66,7 +68,7 @@ struct KeyView: View {
     /// (ultimately read once in `DataDrivenKeyboardRootView`) — see
     /// `KeyRenderSettings`. No default, for the same reason as `metrics`: a
     /// defaulted snapshot would let a missing injection compile and silently
-    /// render stock settings (labels shown, long-press numbers off) instead of
+    /// render stock settings (labels shown, long press off) instead of
     /// failing the build.
     let settings: KeyRenderSettings
 
@@ -127,7 +129,9 @@ struct KeyView: View {
             .accessibilityLabel(accessibilityLabel)
             .accessibilityIdentifier(key.id)
             .accessibilityAddTraits(.isButton)
-            .modifier(KeyAccessibilityActions(key: key, onGesture: onGesture))
+            .modifier(KeyAccessibilityActions(
+                key: key, isCutAllEnabled: settings.isCutAllEnabled, onGesture: onGesture
+            ))
             // The whole cell is the touch target. Adjacent cells tile the surface
             // with no gaps, so a plain rectangle covers it fully.
             .contentShape(Rectangle())
@@ -254,10 +258,10 @@ struct KeyView: View {
     }
 
     /// Long-press handler for the gesture recognizer, or nil when the
-    /// opt-in setting is off or no handler is wired up (preview contexts).
+    /// setting is off or no handler is wired up (preview contexts).
     private var longPressHandler: (() -> Bool)? {
-        guard settings.isLongPressDigitEnabled, let onLongPress else { return nil }
-        return { onLongPress(key) }
+        guard settings.longPressType != .off, let onLongPress else { return nil }
+        return { onLongPress(key, settings.longPressType) }
     }
 
     // MARK: - View Construction

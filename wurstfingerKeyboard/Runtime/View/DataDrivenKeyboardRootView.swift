@@ -28,6 +28,9 @@ struct DataDrivenKeyboardRootView: View {
     // re-renders on changes and passes fresh values down. The unstored-value
     // defaults come from `KeyRenderSettings.stock`, so this site and the
     // snapshot type agree on what an untouched installation renders.
+    @AppStorage(SettingsKey.cutAllEnabled.rawValue, store: SharedDefaults.store)
+    private var isCutAllEnabled = KeyRenderSettings.stock.isCutAllEnabled
+
     @AppStorage(SettingsKey.areLetterLabelsHidden.rawValue, store: SharedDefaults.store)
     private var areLetterLabelsHidden = KeyRenderSettings.stock.areLetterLabelsHidden
 
@@ -38,7 +41,14 @@ struct DataDrivenKeyboardRootView: View {
     private var areExtraSymbolLabelsHidden = KeyRenderSettings.stock.areExtraSymbolLabelsHidden
 
     @AppStorage(SettingsKey.isLongPressDigitEnabled.rawValue, store: SharedDefaults.store)
-    private var isLongPressDigitEnabled = KeyRenderSettings.stock.isLongPressDigitEnabled
+    private var isLongPressDigitEnabled = false
+
+    @AppStorage(SettingsKey.longPressType.rawValue, store: SharedDefaults.store)
+    private var storedLongPressType: LongPressType?
+
+    private var longPressType: LongPressType {
+        .effective(stored: storedLongPressType, isLegacyDigitEnabled: isLongPressDigitEnabled)
+    }
 
     // The theme selection is observed at the same single site, for the same
     // reason: the resolved theme is handed down through the environment
@@ -63,10 +73,11 @@ struct DataDrivenKeyboardRootView: View {
 
     private var renderSettings: KeyRenderSettings {
         KeyRenderSettings(
-            areLetterLabelsHidden: areLetterLabelsHidden,
-            areStandardSymbolLabelsHidden: areStandardSymbolLabelsHidden,
-            areExtraSymbolLabelsHidden: areExtraSymbolLabelsHidden,
-            isLongPressDigitEnabled: isLongPressDigitEnabled
+            isCutAllEnabled: isCutAllEnabled,
+            areLetterLabelsHidden: viewModel.isLabelHidden(.areLetterLabelsHidden, stored: areLetterLabelsHidden),
+            areStandardSymbolLabelsHidden: viewModel.isLabelHidden(.areStandardSymbolLabelsHidden, stored: areStandardSymbolLabelsHidden),
+            areExtraSymbolLabelsHidden: viewModel.isLabelHidden(.areExtraSymbolLabelsHidden, stored: areExtraSymbolLabelsHidden),
+            longPressType: longPressType
         )
     }
 
@@ -128,8 +139,8 @@ struct DataDrivenKeyboardRootView: View {
                     onSlide: { key, phase in
                         viewModel.handleSlide(key, phase: phase)
                     },
-                    onLongPress: { key in
-                        viewModel.handleGesture(.longPress, keyId: key.id, isReturn: false)
+                    onLongPress: { key, type in
+                        viewModel.handleLongPress(key, type: type)
                     },
                     languageLabel: viewModel.currentLanguageLabel,
                     isLanguageLabelShown: viewModel.hasMultipleLanguages,

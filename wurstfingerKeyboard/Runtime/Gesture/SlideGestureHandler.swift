@@ -17,15 +17,20 @@ enum SlidePhase: Equatable {
     case changed(deltaX: CGFloat)
     /// Drag ended while sliding.
     case ended
-    /// Drag ended without exceeding the slide activation threshold → tap.
+    /// The touch was a press → tap. It may have latched a slide first and
+    /// reported `.began`, but never moved far enough to act.
     case tap
     /// Vertical up-swipe ended while the horizontal slide never activated.
     /// `isReturn` is true when the finger came back toward its origin
     /// (MessagEase: up toggles extra-symbol labels, return-up toggles
     /// letter + standard-symbol labels).
     case swipeUp(isReturn: Bool)
+    /// The finger rests on the key without sliding, and the key repeats while
+    /// held. Reported once per repeat, until the finger lifts or slides.
+    case holdRepeated
     /// Touch sequence was cancelled by the system (incoming call, edge
-    /// swipe, keyboard dismissal mid-drag). Consumers must discard drag
+    /// swipe, keyboard dismissal mid-drag), or a slide out of a hold repeat
+    /// lifted before its first step and has nothing left to do. Consumers must discard drag
     /// state without committing any input.
     case cancelled
 }
@@ -38,7 +43,19 @@ enum SlidePhase: Equatable {
 /// diagonal delete drag latch no slide and end as an up-swipe nobody
 /// consumes — deleting nothing at all.
 struct SlideGestureConfiguration: Equatable {
-    /// Horizontal travel that latches the continuous slide.
+    /// Largest excursion on either axis that still reads as a press. On the
+    /// space bar this lies beyond `activationThreshold`: the slide latches
+    /// early to feel direct, but a latched slide that never came far enough to
+    /// move the cursor was a press with a drifting thumb. Ending it as a slide
+    /// would drop the space.
+    let tapTolerance: CGFloat
+
+    /// Travel beyond the latch that produces the slide's first step. A slide
+    /// that got there has acted and can no longer end as a tap.
+    let stepDistance: CGFloat
+
+    /// Horizontal travel beyond which the continuous slide latches. The
+    /// threshold itself still belongs to the tap.
     let activationThreshold: CGFloat
 
     /// Upward travel that classifies a vertical swipe, or nil for keys
@@ -49,18 +66,30 @@ struct SlideGestureConfiguration: Equatable {
     /// gesture that produces nothing at all, reads as a dropped input.
     let swipeUpThreshold: CGFloat?
 
+    /// Whether resting on the key reports `.holdRepeated` over and over. Such
+    /// a key has no long press: both are the same physical gesture.
+    var repeatsWhileHeld = false
+
     static let moveCursor = SlideGestureConfiguration(
+        tapTolerance: KeyboardConstants.SpaceGestures.dragActivationThreshold
+            + KeyboardConstants.SpaceGestures.dragStep,
+        stepDistance: KeyboardConstants.SpaceGestures.dragStep,
         activationThreshold: KeyboardConstants.SpaceGestures.dragActivationThreshold,
         swipeUpThreshold: KeyboardConstants.SpaceGestures.swipeUpActivationThreshold
     )
 
     static let delete = SlideGestureConfiguration(
+        tapTolerance: KeyboardConstants.DeleteGestures.slideActivationThreshold,
+        stepDistance: KeyboardConstants.DeleteGestures.dragStep,
         activationThreshold: KeyboardConstants.DeleteGestures.slideActivationThreshold,
-        swipeUpThreshold: nil
+        swipeUpThreshold: nil,
+        repeatsWhileHeld: true
     )
 
     /// A key without slide behavior: nothing can latch.
     static let inactive = SlideGestureConfiguration(
+        tapTolerance: .infinity,
+        stepDistance: .infinity,
         activationThreshold: .infinity,
         swipeUpThreshold: nil
     )
@@ -89,6 +118,15 @@ struct SlideGestureState {
     /// `KeyGestureSequence.maxDisplacement`; used to cancel a pending long
     /// press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
+    /// Farthest excursion from the origin on either axis, compared against
+    /// `SlideGestureConfiguration.tapTolerance`.
+    private var farthestExcursion: CGFloat = 0
+    /// Travel reported through `.changed` so far, summed exactly like the
+    /// consumer sums it so that both agree on when the first step is due.
+    private var slideTravel: CGFloat = 0
+    private var hasSlideStepped = false
+    /// Whether this touch already acted through a hold repeat.
+    private(set) var hasHoldRepeated = false
 
     /// Events produced by a single drag update.
     struct Update: Equatable {
@@ -110,6 +148,7 @@ struct SlideGestureState {
         let currentX = translation.width
         upwardPeakY = min(upwardPeakY, translation.height)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
+        trackExcursion(translation)
 
         // Activate only while the horizontal axis dominates: crossing the
         // (small) horizontal threshold during a mostly-vertical movement must
@@ -141,7 +180,7 @@ struct SlideGestureState {
             abs(currentX) >= $0 && abs(currentX) > abs(translation.height) * 2
         } ?? false
         if !isSliding,
-           abs(currentX) >= configuration.activationThreshold,
+           abs(currentX) > configuration.activationThreshold,
            abs(currentX) > abs(translation.height),
            !upSwipeCommitted || dominantHorizontalSlide {
             isSliding = true
@@ -159,11 +198,25 @@ struct SlideGestureState {
             let deltaX = currentX - lastTranslationX
             if deltaX != 0 {
                 lastTranslationX = currentX
+                slideTravel += deltaX
+                if abs(slideTravel) >= configuration.stepDistance { hasSlideStepped = true }
                 update.phases.append(.changed(deltaX: deltaX))
             }
         }
 
         return update
+    }
+
+    /// Processes a due hold repeat. Returns whether the key may repeat: the
+    /// finger must be down and must not slide. Only the first repeat checks
+    /// the movement tolerance, exactly like a long press; once the key
+    /// repeats, the finger may drift until it slides.
+    mutating func handleHoldRepeated() -> Bool {
+        guard dragStarted, !isSliding,
+              hasHoldRepeated || maxDisplacement <= KeyboardConstants.LongPress.movementTolerance
+        else { return false }
+        hasHoldRepeated = true
+        return true
     }
 
     /// Processes `onEnded`. Returns the phase to report, or nil when the
@@ -173,7 +226,12 @@ struct SlideGestureState {
         configuration: SlideGestureConfiguration
     ) -> SlidePhase? {
         defer { reset() }
-        if isSliding { return .ended }
+        trackExcursion(translation)
+        // A slide without a step normally still acts once on lift-off. After a
+        // hold repeat the touch has acted, so there is nothing left to commit.
+        if isSliding, hasHoldRepeated, !hasSlideStepped { return .cancelled }
+        let isPress = !hasSlideStepped && farthestExcursion <= configuration.tapTolerance
+        if isSliding { return isPress ? .tap : .ended }
         // Vertical classification runs only when the horizontal slide never
         // activated, so cursor drags with vertical drift are unaffected. It
         // must precede the tap check: a return-up swipe ends near its origin
@@ -194,7 +252,11 @@ struct SlideGestureState {
         // horizontal travel alone would classify a vertical flick (e.g.
         // 80 pt up on the space bar) as a tap and commit its center action.
         let displacement = hypot(translation.width, translation.height)
-        return displacement < configuration.activationThreshold ? .tap : nil
+        return isPress || displacement < configuration.activationThreshold ? .tap : nil
+    }
+
+    private mutating func trackExcursion(_ translation: CGSize) {
+        farthestExcursion = max(farthestExcursion, abs(translation.width), abs(translation.height))
     }
 
     /// Processes a system cancellation of the touch sequence (`onEnded` is
@@ -212,6 +274,10 @@ struct SlideGestureState {
         lastTranslationX = 0
         upwardPeakY = 0
         maxDisplacement = 0
+        farthestExcursion = 0
+        slideTravel = 0
+        hasSlideStepped = false
+        hasHoldRepeated = false
     }
 }
 
@@ -229,7 +295,8 @@ struct SlideGestureHandler: ViewModifier {
     /// finger has rested for `KeyboardConstants.LongPress.duration` without
     /// sliding or moving beyond the tolerance; returns whether it was
     /// handled. A handled long press consumes the touch (no tap, no slide
-    /// on release). `nil` disables detection.
+    /// on release). `nil` disables detection. Never called for a key that
+    /// repeats while held.
     var onLongPress: (() -> Bool)?
 
     /// Collects the touch path for the gesture trail overlay. Nil disables the
@@ -288,7 +355,9 @@ struct SlideGestureHandler: ViewModifier {
                         // don't feed the state machine, or the movement would
                         // start a cursor slide after the digit was typed. The
                         // trail already froze when the press fired.
-                        if longPress.consumedTouch {
+                        // A hold repeat is the exception: it keeps feeding the
+                        // state machine so that a slide can take over from it.
+                        if longPress.consumedTouch, !configuration.repeatsWhileHeld {
                             isActive = true
                             return
                         }
@@ -299,7 +368,21 @@ struct SlideGestureHandler: ViewModifier {
                         if update.isTouchDown {
                             trail?.begin(at: value.location, from: trailToken)
                             onTouchDown()
-                            scheduleLongPress()
+                            if configuration.repeatsWhileHeld {
+                                scheduleHoldRepeat()
+                            } else {
+                                scheduleLongPress()
+                            }
+                        } else if longPress.consumedTouch {
+                            // Resting first and sliding afterwards is still a
+                            // slide: stop repeating and hand the touch over.
+                            // Anything short of that is drift, which must not
+                            // interrupt the repeat.
+                            if state.isSliding {
+                                longPress.abandon()
+                                // The hold froze the trail; the slide draws its own.
+                                trail?.begin(at: value.location, from: trailToken)
+                            }
                         } else {
                             trail?.extend(to: value.location, from: trailToken)
                             if longPress.isScheduled,
@@ -367,12 +450,12 @@ struct SlideGestureHandler: ViewModifier {
     /// reads live `@State` (`state`) at fire time through the property
     /// wrapper; `!state.isSliding` is the one condition `KeyGestureRecognizer`
     /// does not share, because only slide keys can latch a slide. A fired
-    /// press has typed its digit, so its trail freezes and fades like any
+    /// press has typed its character, so its trail freezes and fades like any
     /// other completed keystroke.
     ///
     /// What an armed timer may still do across a mode switch that keeps this
     /// key alive is bounded in `KeyGestureRecognizer.scheduleLongPress()` —
-    /// the space bar's zero binding is one of the two actions that bound
+    /// the space bar's zero binding is one of the actions that bound
     /// reaches.
     private func scheduleLongPress() {
         guard onLongPress != nil else { return }
@@ -383,6 +466,21 @@ struct SlideGestureHandler: ViewModifier {
                 && onLongPress?() == true
             if fired { trail?.finish(from: trailToken) }
             return fired
+        }
+    }
+
+    /// Arms the repeating deletion. The first repeat freezes the trail, like a
+    /// fired long press.
+    private func scheduleHoldRepeat() {
+        longPress.scheduleRepeating(
+            after: KeyboardConstants.DeleteGestures.holdRepeatDelay,
+            every: KeyboardConstants.DeleteGestures.holdRepeatInterval
+        ) {
+            let isFirst = !state.hasHoldRepeated
+            guard state.handleHoldRepeated() else { return false }
+            if isFirst { trail?.finish(from: trailToken) }
+            onSlide(.holdRepeated)
+            return true
         }
     }
 

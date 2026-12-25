@@ -34,6 +34,9 @@ enum SettingsKey: String, CaseIterable {
     case keyboardWidthPoints
     case keyboardHorizontalPosition
     case numpadStyle
+    /// Types the digits 0–9 on layouts whose script has native digits.
+    /// Off by default: those layouts keep typing their own digits.
+    case areWesternDigitsEnabled
     case selectedLanguageId
     case enabledLanguageIds
     case pinnedLanguageId
@@ -55,16 +58,23 @@ enum SettingsKey: String, CaseIterable {
     case hasSeparateDarkTheme
     case userThemes
     case keyboardFullAccess
+    /// Seconds since 1970 at which the extension last reported that it has
+    /// Full Access (see `FullAccessStatus`).
+    case keyboardFullAccessConfirmedAt
     case cursorMovementStyle
-    /// The three label-visibility flags and the long-press flag below carry
+    /// The three label-visibility flags and the legacy long-press flag below carry
     /// an explicit rawValue: the case name reads as an assertion, while the
     /// string stays the one every installed device already has the setting
     /// written under. The strings are the persisted keys and must not change.
     case areLetterLabelsHidden = "hideLetters"
     case areStandardSymbolLabelsHidden = "hideStandardSymbols"
     case areExtraSymbolLabelsHidden = "hideExtraSymbols"
-    /// Holding a letter key types the digit that key carries in numeric
-    /// mode, without switching to it.
+    /// What holding a letter key types, as a `LongPressType` rawValue. Unset
+    /// until the user picks a value; until then the legacy flag below decides.
+    case longPressType
+    /// Legacy on/off predecessor of `longPressType`: holding a letter key
+    /// types its digit. Only read, as the fallback for an installation that
+    /// has not touched the newer setting yet.
     case isLongPressDigitEnabled = "longPressNumbersEnabled"
     /// Typing a second consecutive space inserts a period followed by a
     /// space (the iOS "." Shortcut), when the character before the pending
@@ -362,4 +372,20 @@ enum NumpadType: String, CaseIterable {
 enum CursorMovementType: String, CaseIterable {
     case continuous // Joystick-style: drag distance controls cursor position
     case discrete // MessagEase-style: one swipe = one character, return-swipe = one word
+}
+
+// MARK: - Long Press
+
+/// What holding a letter key types.
+enum LongPressType: String, CaseIterable {
+    case off // Holding does nothing extra: the release types the letter
+    case digit // The digit the key carries in numeric mode
+    case uppercase // The center letter as a capital
+
+    /// Resolves the effective type from what is on disk. An explicit choice
+    /// wins; without one, the legacy flag carries an existing user's setting
+    /// over without a migration that both processes would have to coordinate.
+    static func effective(stored: LongPressType?, isLegacyDigitEnabled: Bool) -> LongPressType {
+        stored ?? (isLegacyDigitEnabled ? .digit : .off)
+    }
 }

@@ -68,26 +68,35 @@ enum GestureCalculations {
         let distance: CGFloat
         let point: CGPoint
         let index: Int
-        /// Progress (0.0-1.0) indicating where in the path the max occurred
+        /// Progress (0.0-1.0) indicating where in the path the max occurred,
+        /// counted in samples: how much of the gesture's *time* had passed
         let progress: CGFloat
+        /// Share (0.0-1.0) of the path's *length* that lies before the max.
+        /// Unlike `progress` it does not depend on how fast each part was drawn
+        let pathShare: CGFloat
     }
 
     /// Finds the point with maximum displacement from the start
     static func maxDisplacement(in points: [CGPoint]) -> MaxDisplacementResult {
         guard let start = points.first, points.count >= 2 else {
-            return MaxDisplacementResult(distance: 0, point: .zero, index: 0, progress: 0)
+            return MaxDisplacementResult(distance: 0, point: .zero, index: 0, progress: 0, pathShare: 0)
         }
 
         var maxDist: CGFloat = 0
         var maxPoint = start
         var maxIndex = 0
 
+        var length: CGFloat = 0
+        var lengthToMax: CGFloat = 0
+
         for (index, point) in points.enumerated() {
+            if index > 0 { length += points[index - 1].distance(to: point) }
             let dist = start.distance(to: point)
             if dist > maxDist {
                 maxDist = dist
                 maxPoint = point
                 maxIndex = index
+                lengthToMax = length
             }
         }
 
@@ -97,7 +106,8 @@ enum GestureCalculations {
             distance: maxDist,
             point: maxPoint,
             index: maxIndex,
-            progress: progress
+            progress: progress,
+            pathShare: length > 0 ? lengthToMax / length : 0
         )
     }
 

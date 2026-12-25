@@ -113,8 +113,8 @@ enum CommonKeys {
                 ),
                 // The hold-for-digit feature pairs 0 with the space bar (no
                 // letter-mode slot maps to 0 otherwise). Long presses
-                // only occur with the opt-in setting enabled, so this is inert by
-                // default; .longPress has no hint alignment, so nothing renders.
+                // only resolve to it with "Long Press" set to numbers, so this is
+                // inert by default; .longPress has no hint alignment, so nothing renders.
                 .longPress: KeyBinding(
                     label: zeroDigit, action: .commitText(zeroDigit),
                     category: .digit, returnAction: nil, accessibilityLabel: nil

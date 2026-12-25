@@ -133,7 +133,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | Note |
   | --- | --- |
-  | `SettingsKey` cases | 29 cases; four carry a **pinned rawValue** after their rename, the other 25 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
+  | `SettingsKey` cases | 32 cases; four carry a **pinned rawValue** after their rename, the other 28 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
   | `AppSettingsKey` cases | 3 cases, all with explicit rawValues (`onboarding.*`). Here the case names are free and the strings are the contract. |
   | `gesture.*` | The tuning keys in `GesturePreprocessor`, written as string literals. |
   | `KeyboardHealthLog.Entry` properties | `Codable` with no `CodingKeys`, written to a JSON file in the app group — the property names *are* the on-disk field names. |
@@ -144,7 +144,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | What a rename costs |
   | --- | --- |
-  | `Localizable.xcstrings` keys | The English source string *is* the key. Rewording a UI string re-keys the entry and drops its translations — 156 keys across 22 languages. A case-only difference is a separate key, and has collided once already (`Switch Keyboard` vs. `Switch keyboard`). |
+  | `Localizable.xcstrings` keys | The English source string *is* the key. Rewording a UI string re-keys the entry and drops its translations — 164 keys across 22 languages. A case-only difference is a separate key, and has collided once already (`Switch Keyboard` vs. `Switch keyboard`). |
   | `accessibilityIdentifier` values | The UI tests query keys by slot id; renaming a slot renames the test hook with it. |
   | `group.de.akator.wurstfinger.shared` | The app-group suite. Renaming it orphans every setting on every installed device. |
   | `FORCE_LANGUAGE`, `FORCE_LAYER`, `SCREENSHOT_MODE`, `GENERATE_SCREENSHOTS`, … | Read by `scripts/generate-screenshots.sh` and the workflows. They move together with those files or not at all — which is why `FORCE_LAYER` still says "layer", and why its values are `lower`, `upper`, `numbers`, `symbols` rather than the mode names they map to. |
@@ -200,7 +200,8 @@ because no rule can catch it: it fails in the App Store, not in CI.
 | gesture | one recognized input, typed as `GestureType`: `tap`, the eight `swipe…` directions, `circularClockwise` / `circularCounterclockwise`, `longPress` |
 | swipe | a directional gesture from the key center. Qualify direction; never say "swipe" for a slide |
 | return swipe | out-and-back to the start position; fires `KeyBinding.returnAction`. Always two words |
-| slide | a sustained drag on a held key, typed as `SlideType` (`none`, `moveCursor`, `delete`; declared in `Definition/Model/`) and phased as `SlidePhase` (`began`, `changed(deltaX:)`, `swipeUp(isReturn:)`, `ended`, `tap`, `cancelled`). Never call this a swipe |
+| slide | a sustained drag on a held key, typed as `SlideType` (`none`, `moveCursor`, `delete`; declared in `Definition/Model/`) and phased as `SlidePhase` (`began`, `changed(deltaX:)`, `swipeUp(isReturn:)`, `holdRepeated`, `ended`, `tap`, `cancelled`). Never call this a swipe |
+| hold repeat | a key acting over and over while the finger rests on it (`SlidePhase.holdRepeated`), today only delete. Not a long press, which fires once |
 | ghost key | a binding inherited from a fallback mode when the active mode leaves that gesture unbound (`GhostKeyResolver`) |
 | trail | the visual stroke drawn behind the finger (`GestureTrail*`). Purely cosmetic — it never resolves to an action |
 

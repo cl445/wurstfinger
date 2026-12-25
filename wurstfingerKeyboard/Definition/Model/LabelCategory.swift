@@ -16,7 +16,8 @@ import Foundation
 enum LabelCategory {
     /// Alphabetic characters (a–z, ä, ö, ß, …).
     case letter
-    /// Common everyday punctuation (`. , ! ? - + / = ( ) @ * " ' : ; & ° € %`).
+    /// Common everyday punctuation (`. , ! ? - + / = ( ) @ * " ' : ; & ° € %`)
+    /// and its counterparts in other scripts (`، ؟ । 。` …).
     case standardSymbol
     /// Technical/rare symbols (`$ ^ ~ \ { } [ ] | _ < > #`, accents, …).
     case extraSymbol
@@ -41,6 +42,12 @@ extension LabelCategory {
         ".", ",", "!", "?", "-", "+", "/", "=",
         "(", ")", "@", "*", "\"", "'", ":", ";",
         "&", "°", "€", "%",
+        "،", "؛", "؟", "۔", "٭", // Arabic script
+        "।", // Devanagari danda
+        "、", "。", "・", "「", "」", // Japanese
+        "׳", "״", // Hebrew geresh and gershayim
+        "·", // Catalan middle dot
+        "₹", "₪", "₴", "₽", // Local currency signs, like €
     ]
 
     /// Classifies a plain text label by its first character. Letters and digits

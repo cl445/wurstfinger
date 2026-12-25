@@ -330,6 +330,8 @@ struct ExpertSettingsView: View {
                         in: GestureClassificationThresholds.returnDisplacementStartRange,
                         step: 0.05
                     )
+                    .accessibilityLabel("Displacement range start")
+                    .accessibilityValue(Text(verbatim: String(format: "%.0f%%", returnDisplacementStart * 100)))
                     Text("Start")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -344,6 +346,8 @@ struct ExpertSettingsView: View {
                         in: GestureClassificationThresholds.returnDisplacementEndRange,
                         step: 0.05
                     )
+                    .accessibilityLabel("Displacement range end")
+                    .accessibilityValue(Text(verbatim: String(format: "%.0f%%", returnDisplacementEnd * 100)))
                     Text("End")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -375,26 +379,25 @@ struct ExpertSettingsView: View {
         unit: String,
         description: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let valueText = if unit == "°" {
+            "\(Int(value.wrappedValue * 180 / .pi))°"
+        } else if unit.isEmpty {
+            String(format: "%.2f", value.wrappedValue)
+        } else {
+            String(format: "%.1f %@", value.wrappedValue, unit)
+        }
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(title)
                 Spacer()
-                if unit == "°" {
-                    Text("\(Int(value.wrappedValue * 180 / .pi))°")
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                } else if unit.isEmpty {
-                    Text(String(format: "%.2f", value.wrappedValue))
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                } else {
-                    Text(String(format: "%.1f %@", value.wrappedValue, unit))
-                        .foregroundColor(.secondary)
-                        .monospacedDigit()
-                }
+                Text(verbatim: valueText)
+                    .foregroundColor(.secondary)
+                    .monospacedDigit()
             }
 
             Slider(value: value, in: range, step: step)
+                .accessibilityLabel(Text(verbatim: title))
+                .accessibilityValue(Text(verbatim: valueText))
 
             Text(description)
                 .font(.caption)

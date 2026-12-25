@@ -181,6 +181,22 @@ struct AccessibilityLabelTests {
         }
     }
 
+    /// Cut-all is inert until its setting is on, so the entry must not be
+    /// offered before; every other clipboard action stays either way.
+    @Test func cutAllIsOfferedOnlyWhileItsSettingIsOn() throws {
+        for def in try loadedDefinitions() {
+            for modeName in [ModeNames.main, ModeNames.numeric] {
+                let key = try #require(def.modes[modeName]?.keys[UtilitySlot.symbols])
+                let off = key.accessibilityActions(isCutAllEnabled: false)
+                let on = key.accessibilityActions(isCutAllEnabled: true)
+                #expect(!off.contains { key.bindings[$0.gesture]?.action == .cutAll }, "\(def.id)/\(modeName)")
+                #expect(on.contains { key.bindings[$0.gesture]?.action == .cutAll }, "\(def.id)/\(modeName)")
+                #expect(on.count == off.count + 1)
+                #expect(on == key.accessibilityActions)
+            }
+        }
+    }
+
     /// End to end through the real resolver chain and pipeline: the gesture the
     /// globe declares has to actually reach the input-mode switch.
     @Test func globeActivationReachesTheInputModeSwitch() throws {

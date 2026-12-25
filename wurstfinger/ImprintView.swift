@@ -84,21 +84,8 @@ struct ImprintView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("EU Dispute Resolution")
-                        .font(.footnote)
-                        .fontWeight(.semibold)
-
-                    Text("The European Commission provides a platform for online dispute resolution (ODR):")
-                        .font(.footnote)
-
-                    Link(destination: URL(string: "https://ec.europa.eu/consumers/odr")!) {
-                        Text("https://ec.europa.eu/consumers/odr")
-                            .font(.footnote)
-                    }
-
                     Text("We are not willing or obligated to participate in dispute resolution proceedings before a consumer arbitration board.")
                         .font(.footnote)
-                        .padding(.top, 4)
                 }
                 .foregroundColor(.secondary)
             } header: {

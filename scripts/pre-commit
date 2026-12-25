@@ -13,7 +13,7 @@ STAGED_GLOSSARY_DOC=$(git diff --cached --name-only --diff-filter=ACMR -- docs/G
 # it can make them stale without touching them.
 STAGED_NAMING_TOOL=$(git diff --cached --name-only --diff-filter=ACMR -- scripts/check_naming.py)
 
-if [ -z "$STAGED_SWIFT" ] && [ -z "$STAGED_MARKDOWN" ] && [ -z "$STAGED_GLOSSARY" ]; then
+if [ -z "$STAGED_SWIFT" ] && [ -z "$STAGED_MARKDOWN" ] && [ -z "$STAGED_GLOSSARY" ] && [ -z "$STAGED_NAMING_TOOL" ]; then
     exit 0
 fi
 

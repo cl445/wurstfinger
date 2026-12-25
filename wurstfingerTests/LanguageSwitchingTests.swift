@@ -23,7 +23,7 @@ struct LanguageSwitchingTests {
         let defaults = InMemoryUserDefaults()
         LanguageSettings.saveEnabledLanguageIds(enabled, to: defaults)
         defaults.set(selected, forKey: SettingsKey.selectedLanguageId.rawValue)
-        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: false)
+        let vm = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: true)
         let target = MockTextTarget()
         vm.bindTextInputTarget(target)
         vm.loadDefinition(for: selected)

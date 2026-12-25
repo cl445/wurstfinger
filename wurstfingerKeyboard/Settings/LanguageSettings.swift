@@ -74,7 +74,7 @@ class LanguageSettings: ObservableObject {
     }
 
     /// Snapshot of the persisted language state after normalization.
-    private struct NormalizedState {
+    struct NormalizedState {
         let selected: String
         let enabled: [String]
         let pinned: String?
@@ -88,7 +88,7 @@ class LanguageSettings: ObservableObject {
     /// the host app subsequently disabled — the selection falls back to the
     /// first enabled language instead of re-inserting the disabled one, so an
     /// explicit disable is never silently undone.
-    private static func loadNormalizedState(from defaults: UserDefaults) -> NormalizedState {
+    static func loadNormalizedState(from defaults: UserDefaults) -> NormalizedState {
         // Normalize the saved language through the shared resolver (stale/nil →
         // system language → English) so the host app and the keyboard extension
         // always resolve the same active language.
@@ -181,6 +181,12 @@ class LanguageSettings: ObservableObject {
 
     var hasMultipleLanguages: Bool {
         enabledLanguageIds.count > 1
+    }
+
+    /// Whether any enabled language types digits of its own script, which is
+    /// what makes the choice between those and 0–9 worth showing.
+    var hasLanguageWithNativeDigits: Bool {
+        enabledLanguages.contains(where: \.hasNativeDigits)
     }
 
     /// Short uppercase label for the current language, e.g. "EN", "RU", "DE"

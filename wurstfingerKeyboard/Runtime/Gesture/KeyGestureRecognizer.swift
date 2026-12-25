@@ -30,6 +30,13 @@ struct KeyGestureSequence {
     /// long press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
 
+    private var lastPosition = CGPoint.zero
+    private var lastSampleTime: TimeInterval?
+
+    /// Time between the last sample that moved and the one before it. Lets the
+    /// outlier filter tell a stalled return leg from a touch glitch.
+    private(set) var trailingGap: TimeInterval?
+
     init(capacity: Int = KeyboardConstants.Gesture.positionBufferSize) {
         positions = RingBuffer<CGPoint>(capacity: capacity)
     }
@@ -41,30 +48,45 @@ struct KeyGestureSequence {
 
     /// Records one `onChanged` sample. Returns true when this sample is the
     /// first contact of a new sequence (touch down).
-    mutating func handleChanged(translation: CGSize) -> Bool {
+    mutating func handleChanged(translation: CGSize, time: TimeInterval? = nil) -> Bool {
         let isTouchDown = positions.isEmpty
         if isTouchDown {
             positions.append(.zero)
         }
-        positions.append(CGPoint(x: translation.width, y: translation.height))
+        appendSample(translation, time: time)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
         return isTouchDown
     }
 
     /// Records the final sample and classifies the completed sequence.
-    mutating func handleEnded(translation: CGSize, aspectRatio: CGFloat) -> GestureClassification {
-        defer {
-            positions.removeAll()
-            maxDisplacement = 0
-        }
+    mutating func handleEnded(
+        translation: CGSize,
+        aspectRatio: CGFloat,
+        time: TimeInterval? = nil
+    ) -> GestureClassification {
+        defer { handleCancelled() }
         if positions.isEmpty {
             positions.append(.zero)
         }
-        positions.append(CGPoint(x: translation.width, y: translation.height))
+        appendSample(translation, time: time)
         return KeyGestureRecognizer.classify(
             positions: KeyGestureRecognizer.anchoringOrigin(positions.elements),
-            aspectRatio: aspectRatio
+            aspectRatio: aspectRatio,
+            trailingGap: trailingGap
         )
+    }
+
+    /// Records a position and, unless the finger stood still, the time since
+    /// the previous sample. A lift-off that repeats the last position must not
+    /// replace the gap of the movement that led there.
+    private mutating func appendSample(_ translation: CGSize, time: TimeInterval?) {
+        let position = CGPoint(x: translation.width, y: translation.height)
+        positions.append(position)
+        if position.distance(to: lastPosition) >= GesturePreprocessor.repeatedSampleTolerance {
+            trailingGap = lastSampleTime.flatMap { previous in time.map { $0 - previous } }
+        }
+        lastPosition = position
+        lastSampleTime = time
     }
 
     /// Discards the partial sequence after the system cancelled the touches
@@ -74,6 +96,9 @@ struct KeyGestureSequence {
     mutating func handleCancelled() {
         positions.removeAll()
         maxDisplacement = 0
+        lastPosition = .zero
+        lastSampleTime = nil
+        trailingGap = nil
     }
 }
 
@@ -162,7 +187,10 @@ struct KeyGestureRecognizer: ViewModifier {
                             isActive = true
                             return
                         }
-                        let isTouchDown = sequence.handleChanged(translation: value.translation)
+                        let isTouchDown = sequence.handleChanged(
+                            translation: value.translation,
+                            time: value.time.timeIntervalSinceReferenceDate
+                        )
                         if isTouchDown {
                             trail?.begin(at: value.location, from: trailToken)
                         } else {
@@ -190,7 +218,8 @@ struct KeyGestureRecognizer: ViewModifier {
                         }
                         let classification = sequence.handleEnded(
                             translation: value.translation,
-                            aspectRatio: aspectRatio
+                            aspectRatio: aspectRatio,
+                            time: value.time.timeIntervalSinceReferenceDate
                         )
                         trail?.finish(from: trailToken)
                         isActive = false
@@ -232,16 +261,18 @@ struct KeyGestureRecognizer: ViewModifier {
 
     /// Arms the shared scheduler with this recognizer's fire guard. The guard
     /// reads live `@State` (`sequence`) at fire time through the property
-    /// wrapper. A fired press has typed its digit, so its trail freezes and
-    /// fades like any other completed keystroke.
+    /// wrapper. A fired press has typed its character, so its trail freezes
+    /// and fades like any other completed keystroke.
     ///
     /// The armed timer deliberately survives a mode switch that keeps this key
     /// alive — an accepted tradeoff, re-derived exhaustively in the
     /// 2026-08-09 review (finding 14) and recorded here so it does not get
     /// re-litigated:
     ///
-    /// * A `.longPress` resolves to exactly two things: the space bar's zero
-    ///   binding and the `GhostKeyResolver`'s digit-category tap fallback.
+    /// * A long press resolves to exactly three things: the space bar's zero
+    ///   binding, the `GhostKeyResolver`'s digit-category tap fallback, or the
+    ///   key's capital letter. All three are looked up in the mode active at
+    ///   fire time, so a key without a letter there types nothing.
     ///   Everything else leaves the touch unconsumed and classifies normally
     ///   on release, so nothing else can fire late.
     /// * A key that is *removed* by the switch tears the hold down through
@@ -250,7 +281,7 @@ struct KeyGestureRecognizer: ViewModifier {
     ///   is torn down rather than surviving it.
     /// * For a pure mode switch that keeps the slot, the digit that fires is
     ///   the same one the uninterrupted hold would have typed — the numeric
-    ///   fallback is shared. The only observable deviation is a mid-hold
+    ///   fallback is shared — and so is the capital between letter modes. The only observable deviation is a mid-hold
     ///   *language* switch, i.e. a 0.7 s two-thumb race on an opt-in feature.
     ///
     /// Closing it would mean cancelling the timer from an `onChange` of the
@@ -287,13 +318,15 @@ struct KeyGestureRecognizer: ViewModifier {
     /// preprocessor config and thresholds from `SharedDefaults`.
     static func classify(
         positions: [CGPoint],
-        aspectRatio: CGFloat = 1.0
+        aspectRatio: CGFloat = 1.0,
+        trailingGap: TimeInterval? = nil
     ) -> GestureClassification {
         classify(
             positions: positions,
             config: GesturePreprocessorConfiguration.fromUserDefaults()
                 .with(aspectRatio: aspectRatio),
-            thresholds: GestureClassificationThresholds.fromUserDefaults()
+            thresholds: GestureClassificationThresholds.fromUserDefaults(),
+            trailingGap: trailingGap
         )
     }
 
@@ -304,13 +337,20 @@ struct KeyGestureRecognizer: ViewModifier {
     static func classify(
         positions: [CGPoint],
         config: GesturePreprocessorConfiguration,
-        thresholds: GestureClassificationThresholds
+        thresholds: GestureClassificationThresholds,
+        trailingGap: TimeInterval? = nil
     ) -> GestureClassification {
-        let preprocessor = GesturePreprocessor(config: config)
-        let processed = preprocessor.preprocess(positions)
-        let features = GestureFeatures.extract(from: processed, thresholds: thresholds)
+        func classification(gap: TimeInterval?) -> GestureClassification {
+            let processed = GesturePreprocessor(config: config).preprocess(positions, trailingGap: gap)
+            return classify(features: GestureFeatures.extract(from: processed, thresholds: thresholds))
+        }
 
-        return classify(features: features)
+        let established = classification(gap: nil)
+        guard trailingGap != nil else { return established }
+        // A sample let in by the gap may turn a swipe into a return swipe, but
+        // the path before it decides which gesture was drawn.
+        let withGap = classification(gap: trailingGap)
+        return withGap.gesture == established.gesture ? withGap : established
     }
 
     /// Classifies already-extracted features. Useful for testing with

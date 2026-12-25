@@ -61,4 +61,10 @@ extension KeyDefinition {
         }
         return actions
     }
+
+    /// The custom actions that do something under the current settings. An
+    /// entry whose feature is switched off would be picked and stay silent.
+    func accessibilityActions(isCutAllEnabled: Bool) -> [KeyAccessibilityAction] {
+        accessibilityActions.filter { isCutAllEnabled || bindings[$0.gesture]?.action != .cutAll }
+    }
 }
