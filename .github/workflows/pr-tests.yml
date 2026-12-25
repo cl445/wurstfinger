@@ -17,20 +17,42 @@ permissions:
 
 jobs:
   lint:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
+        # The SwiftLint container below sees the whole checkout, so no token
+        # is left behind in .git/config.
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - name: Install Tools
-        run: brew install swiftlint swiftformat
+      # Pinned by version and checksum, so a new release cannot turn an
+      # unrelated pull request red.
+      - name: Install SwiftFormat
+        env:
+          SWIFTFORMAT_VERSION: 0.64.8
+          SWIFTFORMAT_SHA256: 948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o swiftformat.zip "https://github.com/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip"
+          echo "${SWIFTFORMAT_SHA256}  swiftformat.zip" | sha256sum --check
+          unzip -q swiftformat.zip swiftformat_linux
+          chmod +x swiftformat_linux
 
       - name: Run SwiftFormat
-        run: swiftformat --lint .
+        run: '"$RUNNER_TEMP/swiftformat_linux" --lint .'
 
+      # The image rather than the release binaries: the glossary_* rules need
+      # SourceKit, which swiftlint-static skips with only a warning, and the
+      # dynamic binary does not start on Ubuntu 26.04 (no libxml2.so.2).
+      # Mounted at the same path so annotations resolve to repository files.
       - name: Run SwiftLint
-        run: swiftlint lint --strict --reporter github-actions-logging
+        env:
+          SWIFTLINT_IMAGE: ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057
+        run: |
+          docker run --rm --network none -v "$PWD:$PWD:ro" -w "$PWD" "$SWIFTLINT_IMAGE" \
+            lint --strict --no-cache --reporter github-actions-logging
 
   naming:
     runs-on: ubuntu-latest
