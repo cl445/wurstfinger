@@ -60,7 +60,9 @@ A build that stops with "Your certificate … is not valid" needs a new certific
 gh workflow run renew-signing.yml --ref develop
 ```
 
-It creates a new certificate if the stored one has expired or expires within 30 days, creates new profiles for the app and the keyboard, and replaces the files in the match repository. It revokes and deletes nothing at Apple. The App Store Connect API key needs permission to create certificates, and `MATCH_GIT_BASIC_AUTHORIZATION` needs write access to the match repository.
+It creates a new certificate if the stored one has expired or expires within 30 days, creates new profiles for the app and the keyboard, and replaces the files in the match repository. It never revokes a certificate. If the stored certificate is still valid, the run deletes its two profiles at Apple before it creates the new ones. Should that fail halfway, start the workflow again. The App Store Connect API key needs permission to create certificates, and `MATCH_GIT_BASIC_AUTHORIZATION` needs write access to the match repository.
+
+If the run fails after Apple has issued a certificate, look for the certificate's ID in `certs/distribution` of the match repository. If it is there, start the workflow again. If it is missing, the push failed and the private key is lost: revoke that certificate in the Apple Developer portal, fix the access, then start the workflow again.
 
 ### App Store Connect asks to "select a build"
 
