@@ -16,6 +16,9 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.keyAspectRatio.rawValue, store: SharedDefaults.store)
     private var keyAspectRatio = DeviceLayout.defaultKeyAspectRatio
 
+    @AppStorage(SettingsKey.keySpacing.rawValue, store: SharedDefaults.store)
+    private var keySpacing = DeviceLayout.defaultKeySpacing
+
     @AppStorage(SettingsKey.keyboardWidthPoints.rawValue, store: SharedDefaults.store)
     private var keyboardWidth = DeviceLayout.defaultKeyboardWidth
 
@@ -217,6 +220,14 @@ struct SettingsView: View {
                 )
             }
 
+            NavigationLink(destination: KeySpacingSettingsView()) {
+                SettingsRow(
+                    icon: "square.grid.3x3", color: .teal,
+                    title: "Key Spacing",
+                    subtitle: KeySpacingSettingsView.label(for: effectiveKeySpacing)
+                )
+            }
+
             NavigationLink(destination: KeyboardSizePositionSettingsView(width: $keyboardWidth, position: $keyboardHorizontalPosition)) {
                 SettingsRow(
                     icon: "arrow.up.left.and.arrow.down.right",
@@ -360,6 +371,11 @@ struct SettingsView: View {
     ///   `ar.lproj` is the only way a test can fail on a revert.
     static func keyAspectRatioSubtitle(for ratio: Double, bundle: Bundle? = nil) -> String {
         String(format: String(localized: "Current: %@:1", bundle: bundle), String(format: "%.2f", ratio))
+    }
+
+    /// The gap the keyboard draws, which a small keyboard limits.
+    private var effectiveKeySpacing: Double {
+        min(keySpacing, Double(SettingsLayoutMetrics.maxKeySpacing(width: keyboardWidth, aspectRatio: keyAspectRatio)))
     }
 
     private var sizePositionDescription: String {

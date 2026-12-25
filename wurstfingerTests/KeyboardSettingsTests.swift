@@ -213,6 +213,27 @@ struct LayoutSettingsTests {
         #expect(settings.keyAspectRatio == 1.0)
     }
 
+    @Test func keySpacingIsLoadedClampedAndPersisted() {
+        let defaults = makeTestDefaults()
+        let settings = LayoutSettings(defaults: defaults, shouldPersist: true)
+        #expect(settings.keySpacing == DeviceLayout.defaultKeySpacing)
+
+        settings.keySpacing = 40
+        #expect(settings.keySpacing == 10)
+        settings.keySpacing = -3
+        #expect(settings.keySpacing == 0)
+        #expect(defaults.object(forKey: "keySpacing") as? Double == 0)
+
+        defaults.set(8.0, forKey: "keySpacing")
+        settings.reload()
+        #expect(settings.keySpacing == 8)
+        #expect(settings.resolveMetrics(columns: 4, availableWidth: 390, screenHeight: 0).keySpacing == 8)
+
+        defaults.set(Double.nan, forKey: "keySpacing")
+        settings.reload()
+        #expect(settings.keySpacing == DeviceLayout.defaultKeySpacing)
+    }
+
     @Test func widthClampedToValidRange() {
         let defaults = makeTestDefaults()
         let settings = LayoutSettings(defaults: defaults, shouldPersist: false)

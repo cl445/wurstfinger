@@ -55,6 +55,7 @@ struct DeviceLayout {
     }
 
     static let defaultKeyAspectRatio: Double = 1.0
+    static let defaultKeySpacing = Double(KeyboardConstants.Layout.gridHorizontalSpacing)
     static let defaultKeyboardPosition: Double = 0.5
 }
 
@@ -136,6 +137,11 @@ final class KeyboardViewModel: ObservableObject {
     var keyAspectRatio: Double {
         get { layoutSettings.keyAspectRatio }
         set { layoutSettings.keyAspectRatio = newValue }
+    }
+
+    var keySpacing: Double {
+        get { layoutSettings.keySpacing }
+        set { layoutSettings.keySpacing = newValue }
     }
 
     var keyboardWidth: Double {

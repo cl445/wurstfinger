@@ -28004,6 +28004,282 @@
           }
         }
       }
+    },
+    "Key Spacing": {
+      "comment": "Settings: row and page title for the gap between the keys",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenabstand"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacement des touches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre teclas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spazio tra i tasti"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расстояние между клавишами"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstęp między klawiszami"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avstånd mellan tangenter"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näppäinten väli"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razmak između tipki"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח בין המקשים"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng cách phím"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagitan ng mga Key"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Απόσταση πλήκτρων"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espaço entre teclas"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань між клавішами"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة بين المفاتيح"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فاصلهٔ کلیدها"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیز کا درمیانی فاصلہ"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะห่างระหว่างปุ่ม"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंजियों के बीच की दूरी"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの間隔"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 간격"
+          }
+        }
+      }
+    },
+    "Changes only how large the keys are drawn. Every key stays in its place, and a tap in a gap still counts for the nearest key. For a surface without any gaps, also set the corner radius of your theme to 0.": {
+      "comment": "Key spacing settings: explanation below the slider",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert nur, wie groß die Tasten gezeichnet werden. Jede Taste bleibt an ihrem Platz, und ein Tipp in eine Lücke zählt weiterhin für die nächste Taste. Für eine ganz lückenlose Fläche stelle zusätzlich den Eckenradius deines Themes auf 0."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifie uniquement la taille d’affichage des touches. Chaque touche reste à sa place et un appui dans un intervalle compte toujours pour la touche la plus proche. Pour une surface sans aucun intervalle, réglez aussi le rayon des coins de votre thème sur 0."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cambia el tamaño con el que se dibujan las teclas. Cada tecla permanece en su sitio y un toque en un hueco sigue contando para la tecla más cercana. Para una superficie sin huecos, ajusta también a 0 el radio de esquina de tu tema."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia solo la dimensione con cui vengono disegnati i tasti. Ogni tasto resta al suo posto e un tocco in uno spazio vale comunque per il tasto più vicino. Per una superficie senza spazi, imposta su 0 anche il raggio degli angoli del tuo tema."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меняет только размер, в котором рисуются клавиши. Каждая клавиша остаётся на своём месте, а касание в промежутке по-прежнему относится к ближайшей клавише. Чтобы промежутков не было совсем, установите также радиус скругления темы на 0."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmienia tylko rozmiar, w jakim rysowane są klawisze. Każdy klawisz pozostaje na swoim miejscu, a dotknięcie w odstępie nadal liczy się dla najbliższego klawisza. Aby uzyskać powierzchnię bez odstępów, ustaw też promień narożnika motywu na 0."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändrar bara hur stora tangenterna ritas. Varje tangent ligger kvar på sin plats, och ett tryck i ett mellanrum räknas fortfarande för närmaste tangent. För en yta helt utan mellanrum ställer du även in temats hörnradie på 0."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muuttaa vain sitä, minkä kokoisina näppäimet piirretään. Jokainen näppäin pysyy paikallaan, ja napautus väliin lasketaan edelleen lähimmälle näppäimelle. Jos haluat täysin raottoman pinnan, aseta myös teeman kulman pyöristykseksi 0."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijenja samo veličinu u kojoj se tipke crtaju. Svaka tipka ostaje na svojem mjestu, a dodir u razmaku i dalje se računa za najbližu tipku. Za površinu bez razmaka postavi i radijus kuta svoje teme na 0."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משנה רק את הגודל שבו המקשים מצוירים. כל מקש נשאר במקומו, והקשה ברווח עדיין נחשבת למקש הקרוב ביותר. לקבלת משטח ללא רווחים כלל, יש להגדיר גם את רדיוס הפינה של ערכת הנושא ל-0."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ thay đổi kích thước hiển thị của phím. Mỗi phím vẫn ở nguyên vị trí và chạm vào khoảng trống vẫn được tính cho phím gần nhất. Để có bề mặt không có khoảng trống, hãy đặt cả bán kính góc của chủ đề thành 0."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binabago lang nito kung gaano kalaki iguhit ang mga key. Nananatili sa puwesto ang bawat key, at ang pag-tap sa pagitan ay binibilang pa rin para sa pinakamalapit na key. Para sa ibabaw na walang anumang pagitan, itakda rin sa 0 ang radius ng sulok ng tema mo."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αλλάζει μόνο το μέγεθος με το οποίο σχεδιάζονται τα πλήκτρα. Κάθε πλήκτρο μένει στη θέση του και ένα πάτημα σε κενό εξακολουθεί να μετρά για το πλησιέστερο πλήκτρο. Για επιφάνεια χωρίς καθόλου κενά, ορίστε στο 0 και το στρογγύλεμα γωνιών του θέματός σας."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altera apenas o tamanho com que as teclas são desenhadas. Cada tecla permanece no seu lugar e um toque num espaço continua a contar para a tecla mais próxima. Para uma superfície sem espaços, defina também o raio dos cantos do seu tema como 0."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змінює лише розмір, у якому малюються клавіші. Кожна клавіша залишається на своєму місці, а дотик у проміжку й надалі зараховується найближчій клавіші. Щоб проміжків не було зовсім, установіть також радіус заокруглення теми на 0."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يغيّر فقط حجم رسم المفاتيح. يبقى كل مفتاح في مكانه، ويُحتسب النقر في الفراغ لأقرب مفتاح كالمعتاد. للحصول على سطح بلا أي فراغات، اضبط أيضًا نصف قطر زوايا السمة على 0."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط اندازهٔ نمایش کلیدها را تغییر می‌دهد. هر کلید سر جای خود می‌ماند و ضربه روی فاصله همچنان برای نزدیک‌ترین کلید حساب می‌شود. برای سطحی کاملاً بدون فاصله، شعاع گوشهٔ پوستهٔ خود را هم روی ۰ بگذارید."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صرف یہ بدلتا ہے کہ کیز کتنی بڑی دکھائی جاتی ہیں۔ ہر کی اپنی جگہ پر رہتی ہے، اور خالی جگہ پر ٹیپ اب بھی قریب ترین کی کے لیے شمار ہوتا ہے۔ بالکل بغیر خالی جگہ والی سطح کے لیے اپنی تھیم کے کونے کی گولائی بھی 0 کر دیں۔"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เปลี่ยนเฉพาะขนาดที่แสดงของปุ่ม ทุกปุ่มยังอยู่ที่เดิม และการแตะในช่องว่างยังนับเป็นของปุ่มที่ใกล้ที่สุด หากต้องการพื้นผิวที่ไม่มีช่องว่างเลย ให้ตั้งความโค้งมุมของธีมเป็น 0 ด้วย"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल यह बदलता है कि कुंजियाँ कितनी बड़ी दिखाई जाती हैं। हर कुंजी अपनी जगह पर रहती है, और खाली जगह पर टैप अब भी सबसे पास की कुंजी के लिए गिना जाता है। बिना किसी खाली जगह वाली सतह के लिए अपनी थीम का कॉर्नर रेडियस भी 0 पर सेट करें।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの表示サイズだけが変わります。各キーの位置は変わらず、すき間をタップしても最も近いキーの入力になります。すき間を完全になくすには、テーマの角の丸みも0に設定してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키가 그려지는 크기만 바뀝니다. 모든 키는 제자리에 있으며, 틈을 탭해도 가장 가까운 키로 입력됩니다. 틈이 전혀 없는 표면을 원하면 테마의 모서리 둥글기도 0으로 설정하세요."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

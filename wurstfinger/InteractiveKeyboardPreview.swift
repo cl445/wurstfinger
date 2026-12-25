@@ -65,6 +65,11 @@ struct InteractiveKeyboardPreview: View {
     /// shrunk to at most this height. `nil` shows everything at full size.
     var compactHeight: CGFloat?
 
+    /// Read here rather than passed in: every preview shows the stored spacing,
+    /// and only its own settings page changes it.
+    @AppStorage(SettingsKey.keySpacing.rawValue, store: SharedDefaults.store)
+    private var keySpacing = DeviceLayout.defaultKeySpacing
+
     @StateObject private var previewViewModel = KeyboardViewModel(shouldPersistSettings: false)
     @StateObject private var previewTarget = PreviewTextTarget()
     @Environment(\.colorScheme) private var systemColorScheme
@@ -190,6 +195,9 @@ struct InteractiveKeyboardPreview: View {
             .onChange(of: aspectRatio) { _, newValue in
                 previewViewModel.keyAspectRatio = newValue
             }
+            .onChange(of: keySpacing) { _, newValue in
+                previewViewModel.keySpacing = newValue
+            }
             .onChange(of: width) { _, newValue in
                 previewViewModel.keyboardWidth = newValue
             }
@@ -198,6 +206,7 @@ struct InteractiveKeyboardPreview: View {
             }
             .onAppear {
                 previewViewModel.keyAspectRatio = aspectRatio
+                previewViewModel.keySpacing = keySpacing
                 previewViewModel.keyboardWidth = width
                 previewViewModel.keyboardHorizontalPosition = position
 

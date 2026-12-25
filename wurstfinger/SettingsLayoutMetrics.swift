@@ -26,4 +26,21 @@ enum SettingsLayoutMetrics {
             screenHeight: 0
         )
     }
+
+    /// Largest gap between the keys on this device. Unlike the stored size it
+    /// depends on the screen, which cuts off a keyboard wider than itself. The
+    /// screen counts in portrait, as for the keyboard's own width.
+    static func maxKeySpacing(
+        width: CGFloat,
+        aspectRatio: CGFloat,
+        screen: CGSize = DeviceLayout.screenBounds.size
+    ) -> CGFloat {
+        KeyboardLayoutMetrics.resolve(
+            wishWidth: width,
+            aspectRatio: aspectRatio,
+            columns: gridColumns,
+            availableWidth: min(screen.width, screen.height),
+            screenHeight: max(screen.width, screen.height)
+        ).maxKeySpacing
+    }
 }

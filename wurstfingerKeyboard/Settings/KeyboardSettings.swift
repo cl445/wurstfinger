@@ -26,6 +26,8 @@ enum SettingsKey: String, CaseIterable {
     case hapticEnabled
     case utilityColumnLeading
     case keyAspectRatio
+    /// Gap between the drawn keys in points.
+    case keySpacing
     /// Legacy fraction-of-screen-width size. Read once to migrate into
     /// `keyboardWidthPoints`; the stored value is kept for downgrade safety
     /// but no longer consulted afterwards.
@@ -212,6 +214,19 @@ final class LayoutSettings: ObservableObject {
         }
     }
 
+    /// Wish for the gap between the drawn keys in points. Range: 0 to 10. A
+    /// small keyboard renders less, see `KeyboardLayoutMetrics.maxKeySpacing`.
+    @Published var keySpacing: Double {
+        didSet {
+            let clamped = Self.clampKeySpacing(keySpacing)
+            if clamped != keySpacing {
+                keySpacing = clamped
+                return
+            }
+            persistIfNeeded(clamped, forKey: .keySpacing)
+        }
+    }
+
     /// Keyboard width wish in points. Range: 90 to 600.
     ///
     /// This is the *wish*: what the user asked for, independent of device
@@ -250,6 +265,8 @@ final class LayoutSettings: ObservableObject {
             ?? DeviceLayout.defaultKeyAspectRatio
         keyAspectRatio = Self.clampAspectRatio(savedRatio)
 
+        keySpacing = Self.loadKeySpacing(from: defaults)
+
         keyboardWidth = Self.loadWishWidth(from: defaults, shouldPersist: shouldPersist)
 
         let savedPosition = defaults.object(forKey: SettingsKey.keyboardHorizontalPosition.rawValue) as? Double
@@ -267,6 +284,9 @@ final class LayoutSettings: ObservableObject {
         let newRatio = Self.clampAspectRatio(savedRatio)
         if keyAspectRatio != newRatio { keyAspectRatio = newRatio }
 
+        let newSpacing = Self.loadKeySpacing(from: defaults)
+        if keySpacing != newSpacing { keySpacing = newSpacing }
+
         let newWidth = Self.loadWishWidth(from: defaults, shouldPersist: shouldPersist)
         if keyboardWidth != newWidth { keyboardWidth = newWidth }
 
@@ -278,7 +298,7 @@ final class LayoutSettings: ObservableObject {
 
     // MARK: - Layout Metrics
 
-    /// Resolves the persisted wish (width + aspect ratio) into concrete
+    /// Resolves the persisted wish (width, aspect ratio, key spacing) into concrete
     /// metrics for a render context. Pure: fit-clamps shrink the result but
     /// never write back to the store.
     func resolveMetrics(
@@ -293,7 +313,8 @@ final class LayoutSettings: ObservableObject {
             columns: columns,
             rows: rows,
             availableWidth: availableWidth,
-            screenHeight: screenHeight
+            screenHeight: screenHeight,
+            keySpacing: keySpacing
         )
     }
 
@@ -340,6 +361,18 @@ final class LayoutSettings: ObservableObject {
     /// Aspect ratio range: 1.0 (square) to 1.62 (golden ratio)
     private static func clampAspectRatio(_ value: Double) -> Double {
         min(1.62, max(1.0, value))
+    }
+
+    private static func loadKeySpacing(from defaults: UserDefaults) -> Double {
+        let saved = defaults.object(forKey: SettingsKey.keySpacing.rawValue) as? Double
+        return clampKeySpacing(saved ?? DeviceLayout.defaultKeySpacing)
+    }
+
+    /// A stored value that is not a number falls back to the default instead of
+    /// reaching the geometry.
+    private static func clampKeySpacing(_ value: Double) -> Double {
+        guard value.isFinite else { return DeviceLayout.defaultKeySpacing }
+        return min(KeyboardConstants.Layout.maxKeySpacing, max(0, value))
     }
 
     /// Wish-width range in points: 90 (below the old 0.25×iPhone-mini

@@ -83,10 +83,18 @@ enum KeyboardConstants {
     // MARK: - Layout Spacing
 
     enum Layout {
-        /// Horizontal gap between keys in the grid.
+        /// Horizontal gap between the grid's cells. Fixed: it sets where the
+        /// keys are. The gap the user sees is
+        /// `KeyboardLayoutMetrics.keySpacing`.
         static let gridHorizontalSpacing: CGFloat = 5
-        /// Vertical gap between key rows.
+        /// Vertical gap between the grid's cells, fixed like the horizontal.
         static let gridVerticalSpacing: CGFloat = 5
+        /// Largest gap the user can set between the drawn keys.
+        static let maxKeySpacing: CGFloat = 10
+        /// Largest share of the distance between two key centers the gap may
+        /// take. Ten points are a sixth of a default key but most of a small
+        /// one, where the labels would no longer fit.
+        static let maxKeySpacingFraction: CGFloat = 0.16
         /// Left/right padding of the entire keyboard.
         static let horizontalPadding: CGFloat = 12
         /// Top padding - minimal since keyboard sits directly below text input.

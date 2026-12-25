@@ -114,7 +114,12 @@ struct KeyboardGridView: View {
                 onLongPress: onLongPress,
                 gestureTrail: gestureTrail,
                 spanRatio: CGFloat(cell.columnSpan) / CGFloat(cell.rowSpan),
-                visualInset: visualInset(for: cell, totalRows: totalRows),
+                visualInset: KeyboardGridLayout.keyInsets(
+                    for: cell,
+                    columns: arrangement.columns,
+                    totalRows: totalRows,
+                    keyOutset: metrics.keyOutset
+                ),
                 settings: renderSettings,
                 metrics: metrics,
                 languageLabel: languageLabel,
@@ -124,25 +129,6 @@ struct KeyboardGridView: View {
         } else {
             Color.clear
         }
-    }
-
-    /// Inset that keeps the key's drawn bounds unchanged while its touch cell
-    /// fills the gaps to neighbouring keys. Mirrors `KeyboardGridLayout`, which
-    /// grows the cell frame by the same amount.
-    private func visualInset(for cell: SolvedCell, totalRows: Int) -> EdgeInsets {
-        let insets = KeyboardGridLayout.gapInsets(
-            for: cell,
-            columns: arrangement.columns,
-            totalRows: totalRows,
-            horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
-            verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing
-        )
-        return EdgeInsets(
-            top: insets.top,
-            leading: insets.leading,
-            bottom: insets.bottom,
-            trailing: insets.trailing
-        )
     }
 
     // MARK: - Span Inspection (Test Hooks)

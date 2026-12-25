@@ -133,7 +133,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | Note |
   | --- | --- |
-  | `SettingsKey` cases | 32 cases; four carry a **pinned rawValue** after their rename, the other 28 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
+  | `SettingsKey` cases | 33 cases; four carry a **pinned rawValue** after their rename, the other 29 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
   | `AppSettingsKey` cases | 3 cases, all with explicit rawValues (`onboarding.*`). Here the case names are free and the strings are the contract. |
   | `gesture.*` | The tuning keys in `GesturePreprocessor`, written as string literals. |
   | `KeyboardHealthLog.Entry` properties | `Codable` with no `CodingKeys`, written to a JSON file in the app group — the property names *are* the on-disk field names. |

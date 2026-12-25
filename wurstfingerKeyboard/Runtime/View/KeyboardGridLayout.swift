@@ -58,9 +58,9 @@ struct KeyboardGridLayout: Layout {
     /// A cell's frame is the key's **effective touch target**: SwiftUI delivers
     /// touches to a Layout-placed subview within this frame. Each frame is grown
     /// by `gapInsets` so it meets its neighbours in the **middle** of the
-    /// inter-key spacing, leaving no uncovered strip. The visible key is inset
-    /// back by the same amount in `KeyView`, so the drawn layout is unchanged
-    /// while the touch frames tile the surface with no gaps — see
+    /// inter-key spacing, leaving no uncovered strip. `KeyView` draws the
+    /// visible key inset from it by `keyInsets`, so the gap can vary while the
+    /// touch frames tile the surface with no gaps — see
     /// `KeyboardGridLayoutTouchCoverageTests`.
     static func cellFrames(
         cells: [SolvedCell],
@@ -76,7 +76,7 @@ struct KeyboardGridLayout: Layout {
         let totalRows = cells.map { $0.row + $0.rowSpan }.max() ?? 0
 
         return cells.map { cell in
-            // Visible frame: the key's drawn bounds (geometry unchanged).
+            // Cell frame: what the key fills at the grid's own spacing.
             let originX = bounds.minX + CGFloat(cell.column) * (columnWidth + horizontalSpacing)
             let originY = bounds.minY + CGFloat(cell.row) * (rowHeight + verticalSpacing)
             let width = CGFloat(cell.columnSpan) * columnWidth
@@ -105,9 +105,8 @@ struct KeyboardGridLayout: Layout {
     /// its neighbours: half the spacing on each interior side, and zero at the
     /// keyboard's outer edges (so the grid still ends exactly at `bounds`).
     ///
-    /// Single source of truth shared by `cellFrames` — which expands the touch
-    /// frame — and `KeyView`, which insets the **visible** key by the same
-    /// values so growing the touch target changes nothing the user sees.
+    /// Single source of truth shared by `cellFrames`, which expands the touch
+    /// frame, and `keyInsets`, which places the **visible** key inside it.
     static func gapInsets(
         for cell: SolvedCell,
         columns: Int,
@@ -122,6 +121,33 @@ struct KeyboardGridLayout: Layout {
             leading: cell.column == 0 ? 0 : halfH,
             bottom: cell.row + cell.rowSpan >= totalRows ? 0 : halfV,
             trailing: cell.column + cell.columnSpan >= columns ? 0 : halfH
+        )
+    }
+
+    /// Distance from each side of a cell's touch frame to the key drawn in it.
+    ///
+    /// `keyOutset` moves all four sides alike, the outer ones too: every key
+    /// stays centered on its place and keeps the size of its neighbours. At the
+    /// keyboard's edge the result is negative for a gap narrower than the
+    /// grid's, so the key reaches a little into the board's padding.
+    static func keyInsets(
+        for cell: SolvedCell,
+        columns: Int,
+        totalRows: Int,
+        keyOutset: CGFloat
+    ) -> EdgeInsets {
+        let gap = gapInsets(
+            for: cell,
+            columns: columns,
+            totalRows: totalRows,
+            horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
+            verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing
+        )
+        return EdgeInsets(
+            top: gap.top - keyOutset,
+            leading: gap.leading - keyOutset,
+            bottom: gap.bottom - keyOutset,
+            trailing: gap.trailing - keyOutset
         )
     }
 }
