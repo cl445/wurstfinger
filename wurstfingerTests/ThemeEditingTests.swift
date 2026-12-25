@@ -380,7 +380,8 @@ struct SeparateDarkThemeTests {
                 light: light,
                 dark: dark,
                 hasSeparateDarkTheme: hasSeparateDarkTheme,
-                previewAppearance: previewAppearance
+                previewAppearance: previewAppearance,
+                themes: BuiltInThemes.all
             )
         }
         #expect(active(true, .dark) == dark)
@@ -389,6 +390,22 @@ struct SeparateDarkThemeTests {
         // point at a theme the keyboard is not using.
         #expect(active(false, .dark) == light)
         #expect(active(false, .light) == light)
+    }
+
+    /// An assigned theme that is not in the list, because its stored entry no
+    /// longer decodes, renders as the other slot's theme. The checkmark has to
+    /// be on that one instead of on no card at all.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func aMissingThemeShowsTheOtherSlotAsActive(appearance: ColorScheme) {
+        let surviving = BuiltInThemes.darkGold.id
+        let active = StyleSettingsView.activeThemeId(
+            light: appearance == .light ? "missing" : surviving,
+            dark: appearance == .dark ? "missing" : surviving,
+            hasSeparateDarkTheme: true,
+            previewAppearance: appearance,
+            themes: BuiltInThemes.all
+        )
+        #expect(active == surviving)
     }
 }
 
@@ -651,12 +668,15 @@ struct EditingAppearanceTests {
         isSeparate: Bool = true,
         preview: ColorScheme? = nil
     ) -> ColorScheme? {
-        StyleSettingsView.editingAppearance(
+        var mine = BuiltInThemes.darkGold
+        mine.id = "mine"
+        return StyleSettingsView.editingAppearance(
             for: id,
             light: "classic",
             dark: dark,
             hasSeparateDarkTheme: isSeparate,
-            previewAppearance: preview
+            previewAppearance: preview,
+            themes: BuiltInThemes.all + [mine]
         )
     }
 

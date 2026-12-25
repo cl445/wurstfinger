@@ -573,10 +573,10 @@ final class KeyboardViewController: UIInputViewController {
     ///
     /// The fallback is deliberate and deliberately *not* a `fatalError`: a
     /// missing resource must degrade to a keyboard that leaks, never to one
-    /// that does not appear. `backdropComesFromNib` lets the tests assert the
-    /// fallback is not silently the normal path.
+    /// that does not appear. The check comes first because `loadNibNamed`
+    /// raises for a missing nib instead of returning nil.
     static func makeBackdrop() -> UIInputView {
-        if let view = Bundle(for: KeyboardViewController.self)
+        if backdropComesFromNib, let view = Bundle(for: KeyboardViewController.self)
             .loadNibNamed(backdropNibName, owner: nil)?
             .compactMap({ $0 as? UIInputView })
             .first {
@@ -585,7 +585,8 @@ final class KeyboardViewController: UIInputViewController {
         return UIInputView(frame: .zero, inputViewStyle: .keyboard)
     }
 
-    /// Whether the nib actually resolved. Test seam for the fallback above.
+    /// Whether the nib is in the bundle. Also lets the tests assert that the
+    /// fallback above is not silently the normal path.
     static var backdropComesFromNib: Bool {
         Bundle(for: KeyboardViewController.self).path(forResource: backdropNibName, ofType: "nib") != nil
     }

@@ -101,14 +101,24 @@ struct StyleSettingsView: View {
     /// a theme they are not assigning. Note that previewing dark with the
     /// split off must still report the *light* slot — the preview switch may
     /// never silently retarget which slot the screen is about.
+    ///
+    /// `themes` is what the gallery lists: an assignment to a theme that is not
+    /// among them falls back the way the keyboard does, so the checkmark is on
+    /// the theme that renders.
     static func activeThemeId(
         light: String?,
         dark: String?,
         hasSeparateDarkTheme: Bool,
-        previewAppearance: ColorScheme
+        previewAppearance: ColorScheme,
+        themes: [KeyboardThemeDefinition]
     ) -> String {
-        let light = light ?? BuiltInThemes.classic.id
-        return hasSeparateDarkTheme && previewAppearance == .dark ? dark ?? light : light
+        ThemeStore.theme(
+            lightId: light,
+            darkId: dark,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
+            for: previewAppearance,
+            lookup: { id in themes.first { $0.id == id } }
+        ).id
     }
 
     /// The appearance the editor should open `themeId` in: the one it is
@@ -120,7 +130,8 @@ struct StyleSettingsView: View {
         light: String?,
         dark: String?,
         hasSeparateDarkTheme: Bool,
-        previewAppearance: ColorScheme?
+        previewAppearance: ColorScheme?,
+        themes: [KeyboardThemeDefinition]
     ) -> ColorScheme? {
         guard hasSeparateDarkTheme else { return previewAppearance }
         func isActive(in appearance: ColorScheme) -> Bool {
@@ -128,7 +139,8 @@ struct StyleSettingsView: View {
                 light: light,
                 dark: dark,
                 hasSeparateDarkTheme: true,
-                previewAppearance: appearance
+                previewAppearance: appearance,
+                themes: themes
             ) == themeId
         }
         switch (isActive(in: .light), isActive(in: .dark)) {
@@ -148,7 +160,8 @@ struct StyleSettingsView: View {
             light: selectedThemeLight,
             dark: selectedThemeDark,
             hasSeparateDarkTheme: hasSeparateDarkTheme,
-            previewAppearance: effectiveAppearance
+            previewAppearance: effectiveAppearance,
+            themes: allThemes
         )
     }
 
@@ -332,8 +345,7 @@ struct StyleSettingsView: View {
         }
     }
 
-    /// The theme the gallery currently shows as selected, or Classic when the
-    /// stored id no longer resolves.
+    /// The theme the gallery currently shows as selected.
     private var activeTheme: KeyboardThemeDefinition {
         allThemes.first { $0.id == activeThemeId } ?? BuiltInThemes.classic
     }
@@ -504,7 +516,8 @@ struct StyleSettingsView: View {
                         light: selectedThemeLight,
                         dark: selectedThemeDark,
                         hasSeparateDarkTheme: hasSeparateDarkTheme,
-                        previewAppearance: previewAppearance
+                        previewAppearance: previewAppearance,
+                        themes: allThemes
                     )
                 )
             } label: {
