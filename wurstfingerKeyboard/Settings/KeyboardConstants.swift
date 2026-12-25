@@ -91,8 +91,10 @@ enum KeyboardConstants {
         static let horizontalPadding: CGFloat = 12
         /// Top padding - minimal since keyboard sits directly below text input.
         static let verticalPaddingTop: CGFloat = 4
-        /// Bottom padding - accounts for home indicator safe area on notched devices.
-        static let verticalPaddingBottom: CGFloat = 10
+        /// Bottom padding - the gap the system keyboard leaves below its last
+        /// row. The home indicator needs no room here: iOS keeps its own strip
+        /// (globe, dictation) free below the extension's view.
+        static let verticalPaddingBottom: CGFloat = 3
     }
 
     // MARK: - Gesture Recognition
