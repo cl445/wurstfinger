@@ -78,7 +78,7 @@ final class SettingsAccessibilityUITests: XCTestCase {
     /// In landscape the preview is scaled down; its keys must still take taps.
     @MainActor
     func testPreviewKeepsTypingInLandscape() {
-        openSettingsScreen("Style")
+        openSettingsScreen("Label Visibility")
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertFalse(app.buttons["Clear"].exists)
         let key = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'e'")).firstMatch
@@ -90,7 +90,6 @@ final class SettingsAccessibilityUITests: XCTestCase {
     @MainActor
     func testPreviewScreensKeepTheirControlsUsableInLandscape() {
         let screens: [(row: String, control: (XCUIApplication) -> XCUIElement)] = [
-            ("Style", { $0.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Classic'")).firstMatch }),
             ("Label Visibility", { $0.switches["Show Letters"] }),
             ("Key Aspect Ratio", { $0.sliders["Aspect Ratio"] }),
             ("Size & Position", { $0.sliders["Keyboard Size"] }),
