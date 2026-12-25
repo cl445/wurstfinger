@@ -51,17 +51,38 @@ struct InteractiveKeyboardPreview: View {
     /// that is left instead of claiming the keyboard's full height.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    /// Forces the keyboard preview into a specific appearance (so the theme
+    /// gallery can preview the light or dark slot regardless of the device
+    /// setting). `nil` follows the system.
+    var appearanceOverride: ColorScheme?
+
+    /// Renders with an explicit theme instead of the stored selection, so the
+    /// theme editor can preview unsaved edits through the real keyboard
+    /// instead of a second, drift-prone mock renderer.
+    var themeOverride: KeyboardThemeDefinition?
+
+    /// Shows the keyboard alone, without the heading and the typed text, and
+    /// shrunk to at most this height. `nil` shows everything at full size.
+    var compactHeight: CGFloat?
+
     @StateObject private var previewViewModel = KeyboardViewModel(shouldPersistSettings: false)
     @StateObject private var previewTarget = PreviewTextTarget()
+    @Environment(\.colorScheme) private var systemColorScheme
 
     init(
         aspectRatio: Binding<Double> = .constant(1.0),
         width: Binding<Double> = .constant(DeviceLayout.defaultKeyboardWidth),
-        position: Binding<Double> = .constant(0.5)
+        position: Binding<Double> = .constant(0.5),
+        appearanceOverride: ColorScheme? = nil,
+        themeOverride: KeyboardThemeDefinition? = nil,
+        compactHeight: CGFloat? = nil
     ) {
         _aspectRatio = aspectRatio
         _width = width
         _position = position
+        self.appearanceOverride = appearanceOverride
+        self.themeOverride = themeOverride
+        self.compactHeight = compactHeight
     }
 
     private var isCompact: Bool {
@@ -99,6 +120,15 @@ struct InteractiveKeyboardPreview: View {
     }
 
     var body: some View {
+        if let compactHeight {
+            keyboard
+                .frame(height: min(compactHeight, previewHeight))
+        } else {
+            keyboardWithTypedText
+        }
+    }
+
+    private var keyboardWithTypedText: some View {
         VStack(spacing: isCompact ? 8 : 12) {
             HStack {
                 Text("Preview")
@@ -126,54 +156,65 @@ struct InteractiveKeyboardPreview: View {
                     .cornerRadius(8)
             }
 
-            GeometryReader { proxy in
-                let content = contentSize(in: proxy.size)
-                ZStack(alignment: .top) {
-                    // No fill: a scaled-down keyboard is narrower than its
-                    // frame, and a fill would show as bars on both sides.
-                    Color.clear
-
-                    // The proxy width makes the preview lay out against its
-                    // real container instead of the full screen width, so the
-                    // fit-clamp and horizontal position match the extension.
-                    DataDrivenKeyboardRootView(viewModel: previewViewModel, overrideWidth: content.width)
-                        .frame(width: content.width, height: content.height, alignment: .top)
-                        .scaleEffect(Self.fitScale(for: content, in: proxy.size), anchor: .top)
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                        .onChange(of: aspectRatio) { _, newValue in
-                            previewViewModel.keyAspectRatio = newValue
-                        }
-                        .onChange(of: width) { _, newValue in
-                            previewViewModel.keyboardWidth = newValue
-                        }
-                        .onChange(of: position) { _, newValue in
-                            previewViewModel.keyboardHorizontalPosition = newValue
-                        }
-                        .onAppear {
-                            previewViewModel.keyAspectRatio = aspectRatio
-                            previewViewModel.keyboardWidth = width
-                            previewViewModel.keyboardHorizontalPosition = position
-
-                            // Wire up preview text target and load definition
-                            previewViewModel.bindTextInputTarget(previewTarget)
-                            let languageId = SharedDefaults.store.string(
-                                forKey: SettingsKey.selectedLanguageId.rawValue
-                            ) ?? LanguageSettings.detectSystemLanguage()
-                            previewViewModel.loadDefinition(for: languageId)
-                        }
-                }
-            }
-            // The keyboard's own height where there is room for it, less on a
-            // short screen, where the controls next to it need their share.
-            .frame(
-                minHeight: KeyboardConstants.Preview.minHeight,
-                maxHeight: isCompact ? .infinity : previewHeight
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .animation(.easeInOut(duration: 0.2), value: aspectRatio)
-            .animation(.easeInOut(duration: 0.2), value: width)
-            .animation(.easeInOut(duration: 0.2), value: position)
+            keyboard
+                // The keyboard's own height where there is room for it, less on
+                // a short screen, where the controls next to it need their share.
+                .frame(
+                    minHeight: KeyboardConstants.Preview.minHeight,
+                    maxHeight: isCompact ? .infinity : previewHeight
+                )
         }
+    }
+
+    /// The keyboard, scaled down where its frame is smaller than itself. No
+    /// fill behind it: a scaled-down keyboard is narrower than its frame, and a
+    /// fill would show as bars on both sides.
+    private var keyboard: some View {
+        GeometryReader { proxy in
+            // The width comes from the proxy, so the preview lays out against
+            // its real container instead of the full screen width and the
+            // fit-clamp and horizontal position match the extension.
+            let content = contentSize(in: proxy.size)
+            DataDrivenKeyboardRootView(
+                viewModel: previewViewModel,
+                overrideWidth: content.width,
+                // Pinned to one appearance: hosted in a sheet, system
+                // colors would otherwise render at the elevated level
+                // the real keyboard never has.
+                themeOverride: themeOverride?.frozen(in: appearanceOverride ?? systemColorScheme)
+            )
+            .frame(width: content.width, height: content.height, alignment: .top)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .scaleEffect(Self.fitScale(for: content, in: proxy.size), anchor: .top)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            .onChange(of: aspectRatio) { _, newValue in
+                previewViewModel.keyAspectRatio = newValue
+            }
+            .onChange(of: width) { _, newValue in
+                previewViewModel.keyboardWidth = newValue
+            }
+            .onChange(of: position) { _, newValue in
+                previewViewModel.keyboardHorizontalPosition = newValue
+            }
+            .onAppear {
+                previewViewModel.keyAspectRatio = aspectRatio
+                previewViewModel.keyboardWidth = width
+                previewViewModel.keyboardHorizontalPosition = position
+
+                // Wire up preview text target and load definition
+                previewViewModel.bindTextInputTarget(previewTarget)
+                let languageId = SharedDefaults.store.string(
+                    forKey: SettingsKey.selectedLanguageId.rawValue
+                ) ?? LanguageSettings.detectSystemLanguage()
+                previewViewModel.loadDefinition(for: languageId)
+            }
+        }
+        // Preview the chosen slot's appearance (light/dark) independent of
+        // the device; the keyboard resolves its theme from this colorScheme.
+        .environment(\.colorScheme, appearanceOverride ?? systemColorScheme)
+        .animation(.easeInOut(duration: 0.2), value: aspectRatio)
+        .animation(.easeInOut(duration: 0.2), value: width)
+        .animation(.easeInOut(duration: 0.2), value: position)
     }
 
     @ViewBuilder

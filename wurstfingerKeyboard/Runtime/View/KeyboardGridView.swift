@@ -35,6 +35,8 @@ struct KeyboardGridView: View {
     /// settings.
     let renderSettings: KeyRenderSettings
 
+    @Environment(\.keyboardTheme) private var theme
+
     /// Resolved layout metrics injected by `DataDrivenKeyboardRootView` from
     /// the view model rather than read via `@AppStorage`: the root view
     /// derives the keyboard *width* from the same metrics, and reading the
@@ -58,15 +60,17 @@ struct KeyboardGridView: View {
     var body: some View {
         let cells = GridLayoutSolver.solve(arrangement)
         let totalRows = cells.map { $0.row + $0.rowSpan }.max() ?? 0
-        KeyboardGridLayout(
-            cells: cells,
-            columns: arrangement.columns,
-            rowHeight: metrics.rowHeight,
-            horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
-            verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing
-        ) {
-            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                cellContent(for: cell, totalRows: totalRows)
+        glassWrapped {
+            KeyboardGridLayout(
+                cells: cells,
+                columns: arrangement.columns,
+                rowHeight: metrics.rowHeight,
+                horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
+                verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing
+            ) {
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                    cellContent(for: cell, totalRows: totalRows)
+                }
             }
         }
         // Registered here rather than on the root view so it exists wherever a
@@ -77,8 +81,24 @@ struct KeyboardGridView: View {
         .overlay {
             GestureTrailOverlay(
                 recorder: gestureTrail,
-                headWidth: GestureTrailOverlay.headWidth(for: metrics)
+                headWidth: GestureTrailOverlay.headWidth(for: metrics),
+                trailColor: theme.gestureTrail
             )
+        }
+    }
+
+    /// Wraps the key grid in a `GlassEffectContainer` when the active theme
+    /// uses glass keys, so all keys share one sampling region on iOS 26 (glass
+    /// cannot sample other glass). Color themes (Classic, Dark Gold) and older
+    /// systems render the grid unwrapped, unchanged. No spacing: the default
+    /// one is larger than the gaps between the keys, so neighbouring keys
+    /// would bulge towards each other.
+    @ViewBuilder
+    private func glassWrapped(@ViewBuilder _ content: () -> some View) -> some View {
+        if theme.hasGlassKeys, #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 0) { content() }
+        } else {
+            content()
         }
     }
 

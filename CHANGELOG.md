@@ -4,6 +4,7 @@
 
 ### Added
 
+- Keyboard themes: Classic, Liquid Glass and Dark Gold are included, and any of them can be duplicated and edited. An editor sets colors, key border, corner radius and the gesture-trail color for a theme, with a live preview, and can give light and dark their own colors. Dark Mode can use a different theme than Light Mode (#253)
 - Holding the delete key deletes repeatedly until the finger lifts. Sliding out of a hold still switches to slide-delete (#313)
 - The naming glossary is now checkable: its vocabulary lives in `glossary.toml` with a zone per term (internal, persisted, or user-facing contract), `scripts/check_naming.py` reports every identifier that contradicts it, and `.naming-budget.json` freezes the existing backlog per file so it can shrink but never grow. Sections 7 to 9 of `docs/GLOSSARY.md` are generated from the same source, so the list of rejected spellings and the list of what is actually enforced cannot drift apart
 - A "Western Digits" setting for Arabic, Persian, Urdu, Hindi and Thai: numeric mode, holding a key and holding the space bar type 0-9 instead of the script's own digits. Off by default, and shown only when one of these languages is enabled. Number, decimal and phone fields get 0-9 without it
@@ -11,6 +12,7 @@
 
 ### Changed
 
+- Liquid Glass renders with the native material on iOS 26, on a background that matches the system keyboard. Earlier iOS versions keep the simplified translucent style. A style chosen before the update is carried over (#253)
 - The keyboard sits 7 pt closer to the bottom, level with the system keyboard. The keys keep their size, and the app above gets the space. In landscape, where the height is capped, the keys can grow a little instead
 - The names the codebase uses internally now match the glossary everywhere: the backlog it was measured against is down to zero. Nothing about the keyboard's behaviour changes, and the settings you have set stay set — the four renamed settings flags keep the storage keys they have always been written under, and a test holds that in place
 - On the Urdu layout the top-left key types ہ instead of ه, and the period swipe types ۔. ه moved to circling the same key, the Latin period to the return swipe
@@ -21,6 +23,7 @@
 
 ### Fixed
 
+- The gesture trail no longer costs the keyboard about 30 MB of memory each time it appears, which could make iOS replace it with the system keyboard after a while (#253)
 - Vietnamese Telex places the tone on the syllable's vowel even when the tone key comes after the final consonant, so `Tieengs Vieetj` types Tiếng Việt. An early tone moves along as the syllable grows, and a standalone `w` types ư, with a second `w` restoring the literal letter (#312)
 - Flicks that launch out of a rolling start are recognized again. A flick that follows a slight drag — settling on the key, then flicking — lost every one of its fast samples, because the filter measured them against the drift and a drift is slow by definition. The letter that got committed came from the drift instead, which for a drift running across the flick is a neighbouring letter rather than the center one. A jump is now measured against the longer of the movement already established and the movement it leads into (#303)
 - Vietnamese Telex: `w` stays a literal w where no ư can stand, so new, view, crew and kiwi type as written. thuở, huơ and khuơ can be typed, and repeating `w` after ươ no longer swallows the key

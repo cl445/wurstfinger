@@ -90,9 +90,10 @@ about the *thing bound to it* ("the `topLeft` key commits `q`").
 
 ### `…Style` is visual only
 
-`KeyStyle` (`.primary`, `.utility`, `.spacebar`, …) and `KeyboardStyle` (`.classic`,
-`.liquidGlass`) are appearance. `NumpadType` (digit order) and `CursorMovementType`
-(drag behavior) are **not** visual and therefore carry `…Type`.
+`KeyStyle` (`.primary`, `.utility`, `.spacebar`, …) is appearance, and so are
+`BoardSurfaceStyle` and `KeySurfaceStyle` (both `.color` / `.glass`), which say how a theme
+paints its two surfaces. `NumpadType` (digit order) and `CursorMovementType` (drag
+behavior) are **not** visual and therefore carry `…Type`.
 
 For new code: `…Style` = how it looks, `…Type` = a closed set of behavioral variants (as in
 `GestureType`, `SlideType`). Never `…Mode` for either — that word belongs to keyboard
@@ -132,7 +133,7 @@ Before renaming anything, ask who owns the name. Every term in `glossary.toml` r
 
   | Name | Note |
   | --- | --- |
-  | `SettingsKey` cases | 27 cases; four carry a **pinned rawValue** after their rename, the other 23 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
+  | `SettingsKey` cases | 32 cases; four carry a **pinned rawValue** after their rename, the other 28 rely on the implicit one — there the case name *is* the stored key, so a rename orphans the setting unless the old string is pinned. |
   | `AppSettingsKey` cases | 3 cases, all with explicit rawValues (`onboarding.*`). Here the case names are free and the strings are the contract. |
   | `gesture.*` | The tuning keys in `GesturePreprocessor`, written as string literals. |
   | `KeyboardHealthLog.Entry` properties | `Codable` with no `CodingKeys`, written to a JSON file in the app group — the property names *are* the on-disk field names. |
@@ -181,6 +182,16 @@ because no rule can catch it: it fails in the App Store, not in CI.
 | placement | `KeyPlacement` | one key's entry in an arrangement: `keyId` + `widthMultiplier` + `heightMultiplier` |
 | cell | `SolvedCell` | a *computed* grid rectangle, output of `GridLayoutSolver`. "Cell" is always a result, never a declaration — declare with slot/placement, compute into cells |
 | metrics | `KeyboardLayoutMetrics` (in `Settings/`) | resolved pixel geometry (heights, insets) for the current device and orientation |
+
+### Themes (`Runtime/Theme/`)
+
+| Term | Type | Means |
+| --- | --- | --- |
+| theme | `KeyboardThemeDefinition` | the persisted description of how the keyboard looks. `ResolvedTheme` is its render-ready form |
+| board | `BoardSurfaceStyle` | the surface behind the keys, visible in the gaps between them |
+| surface | `BoardSurfaceStyle`, `KeySurfaceStyle` | one of the two areas a theme paints: the board or the keys |
+| role | — | one color field of a theme, named for what it paints: `mainLabel`, `hintLetter`, `gestureTrail` |
+| light slot, dark slot | `selectedThemeLight`, `selectedThemeDark` | the theme assigned to one appearance. Always qualify: a bare "slot" is a key position |
 
 ### Gestures (`Runtime/Gesture/`)
 

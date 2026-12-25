@@ -109,9 +109,7 @@ struct KeyboardHealthLog {
         qos: .utility
     )
 
-    #if DEBUG
-        private static let logger = Logger(subsystem: "de.akator.wurstfinger", category: "memory")
-    #endif
+    private static let logger = Logger(subsystem: "de.akator.wurstfinger", category: "memory")
 
     init(fileURL: URL?, maxEntries: Int = KeyboardHealthLog.defaultMaxEntries) {
         self.init(fileURLProvider: { fileURL }, maxEntries: maxEntries)
@@ -259,8 +257,14 @@ struct KeyboardHealthLog {
     /// a `seekToEnd` + `write` — O(1), no full-file read on the hot path.
     /// Must only run on `ioQueue`.
     private func appendEntry(_ entry: Entry) {
-        guard let fileURL = fileURLProvider(),
-              let encoded = try? JSONEncoder().encode(entry) else { return }
+        guard let fileURL = fileURLProvider() else {
+            Self.reportFailure("no container URL")
+            return
+        }
+        guard let encoded = try? JSONEncoder().encode(entry) else {
+            Self.reportFailure("encode failed")
+            return
+        }
         if let handle = try? FileHandle(forWritingTo: fileURL) {
             defer { try? handle.close() }
             let end = (try? handle.seekToEnd()) ?? 0
@@ -268,15 +272,40 @@ struct KeyboardHealthLog {
             // Separate the new line from a prior line or legacy array bytes.
             if end > 0 { payload.append(0x0A) }
             payload.append(encoded)
-            try? handle.write(contentsOf: payload)
+            do {
+                try handle.write(contentsOf: payload)
+            } catch {
+                Self.reportFailure("append: \(error)")
+            }
         } else if !FileManager.default.fileExists(atPath: fileURL.path) {
             // First write only. A handle can also fail on an *existing* file
             // (an unwritable container while the device is locked), and
             // overwriting then would discard exactly the history a
             // resume-jetsam investigation needs — drop the entry instead.
-            try? encoded.write(to: fileURL, options: .atomic)
+            do {
+                try encoded.write(to: fileURL, options: .atomic)
+            } catch {
+                Self.reportFailure("create: \(error)")
+            }
+        } else {
+            // The file exists but could not be opened for writing.
+            Self.reportFailure("unwritable existing file")
         }
         compactIfNeeded(fileURL)
+    }
+
+    /// Reports a write that never reached disk to the unified log, so a broken
+    /// log can be told apart from an empty one with Console.app.
+    ///
+    /// Deliberately nothing else. In particular this must never write to
+    /// `SharedDefaults`: it runs on `ioQueue`, and `KeyboardViewModel` observes
+    /// that suite with `queue: .main`, which makes the *posting* thread wait
+    /// for the main queue. With the main thread inside `recordAndFlush` —
+    /// waiting for `ioQueue` — the two would block each other for good and
+    /// freeze the keyboard. The container is also the very thing that is
+    /// unavailable when a write fails.
+    private static func reportFailure(_ reason: String) {
+        logger.error("health log write failed: \(reason, privacy: .public)")
     }
 
     /// Physically rewrites the file to the last `maxEntries` entries once it

@@ -221,7 +221,7 @@ struct KeyViewStyleTests {
     }
 
     /// The stock snapshot describes what an untouched installation renders:
-    /// nothing hidden, classic style, long press off. It is what keys
+    /// nothing hidden, long press off. It is what keys
     /// built without a store render with (tests, previews) *and* what
     /// `DataDrivenKeyboardRootView` seeds its `@AppStorage` wrappers with, so a
     /// silent change here would move both at once.
@@ -237,9 +237,8 @@ struct KeyViewStyleTests {
             stored: store.string(forKey: SettingsKey.longPressType.rawValue).flatMap(LongPressType.init(rawValue:)),
             isLegacyDigitEnabled: store.bool(forKey: SettingsKey.isLongPressDigitEnabled.rawValue)
         ))
-        // No stored style either, so the enum default is what renders.
-        #expect(store.string(forKey: SettingsKey.keyboardStyle.rawValue) == nil)
-        #expect(stock.keyboardStyle == .classic)
+        // Colors are no longer part of the snapshot — they come from the
+        // theme environment. `ThemeResolverTests` covers their defaults.
     }
 
     // MARK: - Label sizing

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+import UIKit
 @testable import WurstfingerApp
 
 /// Serialized: every instance shares one static serial io queue, and the
@@ -172,6 +173,67 @@ struct KeyboardHealthLogTests {
         log.recordAndFlush("while-locked")
 
         #expect(log.entries().map(\.label) == ["before-lock"])
+    }
+
+    /// A failing write must finish while the main thread is blocked, because
+    /// `recordAndFlush` blocks it exactly then. Reporting the failure through
+    /// `SharedDefaults` broke that: the view model observes the suite on the
+    /// main queue, so the log's queue waited for main and main for the log.
+    ///
+    /// The wait is bounded, so a regression fails here instead of hanging.
+    @MainActor @Test func aFailingWriteDoesNotWaitForTheMainThread() throws {
+        let url = makeTestFileURL()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+            try? FileManager.default.removeItem(at: url)
+        }
+        let log = KeyboardHealthLog(fileURL: url)
+        log.recordAndFlush("before-lock")
+        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+        let viewModel = KeyboardViewModel()
+
+        log.record("while-locked")
+        let drained = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            _ = log.entries() // returns once the queue is through
+            drained.signal()
+        }
+        let outcome = withExtendedLifetime(viewModel) { drained.wait(timeout: .now() + 5) }
+
+        #expect(outcome == .success)
+    }
+
+    /// The backdrop exists only for a board that lets it show through, leaves
+    /// with the hosting graph and comes back with it. In this suite because
+    /// the controller records into the shared log (see the invariant above).
+    @MainActor @Test(arguments: [("liquid-glass", true), ("classic", false)])
+    func backdropFollowsTheThemeAndTheHostingGraph(themeId: String, isExpected: Bool) {
+        let store = SharedDefaults.store
+        // The flag too: a stored dark theme would otherwise ask for a backdrop
+        // of its own.
+        let keys = [SettingsKey.selectedThemeLight.rawValue, SettingsKey.hasSeparateDarkTheme.rawValue]
+        let previous = keys.map { store.object(forKey: $0) }
+        store.set(themeId, forKey: keys[0])
+        store.set(false, forKey: keys[1])
+        defer {
+            for (key, value) in zip(keys, previous) {
+                store.set(value, forKey: key)
+            }
+        }
+
+        let controller = KeyboardViewController()
+        func backdropCount() -> Int {
+            controller.view.subviews.count { $0 is UIInputView }
+        }
+        let expected = isExpected ? 1 : 0
+        #expect(backdropCount() == expected)
+        controller.viewWillAppear(false)
+        #expect(backdropCount() == expected)
+        controller.viewDidDisappear(false)
+        #expect(backdropCount() == 0)
+        controller.viewWillAppear(false)
+        #expect(backdropCount() == expected)
+        controller.viewDidDisappear(false)
     }
 
     /// Compaction must not rewrite a file it could not read either: an

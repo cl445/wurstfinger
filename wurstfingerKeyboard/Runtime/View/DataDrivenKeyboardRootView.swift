@@ -18,14 +18,16 @@ struct DataDrivenKeyboardRootView: View {
     /// When nil, falls back to `viewModel.viewWidth`.
     var overrideWidth: CGFloat?
 
+    /// Explicit theme for showcase/screenshot rendering. When set, the
+    /// stored selection is bypassed entirely — screenshots can never be
+    /// recolored by leftover simulator state.
+    var themeOverride: KeyboardThemeDefinition?
+
     // Single read site for the per-key render settings: one observation per
     // setting for the whole keyboard rather than one per key view. The root
     // re-renders on changes and passes fresh values down. The unstored-value
     // defaults come from `KeyRenderSettings.stock`, so this site and the
     // snapshot type agree on what an untouched installation renders.
-    @AppStorage(SettingsKey.keyboardStyle.rawValue, store: SharedDefaults.store)
-    private var keyboardStyle: KeyboardStyle = KeyRenderSettings.stock.keyboardStyle
-
     @AppStorage(SettingsKey.cutAllEnabled.rawValue, store: SharedDefaults.store)
     private var isCutAllEnabled = KeyRenderSettings.stock.isCutAllEnabled
 
@@ -48,15 +50,50 @@ struct DataDrivenKeyboardRootView: View {
         .effective(stored: storedLongPressType, isLegacyDigitEnabled: isLongPressDigitEnabled)
     }
 
+    // The theme selection is observed at the same single site, for the same
+    // reason: the resolved theme is handed down through the environment
+    // instead of being re-read by every key.
+    @AppStorage(SettingsKey.selectedThemeLight.rawValue, store: SharedDefaults.store)
+    private var selectedThemeLight: String?
+
+    @AppStorage(SettingsKey.selectedThemeDark.rawValue, store: SharedDefaults.store)
+    private var selectedThemeDark: String?
+
+    /// Observed here rather than read once from defaults: the flag decides
+    /// whether the dark slot is honoured at all, so the keyboard has to
+    /// re-render when the settings screen flips it.
+    @AppStorage(SettingsKey.hasSeparateDarkTheme.rawValue, store: SharedDefaults.store)
+    private var hasSeparateDarkTheme = false
+
+    /// The keyboard follows the system color scheme. A keyboard extension can
+    /// also be asked for a specific appearance via
+    /// `textDocumentProxy.keyboardAppearance`; wiring the slot selection to
+    /// that instead of `colorScheme` is still open.
+    @Environment(\.colorScheme) private var colorScheme
+
     private var renderSettings: KeyRenderSettings {
         KeyRenderSettings(
-            keyboardStyle: keyboardStyle,
             isCutAllEnabled: isCutAllEnabled,
             areLetterLabelsHidden: viewModel.isLabelHidden(.areLetterLabelsHidden, stored: areLetterLabelsHidden),
             areStandardSymbolLabelsHidden: viewModel.isLabelHidden(.areStandardSymbolLabelsHidden, stored: areStandardSymbolLabelsHidden),
             areExtraSymbolLabelsHidden: viewModel.isLabelHidden(.areExtraSymbolLabelsHidden, stored: areExtraSymbolLabelsHidden),
             longPressType: longPressType
         )
+    }
+
+    /// Resolved once here for the whole keyboard; key views read it from the
+    /// environment. Slot selection uses the shared `ThemeStore` cascade so the
+    /// rendered path is the one the tests exercise.
+    private var resolvedTheme: ResolvedTheme {
+        if let themeOverride {
+            return themeOverride.resolved()
+        }
+        return ThemeStore.theme(
+            lightId: selectedThemeLight,
+            darkId: selectedThemeDark,
+            hasSeparateDarkTheme: hasSeparateDarkTheme,
+            for: colorScheme
+        ).resolved()
     }
 
     var body: some View {
@@ -69,8 +106,23 @@ struct DataDrivenKeyboardRootView: View {
         let availableSpace = currentWidth - metrics.keyboardWidth
         let horizontalOffset = availableSpace * (viewModel.keyboardHorizontalPosition - 0.5)
 
+        let theme = resolvedTheme
         ZStack {
-            keyboardBackground
+            // The gaps between the keys are never fully transparent, whatever
+            // the theme asks for: a keyboard extension only delivers touches over rendered
+            // pixels and UIKit hit-testing ignores `alpha <= 0.01`, so a clear
+            // board would drop every tap that lands in an inter-key gap (#198).
+            // The resolver floors a color board to
+            // `KeyboardThemeDefinition.minimumBoardOpacity`; a glass board
+            // paints its fill behind the grid only (below) and stays clear out
+            // here, where no key takes a touch, so nothing separates it from
+            // the system's globe and dictation strip.
+            //
+            // It renders as a plain `Color`, matching the pre-engine board
+            // exactly: `Color` and `Rectangle().fill` have different ideal
+            // sizes, and in the height-free showcase layout that difference
+            // would shift the whole keyboard.
+            (theme.hasGlassBoard ? Color.clear : theme.boardBackground)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if let mode = viewModel.activeModeFromDefinition,
@@ -95,6 +147,12 @@ struct DataDrivenKeyboardRootView: View {
                     renderSettings: renderSettings,
                     metrics: metrics
                 )
+                // Before the paddings: exactly the area the touch cells tile.
+                .background {
+                    if theme.hasGlassBoard {
+                        theme.boardBackground
+                    }
+                }
                 .padding(.horizontal, KeyboardConstants.Layout.horizontalPadding)
                 .padding(.top, KeyboardConstants.Layout.verticalPaddingTop)
                 .padding(.bottom, KeyboardConstants.Layout.verticalPaddingBottom)
@@ -112,24 +170,6 @@ struct DataDrivenKeyboardRootView: View {
         // directions. A lone hint glyph is direction-agnostic, so RTL text
         // still renders correctly. (Finding #4.)
         .environment(\.layoutDirection, .leftToRight)
-    }
-
-    // MARK: - Background
-
-    @ViewBuilder
-    private var keyboardBackground: some View {
-        switch keyboardStyle {
-        case .classic:
-            Color(.systemBackground)
-        case .liquidGlass:
-            // A keyboard extension's input view only delivers touches that land
-            // on a rendered surface; fully transparent regions pass through. A
-            // `Color.clear` root would drop taps that fall in the gaps between
-            // keys, so paint a near-invisible fill instead: the whole keyboard
-            // becomes a real surface that receives those touches while the keys
-            // on top still win the hit-test. ~2% over the glass backdrop reads
-            // as clear.
-            Color(.systemBackground).opacity(0.02)
-        }
+        .environment(\.keyboardTheme, theme)
     }
 }
