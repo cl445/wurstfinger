@@ -90,11 +90,13 @@ struct KeyboardGridView: View {
     /// Wraps the key grid in a `GlassEffectContainer` when the active theme
     /// uses glass keys, so all keys share one sampling region on iOS 26 (glass
     /// cannot sample other glass). Color themes (Classic, Dark Gold) and older
-    /// systems render the grid unwrapped, unchanged.
+    /// systems render the grid unwrapped, unchanged. No spacing: the default
+    /// one is larger than the gaps between the keys, so neighbouring keys
+    /// would bulge towards each other.
     @ViewBuilder
     private func glassWrapped(@ViewBuilder _ content: () -> some View) -> some View {
         if theme.hasGlassKeys, #available(iOS 26.0, *) {
-            GlassEffectContainer { content() }
+            GlassEffectContainer(spacing: 0) { content() }
         } else {
             content()
         }
