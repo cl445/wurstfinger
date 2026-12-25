@@ -16,6 +16,12 @@ permissions:
   contents: write
   pull-requests: write
 
+# Every run pushes to the same screenshot branch, so an older run that finishes
+# last would replace newer images.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   update-screenshots:
     runs-on: macos-latest
