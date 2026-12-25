@@ -27,7 +27,7 @@ struct KeySpacingSettingsView: View {
     /// What this keyboard size allows. The slider ends here, so no part of it
     /// is without effect; a larger stored wish is kept until it is moved.
     private var maxSpacing: Double {
-        Double(SettingsLayoutMetrics.forStoredWish(width: keyboardWidth, aspectRatio: keyAspectRatio).maxKeySpacing)
+        Double(SettingsLayoutMetrics.maxKeySpacing(width: keyboardWidth, aspectRatio: keyAspectRatio))
     }
 
     private var effectiveSpacing: Binding<Double> {

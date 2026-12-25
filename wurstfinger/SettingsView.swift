@@ -375,8 +375,7 @@ struct SettingsView: View {
 
     /// The gap the keyboard draws, which a small keyboard limits.
     private var effectiveKeySpacing: Double {
-        let metrics = SettingsLayoutMetrics.forStoredWish(width: keyboardWidth, aspectRatio: keyAspectRatio)
-        return min(keySpacing, Double(metrics.maxKeySpacing))
+        min(keySpacing, Double(SettingsLayoutMetrics.maxKeySpacing(width: keyboardWidth, aspectRatio: keyAspectRatio)))
     }
 
     private var sizePositionDescription: String {
