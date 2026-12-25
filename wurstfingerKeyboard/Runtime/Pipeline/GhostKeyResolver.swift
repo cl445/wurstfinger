@@ -36,7 +36,7 @@ struct GhostKeyResolver: GestureResolver {
         if let binding = fallbackKey.bindings[gesture] {
             return binding
         }
-        // "Type numbers by holding": a long press with no explicit long-press
+        // "Long Press" set to numbers: a long press with no explicit long-press
         // binding falls back to the fallback key's *tap* when that tap emits a
         // digit. This lets the numeric mode expose its digits to a hold on a
         // letter key without mirroring every `.tap` as an identical

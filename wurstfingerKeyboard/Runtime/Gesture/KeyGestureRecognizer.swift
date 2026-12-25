@@ -261,16 +261,18 @@ struct KeyGestureRecognizer: ViewModifier {
 
     /// Arms the shared scheduler with this recognizer's fire guard. The guard
     /// reads live `@State` (`sequence`) at fire time through the property
-    /// wrapper. A fired press has typed its digit, so its trail freezes and
-    /// fades like any other completed keystroke.
+    /// wrapper. A fired press has typed its character, so its trail freezes
+    /// and fades like any other completed keystroke.
     ///
     /// The armed timer deliberately survives a mode switch that keeps this key
     /// alive — an accepted tradeoff, re-derived exhaustively in the
     /// 2026-08-09 review (finding 14) and recorded here so it does not get
     /// re-litigated:
     ///
-    /// * A `.longPress` resolves to exactly two things: the space bar's zero
-    ///   binding and the `GhostKeyResolver`'s digit-category tap fallback.
+    /// * A long press resolves to exactly three things: the space bar's zero
+    ///   binding, the `GhostKeyResolver`'s digit-category tap fallback, or the
+    ///   key's capital letter. All three are looked up in the mode active at
+    ///   fire time, so a key without a letter there types nothing.
     ///   Everything else leaves the touch unconsumed and classifies normally
     ///   on release, so nothing else can fire late.
     /// * A key that is *removed* by the switch tears the hold down through
@@ -279,7 +281,7 @@ struct KeyGestureRecognizer: ViewModifier {
     ///   is torn down rather than surviving it.
     /// * For a pure mode switch that keeps the slot, the digit that fires is
     ///   the same one the uninterrupted hold would have typed — the numeric
-    ///   fallback is shared. The only observable deviation is a mid-hold
+    ///   fallback is shared — and so is the capital between letter modes. The only observable deviation is a mid-hold
     ///   *language* switch, i.e. a 0.7 s two-thumb race on an opt-in feature.
     ///
     /// Closing it would mean cancelling the timer from an `onChange` of the

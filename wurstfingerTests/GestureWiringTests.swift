@@ -53,12 +53,25 @@ struct GestureWiringTests {
         }
     }
 
-    @Test func aLongPressReachesTheViewModel() throws {
+    @Test(arguments: [(LongPressType.digit, "1"), (.uppercase, "A")])
+    func aLongPressReachesTheViewModel(type: LongPressType, expected: String) throws {
         let (vm, target) = makeViewModel()
-        let settings = KeyRenderSettings(isLongPressDigitEnabled: true)
+        let settings = KeyRenderSettings(longPressType: type)
         let onLongPress = try #require(recognizer(for: GridSlot.topLeft, in: vm, settings: settings).onLongPress)
         #expect(onLongPress())
-        #expect(target.events == [.insertText("1")])
+        #expect(target.events == [.insertText(expected)])
+    }
+
+    /// The stored choice, not only an injected one, has to reach the keys.
+    @Test(arguments: LongPressType.allCases)
+    func theStoredLongPressTypeReachesTheKeys(type: LongPressType) throws {
+        let key = SettingsKey.longPressType.rawValue
+        let previous = SharedDefaults.store.object(forKey: key)
+        SharedDefaults.store.set(type.rawValue, forKey: key)
+        defer { SharedDefaults.store.set(previous, forKey: key) }
+
+        let (vm, _) = makeViewModel()
+        #expect(try keyView(for: GridSlot.topLeft, in: vm).settings.longPressType == type)
     }
 
     // MARK: - Slide keys

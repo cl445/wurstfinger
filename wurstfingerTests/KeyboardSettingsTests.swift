@@ -393,7 +393,10 @@ struct SettingsKeyTests {
             areLetterLabelsHidden: defaults.bool(forKey: SettingsKey.areLetterLabelsHidden.rawValue),
             areStandardSymbolLabelsHidden: defaults.bool(forKey: SettingsKey.areStandardSymbolLabelsHidden.rawValue),
             areExtraSymbolLabelsHidden: defaults.bool(forKey: SettingsKey.areExtraSymbolLabelsHidden.rawValue),
-            isLongPressDigitEnabled: defaults.bool(forKey: SettingsKey.isLongPressDigitEnabled.rawValue)
+            longPressType: .effective(
+                stored: nil,
+                isLegacyDigitEnabled: defaults.bool(forKey: SettingsKey.isLongPressDigitEnabled.rawValue)
+            )
         )
 
         // All four default to false, so reading true proves the stored value
@@ -401,6 +404,23 @@ struct SettingsKeyTests {
         #expect(settings.areLetterLabelsHidden)
         #expect(settings.areStandardSymbolLabelsHidden)
         #expect(settings.areExtraSymbolLabelsHidden)
-        #expect(settings.isLongPressDigitEnabled)
+        #expect(settings.longPressType == .digit)
+    }
+
+    /// An explicit choice beats the legacy flag in both directions; most
+    /// importantly, "off" must stay off for someone who once had digits on.
+    @Test func explicitLongPressTypeOverridesTheLegacyFlag() {
+        for type in LongPressType.allCases {
+            #expect(LongPressType.effective(stored: type, isLegacyDigitEnabled: true) == type)
+            #expect(LongPressType.effective(stored: type, isLegacyDigitEnabled: false) == type)
+        }
+        #expect(LongPressType.effective(stored: nil, isLegacyDigitEnabled: true) == .digit)
+        #expect(LongPressType.effective(stored: nil, isLegacyDigitEnabled: false) == .off)
+    }
+
+    /// The rawValues are what is written to disk.
+    @Test func longPressTypeStorageIsPinned() {
+        #expect(SettingsKey.longPressType.rawValue == "longPressType")
+        #expect(LongPressType.allCases.map(\.rawValue) == ["off", "digit", "uppercase"])
     }
 }

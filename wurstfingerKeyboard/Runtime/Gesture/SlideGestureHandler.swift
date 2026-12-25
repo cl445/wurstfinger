@@ -450,12 +450,12 @@ struct SlideGestureHandler: ViewModifier {
     /// reads live `@State` (`state`) at fire time through the property
     /// wrapper; `!state.isSliding` is the one condition `KeyGestureRecognizer`
     /// does not share, because only slide keys can latch a slide. A fired
-    /// press has typed its digit, so its trail freezes and fades like any
+    /// press has typed its character, so its trail freezes and fades like any
     /// other completed keystroke.
     ///
     /// What an armed timer may still do across a mode switch that keeps this
     /// key alive is bounded in `KeyGestureRecognizer.scheduleLongPress()` —
-    /// the space bar's zero binding is one of the two actions that bound
+    /// the space bar's zero binding is one of the actions that bound
     /// reaches.
     private func scheduleLongPress() {
         guard onLongPress != nil else { return }

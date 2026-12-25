@@ -387,6 +387,30 @@ extension KeyboardViewModel {
         return true
     }
 
+    /// Handles a long press according to the user's setting. Returns whether
+    /// it typed anything; an unhandled press leaves the touch to its release,
+    /// so holding a key without a letter still types what a tap would.
+    func handleLongPress(_ key: KeyDefinition, type: LongPressType) -> Bool {
+        switch type {
+        case .off: false
+        case .digit: handleGesture(.longPress, keyId: key.id, isReturn: false)
+        case .uppercase: typeCapitalByHolding(keyId: key.id)
+        }
+    }
+
+    /// Types the key's letter as a capital, resolved in the mode that is
+    /// active now: the hold may have started before a mode switch. Where the
+    /// capital is what a tap types anyway (caps lock, scripts without case),
+    /// the hold must not consume the touch, or resting on the key would
+    /// swallow the swipe that follows.
+    private func typeCapitalByHolding(keyId: String) -> Bool {
+        guard let key = activeModeFromDefinition?.key(for: keyId),
+              let center = centerLetter(of: key), center.capital != center.letter
+        else { return false }
+        dispatchAction(.commitText(center.capital))
+        return true
+    }
+
     /// Handles a circular gesture. Checks for an explicit binding first
     /// (e.g. superscripts in numeric mode), then falls back to
     /// inserting the uppercase center character, then tries the opposite
@@ -402,7 +426,7 @@ extension KeyboardViewModel {
             return
         }
         // 2. Uppercase of center character (letter keys)
-        if tryCircularUppercase(key: key) {
+        if tryUppercaseCenter(key: key) {
             return
         }
         // 3. Fallback to opposite direction's binding
@@ -412,19 +436,24 @@ extension KeyboardViewModel {
     }
 
     /// Tries to insert the uppercase center character.
-    @discardableResult
-    private func tryCircularUppercase(key: KeyDefinition) -> Bool {
+    private func tryUppercaseCenter(key: KeyDefinition) -> Bool {
+        guard let center = centerLetter(of: key) else { return false }
+        dispatchAction(.commitText(center.capital))
+        return true
+    }
+
+    /// The letter a tap on the key types, and its capital. Nil for keys
+    /// without a letter.
+    private func centerLetter(of key: KeyDefinition) -> (letter: String, capital: String)? {
         guard let tapBinding = key.bindings[.tap],
               case let .commitText(text) = tapBinding.action,
               text.first?.isLetter == true
-        else { return false }
+        else { return nil }
         let locale = pipelineLocale ?? Locale.current
         // keyboardUppercased (not plain uppercased) keeps ß → ẞ as a single
         // character, matching the shifted-mode generation in the definition
         // layer — a layout with ß on a tap position must not expand to "SS".
-        let uppercased = text.keyboardUppercased(with: locale)
-        dispatchAction(.commitText(uppercased))
-        return true
+        return (text, text.keyboardUppercased(with: locale))
     }
 
     /// Modes that differ only in the case of the letters they type.

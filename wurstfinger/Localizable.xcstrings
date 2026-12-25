@@ -2899,281 +2899,281 @@
       },
       "comment": "Toggle subtitle: explains double-space to period"
     },
-    "Type Numbers by Holding": {
+    "Long Press": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كتابة الأرقام بالضغط المطوّل"
+            "value": "الضغط المطوّل"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziffern durch Halten"
+            "value": "Langes Drücken"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Αριθμοί με παρατεταμένο πάτημα"
+            "value": "Παρατεταμένο πάτημα"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Números manteniendo pulsado"
+            "value": "Pulsación larga"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "تایپ اعداد با نگه‌داشتن"
+            "value": "نگه‌داشتن کلید"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Numerot pitkällä painalluksella"
+            "value": "Pitkä painallus"
           }
         },
         "fil": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mga numero sa pagpindot nang matagal"
+            "value": "Matagal na pagpindot"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiffres par appui long"
+            "value": "Appui long"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ספרות בלחיצה ארוכה"
+            "value": "לחיצה ארוכה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "दबाकर रखने से अंक"
+            "value": "देर तक दबाना"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brojke dugim pritiskom"
+            "value": "Dugi pritisak"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Numeri tenendo premuto"
+            "value": "Pressione prolungata"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "長押しで数字を入力"
+            "value": "長押し"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "길게 눌러 숫자 입력"
+            "value": "길게 누르기"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cyfry przez przytrzymanie"
+            "value": "Długie naciśnięcie"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Números mantendo premido"
+            "value": "Toque longo"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ввод цифр удержанием"
+            "value": "Долгое нажатие"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siffror med långt tryck"
+            "value": "Långt tryck"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "พิมพ์ตัวเลขด้วยการกดค้าง"
+            "value": "การกดค้าง"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Введення цифр утриманням"
+            "value": "Довге натискання"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "دبا کر رکھنے سے ہندسے"
+            "value": "دیر تک دبانا"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhập số bằng cách giữ phím"
+            "value": "Nhấn giữ"
           }
         }
       },
-      "comment": "Toggle title: type digits by long-pressing letter keys"
+      "comment": "Setting title: what a long press on a letter key does"
     },
-    "Hold a letter key to type its digit": {
+    "Capital Letters": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط مطوّلاً على حرف لكتابة رقمه"
+            "value": "أحرف كبيرة"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte eine Buchstabentaste, um ihre Ziffer einzugeben"
+            "value": "Großbuchstaben"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κρατήστε ένα γράμμα για να πληκτρολογήσετε το ψηφίο του"
+            "value": "Κεφαλαία"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén pulsada una letra para escribir su número"
+            "value": "Mayúsculas"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "کلید حرف را نگه دارید تا عدد آن تایپ شود"
+            "value": "حروف بزرگ"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pidä kirjainta pohjassa saadaksesi sen numeron"
+            "value": "Isot kirjaimet"
           }
         },
         "fil": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pindutin nang matagal ang letra para sa numero nito"
+            "value": "Malalaking titik"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez une lettre pour saisir son chiffre"
+            "value": "Majuscules"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החזק מקש אות כדי להקליד את הספרה שלו"
+            "value": "אותיות גדולות"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अक्षर दबाए रखें और उसका अंक टाइप करें"
+            "value": "बड़े अक्षर"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dugo pritisni slovo za njegovu brojku"
+            "value": "Velika slova"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni premuta una lettera per la sua cifra"
+            "value": "Maiuscole"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "文字キーを長押しすると数字を入力できます"
+            "value": "大文字"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "문자 키를 길게 누르면 숫자가 입력됩니다"
+            "value": "대문자"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przytrzymaj literę, aby wpisać jej cyfrę"
+            "value": "Wielkie litery"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantenha premida uma letra para o seu algarismo"
+            "value": "Maiúsculas"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удержание буквы вводит её цифру"
+            "value": "Заглавные буквы"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Håll in en bokstav för att skriva dess siffra"
+            "value": "Versaler"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "กดตัวอักษรค้างไว้เพื่อพิมพ์ตัวเลข"
+            "value": "ตัวพิมพ์ใหญ่"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Утримання літери вводить її цифру"
+            "value": "Великі літери"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "حرف دبائے رکھیں تاکہ اس کا ہندسہ ٹائپ ہو"
+            "value": "بڑے حروف"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giữ phím chữ để nhập số của phím"
+            "value": "Chữ hoa"
           }
         }
       },
-      "comment": "Toggle subtitle explaining the type-numbers-by-holding option"
+      "comment": "Picker option: holding a letter key types it as a capital"
     },
     "Cursor Movement": {
       "extractionState": "manual",
@@ -4416,282 +4416,6 @@
         }
       },
       "comment": "Settings row title: number pad layout style"
-    },
-    "Western Digits": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Westliche Ziffern"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiffres occidentaux"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cifras occidentales"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cifre occidentali"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Западные цифры"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cyfry zachodnie"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Västerländska siffror"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Länsimaiset numerot"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapadne brojke"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ספרות מערביות"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chữ số phương Tây"
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mga Kanluraning numero"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δυτικά ψηφία"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Algarismos ocidentais"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Західні цифри"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأرقام الغربية"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ارقام غربی"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مغربی ہندسے"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ตัวเลขอารบิก"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पश्चिमी अंक"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "算用数字"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아라비아 숫자"
-          }
-        }
-      },
-      "comment": "Toggle title: type 0-9 on keyboards whose script has its own digits"
-    },
-    "Type 123 instead of native digits": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "123 statt der eigenen Schriftziffern"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisir 123 au lieu des chiffres locaux"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe 123 en vez de las cifras propias"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi 123 invece delle cifre locali"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вводить 123 вместо местных цифр"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisuj 123 zamiast cyfr lokalnych"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skriv 123 i stället för lokala siffror"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kirjoita 123 paikallisten numeroiden sijaan"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upisuj 123 umjesto lokalnih brojki"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקלדת 123 במקום ספרות מקומיות"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập 123 thay cho chữ số bản địa"
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I-type ang 123 sa halip na lokal na numero"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Πληκτρολόγηση 123 αντί για τοπικά ψηφία"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escrever 123 em vez dos algarismos locais"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вводити 123 замість місцевих цифр"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتابة 123 بدلاً من ١٢٣"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تایپ 123 به‌جای ۱۲۳"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "۱۲۳ کی جگہ 123 ٹائپ کریں"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "พิมพ์ 123 แทน ๑๒๓"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "१२३ की जगह 123 टाइप करें"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "各言語固有の数字の代わりに123を入力"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "고유 숫자 대신 123 입력"
-          }
-        }
-      },
-      "comment": "Toggle subtitle: 123 stays as Western digits in every language; native digits are ١٢٣, १२३, ๑๒๓"
     },
     "Classic (7-8-9)": {
       "extractionState": "manual",
@@ -8141,7 +7865,7 @@
           }
         }
       },
-      "comment": "Slider minimum label (intensity off)"
+      "comment": "Slider minimum label (intensity off); also a picker option: holding a letter key types nothing extra"
     },
     "Minimal": {
       "extractionState": "manual",
@@ -18625,7 +18349,7 @@
           }
         }
       },
-      "comment": "ACCESSIBILITY label for the 123 key that switches to the numeric mode (VoiceOver)"
+      "comment": "ACCESSIBILITY label for the 123 key that switches to the numeric mode (VoiceOver); also a picker option: holding a letter key types its digit"
     },
     "Letters": {
       "extractionState": "manual",
@@ -19454,6 +19178,282 @@
         }
       },
       "comment": "ACCESSIBILITY action name for the question-mark swipe; the Arabic script substitutes ؟ (VoiceOver)"
+    },
+    "Western Digits": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Westliche Ziffern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffres occidentaux"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifras occidentales"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifre occidentali"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Западные цифры"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyfry zachodnie"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Västerländska siffror"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länsimaiset numerot"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapadne brojke"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרות מערביות"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ số phương Tây"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mga Kanluraning numero"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δυτικά ψηφία"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algarismos ocidentais"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Західні цифри"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأرقام الغربية"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارقام غربی"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغربی ہندسے"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ตัวเลขอารบิก"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पश्चिमी अंक"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "算用数字"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아라비아 숫자"
+          }
+        }
+      },
+      "comment": "Toggle title: type 0-9 on keyboards whose script has its own digits"
+    },
+    "Type 123 instead of native digits": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "123 statt der eigenen Schriftziffern"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisir 123 au lieu des chiffres locaux"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe 123 en vez de las cifras propias"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi 123 invece delle cifre locali"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вводить 123 вместо местных цифр"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisuj 123 zamiast cyfr lokalnych"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriv 123 i stället för lokala siffror"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kirjoita 123 paikallisten numeroiden sijaan"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upisuj 123 umjesto lokalnih brojki"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקלדת 123 במקום ספרות מקומיות"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập 123 thay cho chữ số bản địa"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I-type ang 123 sa halip na lokal na numero"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληκτρολόγηση 123 αντί για τοπικά ψηφία"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrever 123 em vez dos algarismos locais"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вводити 123 замість місцевих цифр"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابة 123 بدلاً من ١٢٣"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تایپ 123 به‌جای ۱۲۳"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۱۲۳ کی جگہ 123 ٹائپ کریں"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "พิมพ์ 123 แทน ๑๒๓"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "१२३ की जगह 123 टाइप करें"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各言語固有の数字の代わりに123を入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고유 숫자 대신 123 입력"
+          }
+        }
+      },
+      "comment": "Toggle subtitle: 123 stays as Western digits in every language; native digits are ١٢٣, १२३, ๑๒๓"
     },
     "Optional: enables haptic feedback, copy, cut and paste, and sharing changes you make on the keyboard, such as switching language, with this app. Typing, cursor control and deletion work without it.": {
       "extractionState": "manual",
