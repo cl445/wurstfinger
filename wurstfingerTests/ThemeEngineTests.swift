@@ -653,7 +653,7 @@ struct ThemeEditingTests {
         #expect(list.isEmpty)
     }
 
-    @Test func deleteRepointsSelectedSlotsToClassic() throws {
+    @Test func deleteClearsTheSlotsThatSelectedTheTheme() throws {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.darkGold
         theme.id = "user-selected"
@@ -664,7 +664,9 @@ struct ThemeEditingTests {
         ThemeStore.deleteUserTheme(id: theme.id, defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults).isEmpty)
         #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == BuiltInThemes.classic.id)
-        #expect(defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == BuiltInThemes.classic.id)
+        // Absent means "same as light", so an unused dark slot does not turn
+        // into Classic behind the user's back.
+        #expect(defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == nil)
     }
 
     @Test func readingUserThemesSeesAWriteFromAnotherProcess() throws {

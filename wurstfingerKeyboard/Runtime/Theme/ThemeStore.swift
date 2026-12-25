@@ -249,13 +249,18 @@ enum ThemeStore {
         writeUserThemes(upsert(theme, into: userThemes(defaults: defaults)), defaults: defaults)
     }
 
-    /// Removes a user theme and repoints any slot that selected it back to
-    /// Classic, so a deleted theme never leaves a slot resolving to nothing.
+    /// Removes a user theme and every slot's reference to it, so a deleted
+    /// theme never leaves a slot resolving to nothing. The light slot goes back
+    /// to Classic. The dark one is cleared, which means "same as light": the
+    /// slot may be out of use, and Classic would then turn up as a dark theme
+    /// nobody chose once the split is switched on again.
     static func deleteUserTheme(id: String, defaults: UserDefaults = SharedDefaults.store) {
         writeUserThemes(userThemes(defaults: defaults).filter { $0.id != id }, defaults: defaults)
-        let slots = [SettingsKey.selectedThemeLight, SettingsKey.selectedThemeDark]
-        for key in slots where defaults.string(forKey: key.rawValue) == id {
-            defaults.set(BuiltInThemes.classic.id, forKey: key.rawValue)
+        if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == id {
+            defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
+        }
+        if defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == id {
+            defaults.removeObject(forKey: SettingsKey.selectedThemeDark.rawValue)
         }
     }
 
@@ -265,8 +270,9 @@ enum ThemeStore {
     /// there is none.
     ///
     /// Also consulted when *reading* the selection, not just by the migration:
-    /// without Full Access the extension may not write to the app group, so it
-    /// has to render the right theme before the host app has migrated.
+    /// only the host app migrates, because without Full Access the extension
+    /// may not write to the app group. Until then the keyboard has to render
+    /// the right theme from the legacy value.
     static func legacyThemeId(defaults: UserDefaults = SharedDefaults.store) -> String? {
         guard let legacy = defaults.string(forKey: SettingsKey.keyboardStyle.rawValue) else {
             return nil
@@ -282,11 +288,8 @@ enum ThemeStore {
 
     /// One-time migration from the legacy `keyboardStyle` setting to the light
     /// theme assignment. The dark one stays absent: the user never chose it,
-    /// and absent already renders as "same as light". Idempotent for sequential
-    /// runs (host app and extension both run it); the derived value is
-    /// deterministic, so a second run is a no-op. A concurrent first run has a
-    /// narrow theoretical TOCTOU window, but it only opens on the very first
-    /// launch before any theme is stored, so it is not reachable in practice.
+    /// and absent already renders as "same as light". Run by the host app on
+    /// every launch; a second run finds no legacy value and does nothing.
     static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
         guard let id = legacyThemeId(defaults: defaults) else { return }
         // Only seed the selection if none exists yet; if another run (or the

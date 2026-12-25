@@ -316,9 +316,8 @@ struct StyleSettingsView: View {
     }
 
     /// User-created themes plus the tile that creates one. The tile lives here
-    /// rather than in the toolbar alone so the section is never empty: an
-    /// empty "My Themes" used to be a lone centred heading whose only
-    /// explanation was a footnote under the built-ins.
+    /// rather than in the toolbar alone so the section is never empty: a
+    /// heading with nothing below it would not say what belongs there.
     private var userThemesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("My Themes")
@@ -468,10 +467,10 @@ struct StyleSettingsView: View {
 
     /// Every action a card offers, behind one control.
     ///
-    /// It used to be up to three tinted icon buttons in the row, which pushed
-    /// the name onto a second line and parked an undoable delete a finger's
-    /// width from the control you tap to select. A menu also gets the labels
-    /// for free, so the destructive entry is a word rather than a red glyph.
+    /// A menu rather than icon buttons in the row: those would push the name
+    /// onto a second line and put delete a finger's width from the control you
+    /// tap to select. It also gets the labels for free, so the destructive
+    /// entry is a word rather than a red glyph.
     private func cardMenu(for theme: KeyboardThemeDefinition) -> some View {
         Menu {
             ForEach(Self.cardActions(for: theme), id: \.self) { action in
