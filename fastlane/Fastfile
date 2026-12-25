@@ -12,7 +12,7 @@ CI_KEYCHAIN_NAME = "fastlane_tmp_keychain"
 CI_KEYCHAIN_PASSWORD = "temp_password_123"
 
 platform :ios do
-  # Shared context for both lanes: validated environment plus an ASC API key.
+  # Shared context for all lanes: validated environment plus an ASC API key.
   private_lane :asc_context do
     app_id = ENV.fetch("APP_IDENTIFIER", "de.akator.wurstfinger")
     team_id = ENV.fetch("APPLE_TEAM_ID")
@@ -48,25 +48,12 @@ platform :ios do
       value: false
     )
 
-    # Create temporary keychain for CI
-    if ci?
-      create_keychain(
-        name: CI_KEYCHAIN_NAME,
-        password: CI_KEYCHAIN_PASSWORD,
-        default_keychain: true,
-        unlock: true,
-        timeout: 3600,
-        lock_when_sleeps: false
-      )
-    end
+    create_ci_keychain
+    sync_signing(app_id: app_id, readonly: ci?)
 
-    match(
-      type: "appstore",
-      readonly: ci?,
-      app_identifier: [app_id, "#{app_id}.keyboard"],
-      keychain_name: ci? ? CI_KEYCHAIN_NAME : "login.keychain",
-      keychain_password: ci? ? CI_KEYCHAIN_PASSWORD : nil
-    )
+    # Taken from match instead of spelled out: Apple keeps an expired profile
+    # under its name, so a renewed one carries a numeric suffix.
+    profile_names = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
 
     # Update signing for main app target
     update_code_signing_settings(
@@ -74,7 +61,7 @@ platform :ios do
       path: "Wurstfinger.xcodeproj",
       targets: ["WurstfingerApp"],
       bundle_identifier: app_id,
-      profile_name: "match AppStore #{app_id}",
+      profile_name: profile_names.fetch(app_id),
       code_sign_identity: "iPhone Distribution"
     )
 
@@ -84,7 +71,7 @@ platform :ios do
       path: "Wurstfinger.xcodeproj",
       targets: ["Wurstfinger"],
       bundle_identifier: "#{app_id}.keyboard",
-      profile_name: "match AppStore #{app_id}.keyboard",
+      profile_name: profile_names.fetch("#{app_id}.keyboard"),
       code_sign_identity: "iPhone Distribution"
     )
 
@@ -95,6 +82,42 @@ platform :ios do
       include_symbols: true,
       include_bitcode: false,
       xcargs: ci? ? "OTHER_CODE_SIGN_FLAGS='--keychain #{CI_KEYCHAIN_NAME}'" : nil
+    )
+  end
+
+  private_lane :create_ci_keychain do
+    next unless ci?
+
+    create_keychain(
+      name: CI_KEYCHAIN_NAME,
+      password: CI_KEYCHAIN_PASSWORD,
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      lock_when_sleeps: false
+    )
+  end
+
+  # Installs the App Store certificate and the profiles of both targets from
+  # the match repository. With `renew: true` it first replaces a certificate
+  # that has expired or is about to, and always creates new profiles.
+  private_lane :sync_signing do |options|
+    app_id = options[:app_id]
+    renew = options[:renew] || false
+
+    match(
+      type: "appstore",
+      readonly: options[:readonly],
+      app_identifier: [app_id, "#{app_id}.keyboard"],
+      keychain_name: ci? ? CI_KEYCHAIN_NAME : "login.keychain",
+      keychain_password: ci? ? CI_KEYCHAIN_PASSWORD : nil,
+      renew_expired_certs: renew,
+      renew_certs_days_before_expiry: renew ? 30 : 0,
+      # match keeps a stored profile even if it belongs to the old certificate.
+      force: renew,
+      # A runner has no git identity, and match only logs a failed commit.
+      git_full_name: "github-actions[bot]",
+      git_user_email: "41898282+github-actions[bot]@users.noreply.github.com"
     )
   end
 
@@ -163,6 +186,28 @@ platform :ios do
       )
     rescue => e
       UI.important "Beta distribution/review submission failed (build itself is uploaded): #{e.message}"
+    end
+
+    cleanup_ci_keychain
+  end
+
+  desc "Renew the App Store certificate and profiles in the match repository"
+  lane :renew_signing do
+    ctx = asc_context
+    app_id = ctx[:app_id]
+    profile_uuids = lambda do
+      [app_id, "#{app_id}.keyboard"].map { |id| ENV.fetch("sigh_#{id}_appstore") }
+    end
+
+    create_ci_keychain
+    sync_signing(app_id: app_id, readonly: false, renew: true)
+    renewed = profile_uuids.call
+
+    # match logs a failed push and carries on, so read the repository back the
+    # way a release does. An expired certificate fails here by itself.
+    sync_signing(app_id: app_id, readonly: true)
+    unless profile_uuids.call == renewed
+      UI.user_error!("The match repository does not hold the renewed profiles")
     end
 
     cleanup_ci_keychain

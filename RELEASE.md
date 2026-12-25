@@ -4,6 +4,7 @@
 
 - [ ] All relevant PRs merged into `develop`
 - [ ] CI green on `develop`
+- [ ] The App Store certificate is valid (it lasts one year). If it has expired or expires within 30 days, see "Renewing the signing certificate"
 - [ ] Update `fastlane/metadata/de-DE/release_notes.txt`
 - [ ] Update `fastlane/metadata/en-US/release_notes.txt`
 - [ ] Update `CHANGELOG.md` — rename "Unreleased" to `v X.Y.Z — YYYY-MM-DD`, add empty "Unreleased" section
@@ -50,6 +51,18 @@ gh workflow run appstore-release.yml --ref vX.Y.Z
 ```
 
 Do not use "Re-run jobs" after a fix: it builds the original commit again. A dispatch without `--ref` would build `develop`; the workflow refuses that, because it only accepts a tag that matches `MARKETING_VERSION`.
+
+### Renewing the signing certificate
+
+A build that stops with "Your certificate … is not valid" needs a new certificate. Start the workflow by hand:
+
+```bash
+gh workflow run renew-signing.yml --ref develop
+```
+
+It creates a new certificate if the stored one has expired or expires within 30 days, creates new profiles for the app and the keyboard, and replaces the files in the match repository. It never revokes a certificate. If the stored certificate is still valid, the run deletes its two profiles at Apple before it creates the new ones. Should that fail halfway, start the workflow again. The App Store Connect API key needs permission to create certificates, and `MATCH_GIT_BASIC_AUTHORIZATION` needs write access to the match repository.
+
+If the run fails after Apple has issued a certificate, look for the certificate's ID in `certs/distribution` of the match repository. If it is there, start the workflow again. If it is missing, the push failed and the private key is lost: revoke that certificate in the Apple Developer portal, fix the access, then start the workflow again.
 
 ### App Store Connect asks to "select a build"
 
