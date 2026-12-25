@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The keyboard sits 7 pt closer to the bottom, level with the system keyboard. The keys keep their size, and the app above gets the space. In landscape, where the height is capped, the keys can grow a little instead
 - The names the codebase uses internally now match the glossary everywhere: the backlog it was measured against is down to zero. Nothing about the keyboard's behaviour changes, and the settings you have set stay set — the four renamed settings flags keep the storage keys they have always been written under, and a test holds that in place
 - On the Urdu layout the top-left key types ہ instead of ه, and the period swipe types ۔. ه moved to circling the same key, the Latin period to the return swipe
 - On the Hiragana layout the colon swipe types ・, as on Katakana. The colon moved to the return swipe

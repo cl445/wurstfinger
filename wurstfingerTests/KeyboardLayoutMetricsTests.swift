@@ -63,8 +63,8 @@ struct KeyboardLayoutMetricsTests {
         let expected = metrics.cellHeight * 4 + vChrome
         #expect(abs(metrics.totalHeight - expected) < 0.0001)
         // The chrome (spacing + paddings) is constant, never scaled:
-        // 3 × 5 pt inter-row gaps + 4 pt top + 10 pt bottom.
-        #expect(vChrome == CGFloat(5 * 3 + 4 + 10))
+        // 3 × 5 pt inter-row gaps + 4 pt top + 3 pt bottom.
+        #expect(vChrome == CGFloat(5 * 3 + 4 + 3))
     }
 
     @Test func totalHeightMatchesRenderedGridContent() {
