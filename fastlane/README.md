@@ -23,6 +23,14 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 Build & upload to TestFlight on develop merges
 
+### ios renew_signing
+
+```sh
+[bundle exec] fastlane ios renew_signing
+```
+
+Renew the App Store certificate and profiles in the match repository
+
 ### ios release
 
 ```sh
