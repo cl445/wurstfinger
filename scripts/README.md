@@ -16,8 +16,9 @@ cd wurstfinger
 
 The `ScreenshotTests` skip themselves unless the test runner sees
 `GENERATE_SCREENSHOTS=1`, so a plain `xcodebuild test` does not pay for ~15 app
-relaunches. The script passes it as `TEST_RUNNER_GENERATE_SCREENSHOTS=1`; add
-the same setting when invoking `xcodebuild` by hand.
+relaunches. The script sets `TEST_RUNNER_GENERATE_SCREENSHOTS=1` in the
+environment of `xcodebuild`; do the same when invoking it by hand. As an
+argument it would not reach the test runner.
 
 ### What it does
 

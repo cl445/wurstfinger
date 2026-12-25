@@ -286,7 +286,7 @@ else
   echo "  - Check if UI tests ran successfully"
   echo "  - Verify simulator is available"
   echo "  - Verify Pillow and numpy are installed: pip3 install Pillow numpy"
-  echo "  - Run tests manually: xcodebuild test -scheme $SCHEME -destination '$DESTINATION' -only-testing:$TEST_TARGET TEST_RUNNER_GENERATE_SCREENSHOTS=1"
+  echo "  - Run tests manually: TEST_RUNNER_GENERATE_SCREENSHOTS=1 xcodebuild test -scheme $SCHEME -destination '$DESTINATION' -only-testing:$TEST_TARGET"
   exit 1
 fi
 

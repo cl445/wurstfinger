@@ -37,9 +37,9 @@ enum UITestApp {
     static let englishLocaleArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
 
     /// Environment variable that opts a run into screenshot generation.
-    /// `scripts/lib/simulator-capture.sh` sets it via xcodebuild's
-    /// `TEST_RUNNER_` prefix, which xcodebuild forwards to the test runner
-    /// with the prefix stripped.
+    /// `scripts/lib/simulator-capture.sh` sets it in xcodebuild's
+    /// environment with the `TEST_RUNNER_` prefix, which xcodebuild strips when
+    /// it forwards the variable to the test runner.
     static let screenshotGenerationVariable = "GENERATE_SCREENSHOTS"
 
     /// An unlaunched app configured with the isolated store plus `arguments`.
@@ -58,7 +58,7 @@ enum UITestApp {
     ) throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment[screenshotGenerationVariable] == "1",
-            "Screenshot generation is opt-in — pass TEST_RUNNER_\(screenshotGenerationVariable)=1 (see scripts/README.md)",
+            "Screenshot generation is opt-in — set TEST_RUNNER_\(screenshotGenerationVariable)=1 in the environment (see scripts/README.md)",
             file: file,
             line: line
         )

@@ -114,8 +114,9 @@ xcodebuild test -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iP
 >
 > **Note:** The screenshot-generating UI tests (`ScreenshotTests`,
 > `wurstfingerUITestsLaunchTests`) skip themselves unless the test runner sees
-> `GENERATE_SCREENSHOTS=1`. Pass `TEST_RUNNER_GENERATE_SCREENSHOTS=1` to
-> `xcodebuild` — `scripts/generate-screenshots.sh` does this for you.
+> `GENERATE_SCREENSHOTS=1`. Set `TEST_RUNNER_GENERATE_SCREENSHOTS=1` in the
+> environment of `xcodebuild`, not as an argument —
+> `scripts/generate-screenshots.sh` does this for you.
 
 ### Linting
 
