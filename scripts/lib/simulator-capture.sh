@@ -65,20 +65,24 @@ sim_status_bar_clear() {
 # Runs the screenshot UI test and returns xcodebuild's real exit code.
 # `$?` after the pipe is the formatter's exit code (always 0), so we recover
 # xcodebuild's via PIPESTATUS. Callers decide what a non-zero result means.
-# `TEST_RUNNER_`-prefixed settings reach the test runner's environment with the
-# prefix stripped; ScreenshotTests skip themselves without GENERATE_SCREENSHOTS.
+# xcodebuild forwards `TEST_RUNNER_`-prefixed variables from its environment to
+# the test runner, with the prefix stripped. Passed as an argument the name is a
+# build setting and never gets there; ScreenshotTests then skip themselves, which
+# xcodebuild reports as success.
+# Parallel testing is off so that the tests run on the simulator the caller
+# booted and set the status bar on, not on a clone of it.
 run_screenshot_tests() {
     local scheme="$1" destination="$2" test_target="$3" derived_data="$4"
     rm -rf "$derived_data"
     local result
     set +e
-    xcodebuild test \
+    TEST_RUNNER_GENERATE_SCREENSHOTS=1 xcodebuild test \
         -scheme "$scheme" \
         -destination "$destination" \
         -only-testing:"$test_target" \
         -derivedDataPath "$derived_data" \
+        -parallel-testing-enabled NO \
         CODE_SIGNING_ALLOWED=NO \
-        TEST_RUNNER_GENERATE_SCREENSHOTS=1 \
         2>&1 | if command -v xcpretty >/dev/null; then xcpretty --color; else cat; fi
     result=${PIPESTATUS[0]}
     set -e
