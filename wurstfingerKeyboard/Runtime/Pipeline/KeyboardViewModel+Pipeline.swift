@@ -721,6 +721,9 @@ extension KeyboardViewModel {
         return count
     }
 
+    /// Sliding left deletes backward, and sliding back right within the same
+    /// touch restores what the slide deleted. A slide that starts to the right
+    /// deletes forward.
     func handleDeleteSlide(phase: SlidePhase, key: KeyDefinition) {
         switch phase {
         case .began:
@@ -728,16 +731,26 @@ extension KeyboardViewModel {
             deleteDragResidual = 0
             deleteDragDirection = 0
             hasDeleteDragStepped = false
+            deletedTextBuffer = nil
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
             if deleteDragDirection == 0 { deleteDragDirection = deltaX }
             deleteDragResidual += deltaX
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
+                if !hasDeleteDragStepped { deletedTextBuffer = DeletedTextBuffer() }
+                deletedTextBuffer?.recordDeletion(
+                    context: textInputTarget?.documentContextBeforeInput,
+                    selectedText: textInputTarget?.selectedText
+                )
                 dispatchAction(.deleteBackward)
                 feedbackDrag()
                 hasDeleteDragStepped = true
                 deleteDragResidual += step
+            }
+            if deletedTextBuffer != nil {
+                restoreDeletedText(step: step)
+                return
             }
             while deleteDragResidual >= step {
                 dispatchAction(.deleteForward)
@@ -754,6 +767,7 @@ extension KeyboardViewModel {
             }
             isDeleteDragging = false
             deleteDragResidual = 0
+            deletedTextBuffer = nil
         case .holdRepeated:
             dispatchAction(.deleteBackward)
             feedbackDrag()
@@ -764,6 +778,25 @@ extension KeyboardViewModel {
             // space-bar feature. `SlideGestureConfiguration.delete` never
             // classifies one, so this case only keeps the switch exhaustive.
             break
+        }
+    }
+
+    /// Restores one deletion per step of a delete slide that moves back right.
+    private func restoreDeletedText(step: CGFloat) {
+        while deleteDragResidual >= step {
+            guard let text = deletedTextBuffer?.takeRestorableText(
+                context: textInputTarget?.documentContextBeforeInput
+            ) else {
+                // With nothing left, moving left again deletes after one step.
+                // Otherwise the host has not caught up, so the step stays due.
+                deleteDragResidual = deletedTextBuffer?.isEmpty == false ? step : 0
+                return
+            }
+            // Past the pipeline: compose rules must not alter restored text.
+            textInputTarget?.insertText(text)
+            refreshAutoCapitalization()
+            feedbackDrag()
+            deleteDragResidual -= step
         }
     }
 

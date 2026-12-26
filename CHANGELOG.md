@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Sliding back to the right on the delete key restores what the same slide deleted, one character per step, until the finger lifts. A slide that starts to the right still deletes forward
+
 ## v1.5.0 — 2026-12-26
 
 ### Added

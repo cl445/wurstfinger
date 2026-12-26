@@ -172,6 +172,9 @@ final class KeyboardViewModel: ObservableObject {
     var deleteDragDirection: CGFloat = 0
     /// Whether the current delete slide has already deleted something.
     var hasDeleteDragStepped = false
+    /// What the current delete slide removed and can restore. `nil` unless the
+    /// slide's first step deleted backward.
+    var deletedTextBuffer: DeletedTextBuffer?
     private var userDefaultsObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
 
