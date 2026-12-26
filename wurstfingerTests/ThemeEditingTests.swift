@@ -69,6 +69,7 @@ struct ThemeGlassToggleTests {
     @Test func togglingGlassBackgroundKeepsTheBoardColor() {
         var theme = BuiltInThemes.darkGold
         theme.id = UUID().uuidString
+        theme.setGlassBoard(false)
         let original = theme
 
         theme.setGlassBoard(true)
@@ -86,6 +87,7 @@ struct ThemeGlassToggleTests {
     @Test func eachGlassSwitchTouchesOnlyItsOwnSurface() {
         var theme = BuiltInThemes.darkGold
         theme.id = UUID().uuidString
+        theme.setGlassBoard(false)
 
         theme.setGlassKeys(true)
         #expect(theme.boardSurface == .color)
@@ -118,7 +120,7 @@ struct ThemeGlassToggleTests {
     ///
     /// Measured floor of the shipped palettes: opaque keys and boards
     /// throughout, key-vs-board 1.12:1 (Classic/Liquid Glass light), 1.23:1
-    /// (dark) and 1.26:1 (Dark Gold). A key edge is a shape cue, not text, so
+    /// (dark) and 1.26:1 (Gold dark). A key edge is a shape cue, not text, so
     /// the bar is "visibly separate", far below a WCAG text ratio — but well
     /// above the 1.0 an invisible or board-colored key produces.
     @Test(arguments: [ColorScheme.light, .dark])
@@ -233,7 +235,7 @@ struct ThemeEditingFlowTests {
     }
 
     /// The mirror of the case above, and the one the light branch is actually
-    /// exercised by: with Light=Classic, Dark=Dark Gold and the segment on
+    /// exercised by: with Light=Classic, Dark=Gold and the segment on
     /// Light, saving must not drag the dark assignment along.
     @Test func savingANewThemeWhileEditingLightTouchesOnlyTheLightSlot() {
         let slots = StyleSettingsView.slots(
@@ -341,16 +343,16 @@ struct SeparateDarkThemeTests {
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.classic.id)
     }
 
-    /// An unresolvable light slot still falls back to Classic with the flag
+    /// An unresolvable light slot still falls back to the default with the flag
     /// off — the guard must not skip the fallback along with the dark slot.
-    @Test func deletedLightThemeFallsBackToClassicWithTheFlagOff() {
+    @Test func deletedLightThemeFallsBackToTheDefaultWithTheFlagOff() {
         let resolved = ThemeStore.theme(
             lightId: "deleted-user-theme",
-            darkId: BuiltInThemes.darkGold.id,
+            darkId: BuiltInThemes.liquidGlass.id,
             hasSeparateDarkTheme: false,
             for: .light
         )
-        #expect(resolved.id == BuiltInThemes.classic.id)
+        #expect(resolved.id == BuiltInThemes.defaultTheme.id)
     }
 
     /// The invariant the light/dark segment rests on now that it is shown
@@ -506,7 +508,7 @@ struct KeyBorderToggleTests {
     /// picked pair back through the remembered border color.
     @Test func aRestoredBorderFollowsTheMergeOfTheOtherColors() {
         let pair = ThemeColor.fixed(hex: "#FF0000").replacing(.blue, in: .dark)
-        var theme = BuiltInThemes.darkGold
+        var theme = BuiltInThemes.liquidGlass
         theme.setKeyBorder(false)
         theme.setKeyBorder(true, previousColor: pair, mergedIn: .light)
         #expect(!theme.hasSeparateAppearanceColors)
@@ -624,7 +626,9 @@ struct ThemeColorReplacementTests {
     }
 
     @Test func onlyPickedPairsCountAsSeparateColors() {
-        #expect(BuiltInThemes.all.allSatisfy { !$0.hasSeparateAppearanceColors })
+        #expect(!BuiltInThemes.classic.hasSeparateAppearanceColors)
+        #expect(!BuiltInThemes.liquidGlass.hasSeparateAppearanceColors)
+        #expect(BuiltInThemes.darkGold.hasSeparateAppearanceColors)
         var theme = BuiltInThemes.classic
         theme.keyBorder = .adaptive(light: "#000000", dark: "#FFFFFF")
         #expect(theme.hasSeparateAppearanceColors)

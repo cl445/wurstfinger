@@ -118,15 +118,15 @@ enum ThemeStore {
 
     /// Resolves the theme for the given appearance from the two stored
     /// assignments, applying the fallback cascade: assigned theme → the other
-    /// assignment → Classic. This is the single source of truth for the
+    /// assignment → the default theme. This is the single source of truth for the
     /// selection; the keyboard (`DataDrivenKeyboardRootView`), its backdrop and
     /// the settings row all call it, so the tested path is the rendered path.
     ///
     /// Both ids are optional because "never assigned" is a state of its own. An
-    /// absent dark id means "same as light", never Classic: the user has not
+    /// absent dark id means "same as light", never the default: the user has not
     /// chosen a dark theme yet, and rendering one they never picked would look
-    /// like a bug. An absent light id falls back to the legacy style, see
-    /// `legacyThemeId(defaults:)`.
+    /// like a bug. An absent light id is filled in by
+    /// `unassignedThemeId(defaults:)`.
     ///
     /// `hasSeparateDarkTheme` is what makes the dark assignment *mean*
     /// anything: with it off that id is ignored and both appearances render the
@@ -143,7 +143,7 @@ enum ThemeStore {
         defaults: UserDefaults = SharedDefaults.store
     ) -> KeyboardThemeDefinition {
         theme(
-            lightId: lightId ?? legacyThemeId(defaults: defaults),
+            lightId: lightId ?? unassignedThemeId(defaults: defaults),
             darkId: darkId,
             hasSeparateDarkTheme: hasSeparateDarkTheme,
             for: colorScheme,
@@ -161,13 +161,13 @@ enum ThemeStore {
         for colorScheme: ColorScheme,
         lookup: (String) -> KeyboardThemeDefinition?
     ) -> KeyboardThemeDefinition {
-        let lightId = lightId ?? BuiltInThemes.classic.id
+        let lightId = lightId ?? BuiltInThemes.defaultTheme.id
         guard hasSeparateDarkTheme else {
-            return lookup(lightId) ?? BuiltInThemes.classic
+            return lookup(lightId) ?? BuiltInThemes.defaultTheme
         }
         let darkId = darkId ?? lightId
         let (primary, secondary) = colorScheme == .dark ? (darkId, lightId) : (lightId, darkId)
-        return lookup(primary) ?? lookup(secondary) ?? BuiltInThemes.classic
+        return lookup(primary) ?? lookup(secondary) ?? BuiltInThemes.defaultTheme
     }
 
     /// The theme for the given appearance, reading both assignments and the
@@ -251,13 +251,13 @@ enum ThemeStore {
 
     /// Removes a user theme and every slot's reference to it, so a deleted
     /// theme never leaves a slot resolving to nothing. The light slot goes back
-    /// to Classic. The dark one is cleared, which means "same as light": the
-    /// slot may be out of use, and Classic would then turn up as a dark theme
+    /// to the default. The dark one is cleared, which means "same as light": the
+    /// slot may be out of use, and the default would then turn up as a dark theme
     /// nobody chose once the split is switched on again.
     static func deleteUserTheme(id: String, defaults: UserDefaults = SharedDefaults.store) {
         writeUserThemes(userThemes(defaults: defaults).filter { $0.id != id }, defaults: defaults)
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == id {
-            defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
+            defaults.set(BuiltInThemes.defaultTheme.id, forKey: SettingsKey.selectedThemeLight.rawValue)
         }
         if defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == id {
             defaults.removeObject(forKey: SettingsKey.selectedThemeDark.rawValue)
@@ -266,14 +266,46 @@ enum ThemeStore {
 
     // MARK: - Migration
 
-    /// The theme a stored legacy `keyboardStyle` corresponds to, or nil when
-    /// there is none.
+    /// The theme to show while none is assigned: the one the legacy
+    /// `keyboardStyle` names, Classic on an install that predates themes, the
+    /// default on a new one.
+    ///
+    /// Classic was the only look for anyone who never touched the style, so an
+    /// update keeps it. Such an install is recognized by what it has stored,
+    /// see `preThemeKeys`. That holds only until this version stores one of
+    /// these settings itself, so the answer is settled before: by
+    /// `migrateIfNeeded` in the app, by `recordUnassignedTheme` in the extension.
     ///
     /// Also consulted when *reading* the selection, not just by the migration:
-    /// only the host app migrates, because without Full Access the extension
-    /// may not write to the app group. Until then the keyboard has to render
-    /// the right theme from the legacy value.
-    static func legacyThemeId(defaults: UserDefaults = SharedDefaults.store) -> String? {
+    /// without Full Access the extension may not write to the app group, and
+    /// the keyboard may well open before the host app does.
+    static func unassignedThemeId(defaults: UserDefaults = SharedDefaults.store) -> String {
+        if let legacyId = legacyThemeId(defaults: defaults) {
+            return legacyId
+        }
+        // Looked up before the record: the extension writes that one first, so
+        // whoever sees a language the extension has just stored sees the record.
+        let predatesThemes = preThemeKeys.contains { defaults.object(forKey: $0.rawValue) != nil }
+        if let recordedId = defaults.string(forKey: SettingsKey.unassignedTheme.rawValue) {
+            return recordedId
+        }
+        return predatesThemes ? BuiltInThemes.classic.id : BuiltInThemes.defaultTheme.id
+    }
+
+    /// Settings whose presence marks an install from before themes. Versions
+    /// from 1.3 on store the language on first use. Older ones store it only
+    /// when the user picks one, but report Full Access (1.2) and keep whatever
+    /// else the user changed. Aspect ratio and position are left out: the host
+    /// app registers defaults for them, so they are present on every install.
+    /// The tap intensity is what `HapticSettings` replaces `hapticEnabled` with.
+    static let preThemeKeys: [SettingsKey] = [
+        .selectedLanguageId, .keyboardFullAccess, .keyboardScale, .utilityColumnLeading, .hapticEnabled,
+        .hapticIntensityTap,
+    ]
+
+    /// The theme a stored legacy `keyboardStyle` corresponds to, or nil when
+    /// there is none.
+    private static func legacyThemeId(defaults: UserDefaults) -> String? {
         guard let legacy = defaults.string(forKey: SettingsKey.keyboardStyle.rawValue) else {
             return nil
         }
@@ -286,18 +318,33 @@ enum ThemeStore {
         }
     }
 
-    /// One-time migration from the legacy `keyboardStyle` setting to the light
-    /// theme assignment. The dark one stays absent: the user never chose it,
-    /// and absent already renders as "same as light". Run by the host app on
-    /// every launch; a second run finds no legacy value and does nothing.
+    /// Assigns the light theme once, so what `unassignedThemeId(defaults:)`
+    /// reads from the state of the install is decided for good. The dark one
+    /// stays absent: the user never chose it, and absent already renders as
+    /// "same as light".
+    ///
+    /// Run by the host app on every launch, before anything stores one of
+    /// `preThemeKeys`. A second run finds an assignment and does nothing.
     static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
-        guard let id = legacyThemeId(defaults: defaults) else { return }
         // Only seed the selection if none exists yet; if another run (or the
         // user) already set one, leave it and just drop the stale legacy key.
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil {
-            defaults.set(id, forKey: SettingsKey.selectedThemeLight.rawValue)
+            defaults.set(unassignedThemeId(defaults: defaults), forKey: SettingsKey.selectedThemeLight.rawValue)
         }
-        defaults.removeObject(forKey: SettingsKey.keyboardStyle.rawValue)
+        if defaults.object(forKey: SettingsKey.keyboardStyle.rawValue) != nil {
+            defaults.removeObject(forKey: SettingsKey.keyboardStyle.rawValue)
+        }
+    }
+
+    /// The extension's counterpart to `migrateIfNeeded`, for a keyboard that
+    /// opens before the app does. It leaves the assignment itself alone: only
+    /// the app writes that, so the two processes can never overwrite a theme
+    /// the user has just picked.
+    static func recordUnassignedTheme(defaults: UserDefaults = SharedDefaults.store) {
+        guard defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil,
+              defaults.string(forKey: SettingsKey.unassignedTheme.rawValue) == nil
+        else { return }
+        defaults.set(unassignedThemeId(defaults: defaults), forKey: SettingsKey.unassignedTheme.rawValue)
     }
 }
 

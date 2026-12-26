@@ -278,7 +278,7 @@ struct StyleSettingsView: View {
                     // to the current theme, so nothing changes until the user
                     // picks — and so picking a light theme next does not drag
                     // the dark one along.
-                    selectedThemeDark = selectedThemeDark ?? selectedThemeLight ?? BuiltInThemes.classic.id
+                    selectedThemeDark = selectedThemeDark ?? selectedThemeLight ?? BuiltInThemes.defaultTheme.id
                     // Switching the split on is a statement about the dark
                     // slot, so show it — otherwise the toggle appears to do
                     // nothing at all on a light device.
@@ -347,7 +347,7 @@ struct StyleSettingsView: View {
 
     /// The theme the gallery currently shows as selected.
     private var activeTheme: KeyboardThemeDefinition {
-        allThemes.first { $0.id == activeThemeId } ?? BuiltInThemes.classic
+        allThemes.first { $0.id == activeThemeId } ?? BuiltInThemes.defaultTheme
     }
 
     // MARK: - Cards

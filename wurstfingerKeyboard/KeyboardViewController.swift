@@ -52,6 +52,12 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         KeyboardHealthLog.shared.record("viewDidLoad.start")
 
+        // Before anything stores a setting: that is what tells an install from
+        // before themes apart from a new one.
+        if hasFullAccess {
+            ThemeStore.recordUnassignedTheme()
+        }
+
         // Set background immediately to avoid flash
         view.backgroundColor = .clear
 

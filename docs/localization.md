@@ -27,7 +27,7 @@ and "Strong" exist in the host catalog only. The theme names go the other way:
 `displayName` and `displayDescription` are declared on `KeyboardThemeDefinition`
 in `wurstfingerKeyboard/Runtime/Theme/BuiltInThemes.swift` because extension code
 reads them too — `ThemeStore.duplicate` names a copied theme after its source.
-"Classic", "Liquid Glass", "Dark Gold" and their three descriptions are
+"Classic", "Liquid Glass", "Gold" and their three descriptions are
 consequently duplicated into **both** catalogs, and a new built-in theme has to
 be translated in both.
 

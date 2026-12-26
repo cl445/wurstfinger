@@ -74,6 +74,33 @@ struct ThemeRenderingTests {
         #expect(image.fraction(inColumns: margin) { $0.red == 255 && $0.green == 255 && $0.blue == 255 } == 1)
     }
 
+    /// The appearance being edited decides what a glass board shows in the
+    /// preview, not the appearance of the device the editor runs on.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func thePreviewBackdropFollowsTheEditedAppearance(edited: ColorScheme) throws {
+        var theme = BuiltInThemes.classic
+        theme.boardSurface = .glass
+        theme.keyColor = .fixed(hex: "#FF0000")
+        let image = try snapshot(
+            ZStack {
+                (edited == .dark ? Color.white : .black).ignoresSafeArea()
+                InteractiveKeyboardPreview(
+                    width: .constant(200),
+                    appearanceOverride: edited,
+                    themeOverride: theme,
+                    compactHeight: Self.size.height
+                )
+            }
+            .environment(\.colorScheme, edited == .dark ? .light : .dark)
+        )
+        // Neither the keys nor the plain page behind the preview.
+        let isBackdrop = { (pixel: PixelBuffer.Pixel) in
+            let isGray = abs(Int(pixel.red) - Int(pixel.green)) < 8 && abs(Int(pixel.green) - Int(pixel.blue)) < 12
+            return isGray && (edited == .dark ? 20 ... 80 : 200 ... 245).contains(pixel.green)
+        }
+        #expect(image.fraction(where: isBackdrop) > 0.15)
+    }
+
     // MARK: - Helpers
 
     private static let size = CGSize(width: 360, height: 300)
