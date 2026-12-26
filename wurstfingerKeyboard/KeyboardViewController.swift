@@ -64,6 +64,12 @@ final class KeyboardViewController: UIInputViewController {
             dismissKeyboard: { [weak self] in self?.dismissKeyboard() }
         )
 
+        // Before the first language is stored: that is what tells an install
+        // from before themes apart from a new one.
+        if hasFullAccess {
+            ThemeStore.migrateIfNeeded()
+        }
+
         // Honor a pinned startup language on cold start so the keyboard always
         // opens with it. In-keyboard cycling afterwards updates the selection
         // normally (subsequent reloads follow selectedLanguageId, not the pin).

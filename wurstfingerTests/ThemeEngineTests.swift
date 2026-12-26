@@ -268,25 +268,27 @@ struct ThemeCodableTests {
         theme.id = "user-stable"
         theme.boardColor = .semantic(.systemBackground, opacity: 0.5)
         theme.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
+        theme.boardSurface = .color
+        theme.mainLabel = .fixed(hex: "#D1AA05")
         #expect(ThemeStore.writeUserThemes([theme], defaults: defaults))
 
         let stored = try #require(defaults.data(forKey: SettingsKey.userThemes.rawValue))
         let expected = [
             ##"{"schemaVersion":1,"themes":[{"boardColor":{"opacity":0.5,"token":"systemBackground","type":"semantic"}"##,
             ##""boardSurface":"color","cornerRadius":\##(Int(theme.cornerRadius))"##,
-            ##""gestureTrail":{"hex":"#D1AA05A6","type":"fixed"}"##,
-            ##""hintIconProminent":{"hex":"#FFFFFF80","type":"fixed"}"##,
-            ##""hintIconSubtle":{"hex":"#FFFFFF73","type":"fixed"}"##,
-            ##""hintLetter":{"hex":"#FFFFFFE6","type":"fixed"}"##,
-            ##""hintSymbol":{"hex":"#FFFFFFB3","type":"fixed"}"##,
+            ##""gestureTrail":{"dark":"#D1AA05A6","light":"#8A6700A6","type":"adaptive"}"##,
+            ##""hintIconProminent":{"dark":"#FFFFFF80","light":"#333A4899","type":"adaptive"}"##,
+            ##""hintIconSubtle":{"dark":"#FFFFFF73","light":"#333A488C","type":"adaptive"}"##,
+            ##""hintLetter":{"dark":"#FFFFFFE6","light":"#333A48E6","type":"adaptive"}"##,
+            ##""hintSymbol":{"dark":"#FFFFFFB3","light":"#333A48B3","type":"adaptive"}"##,
             ##""id":"user-stable""##,
-            ##""keyBorder":{"hex":"#FFFFFF1F","type":"fixed"},"keyBorderWidth":0.5"##,
+            ##""keyBorder":{"dark":"#FFFFFF1F","light":"#0000001F","type":"adaptive"},"keyBorderWidth":0.5"##,
             ##""keyColor":{"dark":"#000000","light":"#FFFFFF","type":"adaptive"}"##,
-            ##""keyColorActive":{"hex":"#4A5468","type":"fixed"}"##,
+            ##""keyColorActive":{"dark":"#4A5468","light":"#E8DFC4","type":"adaptive"}"##,
             ##""keySurface":"color""##,
             ##""mainLabel":{"hex":"#D1AA05","type":"fixed"}"##,
-            ##""name":"Dark Gold""##,
-            ##""utilityLabel":{"hex":"#FFFFFF","type":"fixed"}}]}"##,
+            ##""name":"Gold""##,
+            ##""utilityLabel":{"dark":"#FFFFFF","light":"#333A48","type":"adaptive"}}]}"##,
         ].joined(separator: ",")
         #expect(String(bytes: stored, encoding: .utf8) == expected)
     }
@@ -296,13 +298,13 @@ struct ThemeCodableTests {
 
 struct BuiltInThemeTests {
     /// The ids are API: persisted selections and future export codes
-    /// reference them. Changing one silently resets users to Classic.
+    /// reference them. Changing one silently resets users to the default.
     @Test func builtInIdsArePinned() {
         #expect(BuiltInThemes.classic.id == "classic")
         #expect(BuiltInThemes.liquidGlass.id == "liquid-glass")
         #expect(BuiltInThemes.darkGold.id == "dark-gold")
         #expect(BuiltInThemes.all.count == 3)
-        #expect(BuiltInThemes.all.map(\.id) == ["classic", "liquid-glass", "dark-gold"])
+        #expect(BuiltInThemes.all.map(\.id) == ["dark-gold", "classic", "liquid-glass"])
     }
 
     @Test func classicHasNoBorder() {
@@ -324,10 +326,22 @@ struct BuiltInThemeTests {
         #expect(KeyboardThemeDefinition.minimumBoardOpacity == 0.02)
     }
 
-    @Test func darkGoldResolvesItsFixedPalette() throws {
+    @Test func goldKeepsColorKeysOnAGlassBoard() {
         let resolved = BuiltInThemes.darkGold.resolved()
-        #expect(resolved.mainLabel == HexColor.color(from: "#D1AA05"))
-        #expect(try resolved.keyColor == #require(HexColor.color(from: "#333A48")))
+        #expect(resolved.hasGlassBoard)
+        #expect(!resolved.hasGlassKeys)
+    }
+
+    /// Letters are text: 4.5:1 is the WCAG bound, and one gold cannot reach it
+    /// on both a white and a slate key.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func goldLettersAreReadableInBothAppearances(appearance: ColorScheme) throws {
+        let gold = BuiltInThemes.darkGold
+        let key = try #require(ThemeContrast.components(of: gold.keyColor, in: appearance))
+        for label in [gold.mainLabel, gold.utilityLabel, gold.hintLetter] {
+            let color = try #require(ThemeContrast.components(of: label, in: appearance))
+            #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+        }
     }
 
     @Test func resolvingIsStable() {
@@ -371,8 +385,8 @@ struct ThemeGestureTrailTests {
     /// with a 6 %-black trail clears a 0.1 delta at an invisible 1.13:1.
     ///
     /// Measured on the shipped palettes, per appearance: Classic 2.65:1 light
-    /// and 3.56:1 dark, Dark Gold 3.06:1 in both. Classic's light-mode ink on
-    /// a near-white key is the floor, so the bound sits just under it; Dark
+    /// and 3.56:1 dark, Gold 3.06:1 dark. Classic's light-mode ink on
+    /// a near-white key is the floor, so the bound sits just under it;
     /// Gold's own tuned 3.06:1 is pinned separately below.
     @Test(arguments: [ColorScheme.light, .dark])
     func everyBuiltInTrailContrastsWithItsKeyColor(appearance: ColorScheme) throws {
@@ -385,7 +399,7 @@ struct ThemeGestureTrailTests {
         }
     }
 
-    /// The bound Dark Gold's gold was actually tuned to: 0.38 alpha reached
+    /// The bound Gold's dark palette was actually tuned to: 0.38 alpha reached
     /// only 1.95:1 and disappeared under the finger, 0.65 reaches 3.06:1.
     @Test func darkGoldTrailHoldsTheRatioItsPaletteWasTunedTo() throws {
         let key = try #require(ThemeContrast.components(of: BuiltInThemes.darkGold.keyColor, in: .dark))
@@ -406,6 +420,7 @@ struct ThemeResolverTests {
         theme.id = "user-glass-board"
         theme.boardSurface = .glass
         theme.keySurface = .color
+        theme.keyColor = .fixed(hex: "#333A48")
 
         let resolved = theme.resolved()
         #expect(!resolved.hasGlassKeys)
@@ -419,6 +434,7 @@ struct ThemeResolverTests {
         var theme = BuiltInThemes.darkGold
         theme.id = "user-glass-keys"
         theme.boardSurface = .color
+        theme.boardColor = .fixed(hex: "#252A34")
         theme.keySurface = .glass
 
         let resolved = theme.resolved()
@@ -517,10 +533,25 @@ struct ThemeMigrationTests {
         #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == "classic")
     }
 
-    @Test func migrationWithoutLegacyKeyWritesNothing() throws {
+    /// A new install starts with the default theme and stays with it once the
+    /// app has stored a language.
+    @Test func aNewInstallStartsWithTheDefaultTheme() throws {
         let defaults = try isolatedDefaults()
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
         ThemeStore.migrateIfNeeded(defaults: defaults)
-        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil)
+        _ = LanguageSettings(userDefaults: defaults)
+        ThemeStore.migrateIfNeeded(defaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
+    }
+
+    /// Whoever never picked a style has been typing on Classic; an update must
+    /// not change that, whether the keyboard or the app opens first.
+    @Test func anInstallFromBeforeThemesKeepsClassic() throws {
+        let defaults = try isolatedDefaults()
+        _ = LanguageSettings(userDefaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == BuiltInThemes.classic.id)
+        ThemeStore.migrateIfNeeded(defaults: defaults)
+        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == BuiltInThemes.classic.id)
     }
 
     /// Without Full Access the extension cannot write the migration, so the
@@ -542,6 +573,8 @@ struct ThemeMigrationTests {
 
     @Test func onlyATranslucentBoardNeedsTheBackdrop() throws {
         let defaults = try isolatedDefaults()
+        #expect(ThemeStore.needsBackdrop(defaults: defaults))
+        defaults.set("classic", forKey: SettingsKey.selectedThemeLight.rawValue)
         #expect(!ThemeStore.needsBackdrop(defaults: defaults))
         defaults.set("liquid-glass", forKey: SettingsKey.selectedThemeDark.rawValue)
         #expect(!ThemeStore.needsBackdrop(defaults: defaults))
@@ -560,12 +593,12 @@ struct ThemeMigrationTests {
         // all and the cascade below is never entered.
         defaults.set(true, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
         // Dark slot points at a nonexistent theme → falls back to the light
-        // slot, then Classic.
+        // slot, then the default.
         defaults.set("dark-gold", forKey: SettingsKey.selectedThemeLight.rawValue)
         defaults.set("deleted-user-theme", forKey: SettingsKey.selectedThemeDark.rawValue)
         #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == "dark-gold")
         defaults.set("also-gone", forKey: SettingsKey.selectedThemeLight.rawValue)
-        #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == "classic")
+        #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
     }
 
     /// The same cascade with a theme that is *stored* but no longer decodes —
@@ -663,7 +696,7 @@ struct ThemeEditingTests {
 
         ThemeStore.deleteUserTheme(id: theme.id, defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults).isEmpty)
-        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == BuiltInThemes.classic.id)
+        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == BuiltInThemes.defaultTheme.id)
         // Absent means "same as light", so an unused dark slot does not turn
         // into Classic behind the user's back.
         #expect(defaults.string(forKey: SettingsKey.selectedThemeDark.rawValue) == nil)

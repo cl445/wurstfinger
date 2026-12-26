@@ -8,6 +8,13 @@
 
 import SwiftUI
 
+extension Color {
+    /// Stands in for the background iOS draws behind a keyboard, wherever the
+    /// app shows one. It follows the environment's color scheme, so a glass
+    /// board previewed in light mode is light on a dark device too.
+    static let keyboardBackdropStandIn = Color(.systemGray5)
+}
+
 /// Scaled-down still of the keyboard as `theme` paints it: the board, the
 /// nine letter keys, the utility column and the space bar, drawn through the
 /// same resolved values and surface branches `KeyView` renders.
@@ -91,7 +98,7 @@ struct ThemeMiniature: View {
         let side = Self.keySide(forBoardWidth: width)
 
         ZStack {
-            // The app behind the keyboard, stood in for. A glass board is
+            // The system's keyboard background, stood in for. A glass board is
             // near-clear by design (#198) and a glass key samples whatever is
             // actually rendered behind it — which, without this, is the
             // settings screen's own white page. That made the glass card the
@@ -99,7 +106,7 @@ struct ThemeMiniature: View {
             // while every other card went dark. This layer follows the
             // overridden `colorScheme`, so glass has an appearance-appropriate
             // surface to pick up, the way it would on a device.
-            Color(.systemBackground)
+            Color.keyboardBackdropStandIn
             resolved.boardBackground
             grid(resolved, width: width, side: side, gap: gap)
                 .padding(inset)
