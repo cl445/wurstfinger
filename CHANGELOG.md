@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.5.0 — 2026-12-26
+
 ### Added
 
 - Keyboard themes: Classic, Liquid Glass and Dark Gold are included, and any of them can be duplicated and edited. An editor sets colors, key border, corner radius and the gesture-trail color for a theme, with a live preview, and can give light and dark their own colors. Dark Mode can use a different theme than Light Mode (#253)

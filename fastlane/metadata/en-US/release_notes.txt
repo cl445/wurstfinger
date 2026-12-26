@@ -1,19 +1,22 @@
-Version 1.4.1
+Version 1.5.0
 
 New:
-• Optional gesture trail — a soft stroke follows your finger while you swipe and fades out when you lift it. Off by default, under Settings › Gestures
-• New app icon: Liquid Glass on iOS 26, with depth on the Home Screen
+• Themes: Classic, Liquid Glass and Dark Gold are included. You can duplicate and edit any of them, with your own colors, key border, corner radius and gesture trail color, and pick a different theme for Dark Mode
+• Key Spacing: the gap between the keys can be set from 0 to 10 points. The keys stay in their place, and a tap in a gap still counts for the nearest key
+• Holding the delete key keeps deleting until you let go
+• Holding a letter key can type the capital letter instead of the digit (Settings › Long Press)
+• Western Digits: for Arabic, Persian, Urdu, Hindi and Thai, number mode can type 0–9 instead of the script's own digits
 
 Improved:
-• Fast flicks are recognized as swipes again instead of typing the key's center letter
-• Characters that could not be typed at all on the new layouts: Thai ฬ ฒ ฑ ฏ and ฿, the Japanese 、 and 。 with the small kana, the half-space in Persian and Urdu, Arabic-script punctuation, the Hindi ₹, the Hebrew ׳ and ״, and the voiced kana iteration marks ゞ and ヾ
-• č ď ě ň ř š ť ž are directly reachable: the caron now sits on the return swipe of the ^ key, replacing the stand-alone circumflex accent that swipe used to type (the ^ itself is unchanged)
-• Diagonal drags on the delete key delete instead of doing nothing
-• A long press held across a mode or language switch no longer types the old key's digit
-• Double-space types a period only on two consecutive spaces, and inserts the sentence mark of the script you are typing
-• Forward-delete and capitalize-word respect an active selection
-• Coming back from another app applies settings changed in the meantime before the first keystroke, and the app switcher no longer shows an empty gap where the keyboard was
-• VoiceOver reaches the shift, punctuation and mode keys, and offers swipe-only actions such as copy, cut, paste and hide keyboard through the rotor
-• Key labels stay inside their key at the smallest keyboard sizes
-• Size & Position was shown in English whatever the app language, and is translated now, along with 70 corrected translations
-• Leaner rendering leaves the keyboard more memory headroom
+• Liquid Glass uses the real system material on iOS 26
+• The keyboard sits a little lower, level with the system keyboard
+• Vietnamese (Telex): the tone lands on the right vowel even if you type it after the final consonant, and w shapes the whole vowel group
+• The settings with a keyboard preview work in landscape too
+
+Fixed:
+• Swipes that begin with a slight roll of the finger are recognized again, and so are short swipes on the delete key and return swipes with uneven speed
+• The space bar types a space even if your thumb slips a little
+• Auto-capitalization follows the text field and leaves login and email fields in lower case, for example
+• The gesture trail needs far less memory. Until now, its memory use could make iOS replace the keyboard with the system keyboard after a while
+• The last used language is kept even without Full Access
+• Characters that could not be typed: Urdu ہ, ھ and ۔, the Catalan middle dot, the Japanese 「」, Greek Ύ, and ₪, ₴ and ₽

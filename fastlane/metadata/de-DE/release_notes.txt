@@ -1,19 +1,22 @@
-Version 1.4.1
+Version 1.5.0
 
 Neu:
-• Optionale Wischspur — eine weiche Linie folgt dem Finger beim Wischen und blendet beim Abheben aus. Standardmäßig aus, unter Einstellungen › Gesten
-• Neues App-Icon: auf iOS 26 als Liquid Glass, mit Tiefenwirkung auf dem Home-Bildschirm
+• Themes: Klassisch, Liquid Glass und Dark Gold sind dabei. Jedes lässt sich duplizieren und bearbeiten, mit eigenen Farben, Tastenrand, Eckenradius und Farbe der Wischspur. Für den Dunkelmodus kannst du ein anderes Theme wählen
+• Tastenabstand: Die Lücke zwischen den Tasten ist von 0 bis 10 Punkt einstellbar. Die Tasten bleiben an ihrem Platz, und ein Tipp in die Lücke zählt weiter für die nächstgelegene Taste
+• Löschtaste gedrückt halten löscht fortlaufend, bis du loslässt
+• Buchstabentaste gedrückt halten tippt auf Wunsch den Großbuchstaben statt der Ziffer (Einstellungen › Langes Drücken)
+• Westliche Ziffern: Für Arabisch, Persisch, Urdu, Hindi und Thai lassen sich im Ziffernmodus 0–9 statt der eigenen Ziffern einstellen
 
 Verbessert:
-• Schnelle Wischer werden wieder als Wischgeste erkannt, statt den mittleren Buchstaben der Taste zu tippen
-• Zeichen, die auf den neuen Layouts gar nicht tippbar waren: Thai ฬ ฒ ฑ ฏ und ฿, die japanischen 、 und 。 samt kleiner Kana, das Halbleerzeichen in Persisch und Urdu, die arabische Interpunktion, das Hindi-₹, die hebräischen ׳ und ״ sowie die Kana-Wiederholungszeichen ゞ und ヾ
-• č ď ě ň ř š ť ž sind direkt erreichbar: das Hatschek liegt jetzt auf dem Rück-Wisch der ^-Taste und ersetzt dort den bisherigen alleinstehenden Zirkumflex-Akzent (das ^ selbst bleibt unverändert)
-• Diagonales Ziehen auf der Löschtaste löscht, statt gar nichts zu tun
-• Ein gehaltener Tastendruck über einen Modus- oder Sprachwechsel hinweg tippt nicht mehr die Ziffer der alten Taste
-• Doppel-Leerzeichen tippt einen Punkt nur bei zwei aufeinanderfolgenden Leerzeichen; gesetzt wird das Satzzeichen der jeweiligen Schrift
-• Vorwärtslöschen und Wort-Großschreiben berücksichtigen eine bestehende Auswahl
-• Nach dem Zurückwechseln aus einer anderen App gelten zwischenzeitlich geänderte Einstellungen ab dem ersten Anschlag, und der App-Umschalter zeigt keine leere Lücke mehr, wo die Tastatur war
-• VoiceOver erreicht Umschalt-, Satzzeichen- und Modustasten und bietet Wisch-Aktionen wie Kopieren, Ausschneiden, Einfügen und Tastatur ausblenden über den Rotor an
-• Tastenbeschriftungen bleiben auch bei der kleinsten Tastaturgröße innerhalb der Taste
-• Die Einstellung Größe & Position wurde in jeder App-Sprache auf Englisch angezeigt und ist jetzt übersetzt, dazu 70 korrigierte Übersetzungen
-• Schlankeres Rendering lässt der Tastatur mehr Speicherreserve
+• Liquid Glass nutzt auf iOS 26 das echte Systemmaterial
+• Die Tastatur sitzt etwas tiefer, auf einer Höhe mit der Systemtastatur
+• Vietnamesisch (Telex): Der Ton landet auf dem richtigen Vokal, auch wenn du ihn erst nach dem Endkonsonanten tippst, und w wirkt auf die ganze Vokalgruppe
+• Die Einstellungen mit Tastaturvorschau sind auch im Querformat bedienbar
+
+Behoben:
+• Wischer, die aus einer leichten Rollbewegung des Fingers starten, werden wieder erkannt, ebenso kurze Wischer auf der Löschtaste und Rückwischer mit ungleichem Tempo
+• Die Leertaste tippt auch dann ein Leerzeichen, wenn der Daumen dabei leicht verrutscht
+• Die Auto-Großschreibung richtet sich nach dem Textfeld und lässt zum Beispiel Anmelde- und E-Mail-Felder klein
+• Die Wischspur braucht deutlich weniger Speicher. Bisher konnte iOS die Tastatur deshalb nach einer Weile durch die Systemtastatur ersetzen
+• Die zuletzt benutzte Sprache bleibt auch ohne Vollzugriff erhalten
+• Bisher nicht tippbare Zeichen: Urdu ہ, ھ und ۔, der katalanische Mittelpunkt, die japanischen 「」, griechisches Ύ sowie ₪, ₴ und ₽
