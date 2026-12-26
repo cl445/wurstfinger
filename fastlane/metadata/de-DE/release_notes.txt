@@ -1,7 +1,7 @@
 Version 1.5.0
 
 Neu:
-• Themes: Klassisch, Liquid Glass und Dark Gold sind dabei. Jedes lässt sich duplizieren und bearbeiten, mit eigenen Farben, Tastenrand, Eckenradius und Farbe der Wischspur. Für den Dunkelmodus kannst du ein anderes Theme wählen
+• Themes: Gold, Klassisch und Liquid Glass sind dabei. Jedes lässt sich duplizieren und bearbeiten, mit eigenen Farben, Tastenrand, Eckenradius und Farbe der Wischspur. Für den Dunkelmodus kannst du ein anderes Theme wählen. Nach dem Update sieht deine Tastatur aus wie bisher, bis du ein anderes Theme auswählst
 • Tastenabstand: Die Lücke zwischen den Tasten ist von 0 bis 10 Punkt einstellbar. Die Tasten bleiben an ihrem Platz, und ein Tipp in die Lücke zählt weiter für die nächstgelegene Taste
 • Löschtaste gedrückt halten löscht fortlaufend, bis du loslässt
 • Buchstabentaste gedrückt halten tippt auf Wunsch den Großbuchstaben statt der Ziffer (Einstellungen › Langes Drücken)

@@ -189,6 +189,9 @@ struct InteractiveKeyboardPreview: View {
                 themeOverride: themeOverride?.frozen(in: appearanceOverride ?? systemColorScheme)
             )
             .frame(width: content.width, height: content.height, alignment: .top)
+            // A glass board shows what is behind it, which here would be the
+            // settings page in the device's own appearance.
+            .background(Color.keyboardBackdropStandIn)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .scaleEffect(Self.fitScale(for: content, in: proxy.size), anchor: .top)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)

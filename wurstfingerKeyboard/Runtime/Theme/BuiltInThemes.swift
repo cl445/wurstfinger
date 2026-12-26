@@ -61,34 +61,45 @@ enum BuiltInThemes {
         gestureTrail: .semantic(.primary, opacity: KeyboardConstants.GestureTrail.opacity)
     )
 
-    /// Fixed dark-slate/gold palette. Identical in light and dark mode by
-    /// design. Hint roles carry their prominence as alpha (0.9/0.7/0.5/0.45
-    /// of white), mirroring Classic's opacity hierarchy.
+    /// Golden letters on solid keys, over a glass board: white keys in light
+    /// mode, slate keys in dark. Id and symbol say "dark" although the theme
+    /// has both: stored selections use the id.
+    ///
+    /// Hint roles carry their prominence as alpha, mirroring Classic's opacity
+    /// hierarchy.
     static let darkGold = KeyboardThemeDefinition(
         id: "dark-gold",
-        name: "Dark Gold",
-        boardSurface: .color,
-        boardColor: .fixed(hex: "#252A34"),
+        name: "Gold",
+        boardSurface: .glass,
+        // Painted once a copy switches the glass board off.
+        boardColor: .adaptive(light: "#DFE1E6", dark: "#252A34"),
         keySurface: .color,
-        keyColor: .fixed(hex: "#333A48"),
-        keyColorActive: .fixed(hex: "#4A5468"),
-        keyBorder: .fixed(hex: "#FFFFFF1F"),
+        keyColor: .adaptive(light: "#FFFFFF", dark: "#333A48"),
+        keyColorActive: .adaptive(light: "#E8DFC4", dark: "#4A5468"),
+        keyBorder: .adaptive(light: "#0000001F", dark: "#FFFFFF1F"),
         keyBorderWidth: 0.5,
         cornerRadius: Double(KeyboardConstants.KeyDimensions.cornerRadius),
-        mainLabel: .fixed(hex: "#D1AA05"),
-        utilityLabel: .fixed(hex: "#FFFFFF"),
-        hintLetter: .fixed(hex: "#FFFFFFE6"),
-        hintSymbol: .fixed(hex: "#FFFFFFB3"),
-        hintIconProminent: .fixed(hex: "#FFFFFF80"),
-        hintIconSubtle: .fixed(hex: "#FFFFFF73"),
-        // Gold at 0xA6 (0.65). Measured per WCAG over the key color #333A48:
-        // gold at 0.38 reaches only 1.95:1 and disappears under the finger,
-        // 0.65 reaches 3.06:1. White at 0.38 would give a comparable 3.09:1 but
+        // Two golds, because one cannot serve both: #D1AA05 reaches 5.1:1 on
+        // the slate key but 2.2:1 on white, #8A6700 reaches 5.2:1 on white.
+        mainLabel: .adaptive(light: "#8A6700", dark: "#D1AA05"),
+        utilityLabel: .adaptive(light: "#333A48", dark: "#FFFFFF"),
+        hintLetter: .adaptive(light: "#333A48E6", dark: "#FFFFFFE6"),
+        hintSymbol: .adaptive(light: "#333A48B3", dark: "#FFFFFFB3"),
+        hintIconProminent: .adaptive(light: "#333A4899", dark: "#FFFFFF80"),
+        hintIconSubtle: .adaptive(light: "#333A488C", dark: "#FFFFFF73"),
+        // Gold at 0xA6 (0.65). Measured per WCAG over the slate key: gold at
+        // 0.38 reaches only 1.95:1 and disappears under the finger, 0.65
+        // reaches 3.06:1. White at 0.38 would give a comparable 3.09:1 but
         // collides with the already-white `utilityLabel` / `hintLetter` roles.
-        gestureTrail: .fixed(hex: "#D1AA05A6")
+        gestureTrail: .adaptive(light: "#8A6700A6", dark: "#D1AA05A6")
     )
 
-    static let all: [KeyboardThemeDefinition] = [classic, liquidGlass, darkGold]
+    /// What a new install starts with, and what a selection naming no existing
+    /// theme falls back to. A color that cannot be read falls back to Classic
+    /// instead, see `KeyboardThemeDefinition.resolved()`.
+    static let defaultTheme = darkGold
+
+    static let all: [KeyboardThemeDefinition] = [darkGold, classic, liquidGlass]
 
     static let ids: Set<String> = Set(all.map(\.id))
 
@@ -110,7 +121,7 @@ extension KeyboardThemeDefinition {
         switch id {
         case BuiltInThemes.classic.id: String(localized: "Classic")
         case BuiltInThemes.liquidGlass.id: String(localized: "Liquid Glass")
-        case BuiltInThemes.darkGold.id: String(localized: "Dark Gold")
+        case BuiltInThemes.darkGold.id: String(localized: "Gold")
         default: name
         }
     }
@@ -120,7 +131,7 @@ extension KeyboardThemeDefinition {
         switch id {
         case BuiltInThemes.classic.id: String(localized: "Traditional opaque keys")
         case BuiltInThemes.liquidGlass.id: String(localized: "Transparent glass effect (iOS 26+)")
-        case BuiltInThemes.darkGold.id: String(localized: "Dark keys with golden letters")
+        case BuiltInThemes.darkGold.id: String(localized: "Golden letters")
         default: nil
         }
     }

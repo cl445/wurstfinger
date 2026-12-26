@@ -91,17 +91,17 @@ struct KeyboardShowcaseView: View {
     }
 
     /// Explicit theme injection for screenshots: FORCE_THEME names a theme id
-    /// ("classic", "liquid-glass", "dark-gold"). Defaults to Classic so
+    /// ("classic", "liquid-glass", "dark-gold"). Defaults to the default theme so
     /// leftover simulator state can never recolor screenshot output.
     private let forcedTheme: KeyboardThemeDefinition = ProcessInfo.processInfo
         .environment["FORCE_THEME"]
-        .flatMap { BuiltInThemes.theme(id: $0) } ?? BuiltInThemes.classic
+        .flatMap { BuiltInThemes.theme(id: $0) } ?? BuiltInThemes.defaultTheme
 
     var body: some View {
         VStack(spacing: 0) {
             DataDrivenKeyboardRootView(viewModel: viewModel, themeOverride: forcedTheme)
                 .frame(maxWidth: .infinity)
-                .background(Color(.systemBackground))
+                .background(Color.keyboardBackdropStandIn)
                 // `.contain` promotes the per-key accessibilityIdentifiers into
                 // a queryable container so UI tests can find keys by slot id.
                 .accessibilityElement(children: .contain)
