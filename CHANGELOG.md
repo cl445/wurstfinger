@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value
+
 ## v1.5.0 — 2026-12-26
 
 ### Added

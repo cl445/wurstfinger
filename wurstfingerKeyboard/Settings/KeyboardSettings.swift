@@ -111,6 +111,8 @@ final class HapticSettings: ObservableObject {
 
     private let defaults: UserDefaults
     private let shouldPersist: Bool
+    /// True while `reload()` assigns values that come from the store.
+    private var isReloading = false
 
     @Published var tapIntensity: CGFloat {
         didSet {
@@ -158,8 +160,12 @@ final class HapticSettings: ObservableObject {
         }
     }
 
-    /// Reload settings from UserDefaults (e.g., after changes from host app)
+    /// Reload settings from UserDefaults (e.g., after changes from host app).
+    /// Never writes to the store: the app may save a newer value meanwhile.
     func reload() {
+        isReloading = true
+        defer { isReloading = false }
+
         let newTap = Self.loadIntensity(from: defaults, key: .hapticIntensityTap, default: Self.defaultTapIntensity)
         if abs(tapIntensity - newTap) > 0.0001 { tapIntensity = newTap }
 
@@ -189,7 +195,7 @@ final class HapticSettings: ObservableObject {
     }
 
     private func persistIfNeeded(_ value: some Any, forKey key: SettingsKey) {
-        guard shouldPersist else { return }
+        guard shouldPersist, !isReloading else { return }
         defaults.set(value, forKey: key.rawValue)
     }
 }
@@ -200,6 +206,8 @@ final class HapticSettings: ObservableObject {
 final class LayoutSettings: ObservableObject {
     private let defaults: UserDefaults
     private let shouldPersist: Bool
+    /// True while `reload()` assigns values that come from the store.
+    private var isReloading = false
 
     @Published var utilityColumnLeading: Bool {
         didSet { persistIfNeeded(utilityColumnLeading, forKey: .utilityColumnLeading) }
@@ -277,8 +285,13 @@ final class LayoutSettings: ObservableObject {
         keyboardHorizontalPosition = Self.clampPosition(savedPosition)
     }
 
-    /// Reload settings from UserDefaults
+    /// Reload settings from UserDefaults. Writes nothing back, since the app may
+    /// save a newer value meanwhile. The one exception is the one-time legacy
+    /// width migration in `loadWishWidth`.
     func reload() {
+        isReloading = true
+        defer { isReloading = false }
+
         let newUtility = defaults.object(forKey: SettingsKey.utilityColumnLeading.rawValue) as? Bool ?? false
         if utilityColumnLeading != newUtility { utilityColumnLeading = newUtility }
 
@@ -390,7 +403,7 @@ final class LayoutSettings: ObservableObject {
     }
 
     private func persistIfNeeded(_ value: some Any, forKey key: SettingsKey) {
-        guard shouldPersist else { return }
+        guard shouldPersist, !isReloading else { return }
         defaults.set(value, forKey: key.rawValue)
     }
 }
