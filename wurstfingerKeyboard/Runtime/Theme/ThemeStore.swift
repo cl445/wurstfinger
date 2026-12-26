@@ -283,10 +283,12 @@ enum ThemeStore {
         if let legacyId = legacyThemeId(defaults: defaults) {
             return legacyId
         }
+        // Looked up before the record: the extension writes that one first, so
+        // whoever sees a language the extension has just stored sees the record.
+        let predatesThemes = preThemeKeys.contains { defaults.object(forKey: $0.rawValue) != nil }
         if let recordedId = defaults.string(forKey: SettingsKey.unassignedTheme.rawValue) {
             return recordedId
         }
-        let predatesThemes = preThemeKeys.contains { defaults.object(forKey: $0.rawValue) != nil }
         return predatesThemes ? BuiltInThemes.classic.id : BuiltInThemes.defaultTheme.id
     }
 
