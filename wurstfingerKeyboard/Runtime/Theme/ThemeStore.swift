@@ -291,8 +291,10 @@ enum ThemeStore {
     /// when the user picks one, but report Full Access (1.2) and keep whatever
     /// else the user changed. Aspect ratio and position are left out: the host
     /// app registers defaults for them, so they are present on every install.
+    /// The tap intensity is what `HapticSettings` replaces `hapticEnabled` with.
     static let preThemeKeys: [SettingsKey] = [
         .selectedLanguageId, .keyboardFullAccess, .keyboardScale, .utilityColumnLeading, .hapticEnabled,
+        .hapticIntensityTap,
     ]
 
     /// The theme a stored legacy `keyboardStyle` corresponds to, or nil when
@@ -319,10 +321,14 @@ enum ThemeStore {
     /// write, in both before anything stores one of `preThemeKeys`. A second
     /// run finds an assignment and does nothing.
     static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
+        // Read before the slot is checked. App and extension may run this at the
+        // same time, and each fills the slot before it drops the legacy key: if
+        // the key is gone by the time of this read, the slot is found filled.
+        let seed = unassignedThemeId(defaults: defaults)
         // Only seed the selection if none exists yet; if another run (or the
         // user) already set one, leave it and just drop the stale legacy key.
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil {
-            defaults.set(unassignedThemeId(defaults: defaults), forKey: SettingsKey.selectedThemeLight.rawValue)
+            defaults.set(seed, forKey: SettingsKey.selectedThemeLight.rawValue)
         }
         if defaults.object(forKey: SettingsKey.keyboardStyle.rawValue) != nil {
             defaults.removeObject(forKey: SettingsKey.keyboardStyle.rawValue)

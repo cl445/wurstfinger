@@ -6,7 +6,7 @@
 
 ### Added
 
-- Keyboard themes: Gold, Classic and Liquid Glass are included, and any of them can be duplicated and edited. An editor sets colors, key border, corner radius and the gesture-trail color for a theme, with a live preview, and can give light and dark their own colors. Dark Mode can use a different theme than Light Mode. New installs start with Gold; an update keeps the look the keyboard had (#253)
+- Keyboard themes: Gold, Classic and Liquid Glass are included, and any of them can be duplicated and edited. An editor sets colors, key border, corner radius and the gesture-trail color for a theme, with a live preview, and can give light and dark their own colors. Dark Mode can use a different theme than Light Mode. New installs start with Gold; an update from 1.3 or later keeps the look the keyboard had (#253)
 - Holding the delete key deletes repeatedly until the finger lifts. Sliding out of a hold still switches to slide-delete (#313)
 - The gap between the keys can be set from 0 to 10 points under Settings › Key Spacing. Keys keep their place and stay fully tappable, and their labels scale with them (#263)
 - The naming glossary is now checkable: its vocabulary lives in `glossary.toml` with a zone per term (internal, persisted, or user-facing contract), `scripts/check_naming.py` reports every identifier that contradicts it, and `.naming-budget.json` freezes the existing backlog per file so it can shrink but never grow. Sections 7 to 9 of `docs/GLOSSARY.md` are generated from the same source, so the list of rejected spellings and the list of what is actually enforced cannot drift apart
