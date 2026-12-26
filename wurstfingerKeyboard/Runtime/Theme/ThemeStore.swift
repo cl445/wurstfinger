@@ -273,7 +273,8 @@ enum ThemeStore {
     /// Classic was the only look for anyone who never touched the style, so an
     /// update keeps it. Such an install is recognized by what it has stored,
     /// see `preThemeKeys`. That holds only until this version stores one of
-    /// these settings itself, hence `migrateIfNeeded`.
+    /// these settings itself, so the answer is settled before: by
+    /// `migrateIfNeeded` in the app, by `recordUnassignedTheme` in the extension.
     ///
     /// Also consulted when *reading* the selection, not just by the migration:
     /// without Full Access the extension may not write to the app group, and
@@ -281,6 +282,9 @@ enum ThemeStore {
     static func unassignedThemeId(defaults: UserDefaults = SharedDefaults.store) -> String {
         if let legacyId = legacyThemeId(defaults: defaults) {
             return legacyId
+        }
+        if let recordedId = defaults.string(forKey: SettingsKey.unassignedTheme.rawValue) {
+            return recordedId
         }
         let predatesThemes = preThemeKeys.contains { defaults.object(forKey: $0.rawValue) != nil }
         return predatesThemes ? BuiltInThemes.classic.id : BuiltInThemes.defaultTheme.id
@@ -317,22 +321,28 @@ enum ThemeStore {
     /// stays absent: the user never chose it, and absent already renders as
     /// "same as light".
     ///
-    /// Run on every launch by the host app, and by the extension where it may
-    /// write, in both before anything stores one of `preThemeKeys`. A second
-    /// run finds an assignment and does nothing.
+    /// Run by the host app on every launch, before anything stores one of
+    /// `preThemeKeys`. A second run finds an assignment and does nothing.
     static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
-        // Read before the slot is checked. App and extension may run this at the
-        // same time, and each fills the slot before it drops the legacy key: if
-        // the key is gone by the time of this read, the slot is found filled.
-        let seed = unassignedThemeId(defaults: defaults)
         // Only seed the selection if none exists yet; if another run (or the
         // user) already set one, leave it and just drop the stale legacy key.
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil {
-            defaults.set(seed, forKey: SettingsKey.selectedThemeLight.rawValue)
+            defaults.set(unassignedThemeId(defaults: defaults), forKey: SettingsKey.selectedThemeLight.rawValue)
         }
         if defaults.object(forKey: SettingsKey.keyboardStyle.rawValue) != nil {
             defaults.removeObject(forKey: SettingsKey.keyboardStyle.rawValue)
         }
+    }
+
+    /// The extension's counterpart to `migrateIfNeeded`, for a keyboard that
+    /// opens before the app does. It leaves the assignment itself alone: only
+    /// the app writes that, so the two processes can never overwrite a theme
+    /// the user has just picked.
+    static func recordUnassignedTheme(defaults: UserDefaults = SharedDefaults.store) {
+        guard defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil,
+              defaults.string(forKey: SettingsKey.unassignedTheme.rawValue) == nil
+        else { return }
+        defaults.set(unassignedThemeId(defaults: defaults), forKey: SettingsKey.unassignedTheme.rawValue)
     }
 }
 

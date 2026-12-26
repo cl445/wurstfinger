@@ -55,7 +55,7 @@ final class KeyboardViewController: UIInputViewController {
         // Before anything stores a setting: that is what tells an install from
         // before themes apart from a new one.
         if hasFullAccess {
-            ThemeStore.migrateIfNeeded()
+            ThemeStore.recordUnassignedTheme()
         }
 
         // Set background immediately to avoid flash

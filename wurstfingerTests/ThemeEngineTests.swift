@@ -544,6 +544,29 @@ struct ThemeMigrationTests {
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
     }
 
+    /// The keyboard may open first and store a language before the app gets to
+    /// migrate. That language must not make the new install look like an old one.
+    @Test func aNewInstallKeepsTheDefaultWhenTheKeyboardOpensFirst() throws {
+        let defaults = try isolatedDefaults()
+        ThemeStore.recordUnassignedTheme(defaults: defaults)
+        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == nil)
+        _ = LanguageSettings(userDefaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
+        ThemeStore.migrateIfNeeded(defaults: defaults)
+        #expect(defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == BuiltInThemes.defaultTheme.id)
+    }
+
+    /// The legacy style outranks what the extension recorded, and a theme the
+    /// user picked outranks both.
+    @Test func theRecordedThemeYieldsToEveryChoice() throws {
+        let defaults = try isolatedDefaults()
+        ThemeStore.recordUnassignedTheme(defaults: defaults)
+        defaults.set("liquidGlass", forKey: SettingsKey.keyboardStyle.rawValue)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.liquidGlass.id)
+        defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.classic.id)
+    }
+
     /// Versions before 1.3 store no language until the user picks one, so any
     /// other setting they left behind has to count as well.
     @Test(arguments: ThemeStore.preThemeKeys)
