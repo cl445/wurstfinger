@@ -62,8 +62,8 @@ enum BuiltInThemes {
     )
 
     /// Golden letters on solid keys, over a glass board: white keys in light
-    /// mode, slate keys in dark. Id and symbol
-    /// say "dark" although the theme has both: stored selections use the id.
+    /// mode, slate keys in dark. Id and symbol say "dark" although the theme
+    /// has both: stored selections use the id.
     ///
     /// Hint roles carry their prominence as alpha, mirroring Classic's opacity
     /// hierarchy.

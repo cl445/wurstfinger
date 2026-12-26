@@ -544,6 +544,16 @@ struct ThemeMigrationTests {
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.defaultTheme.id)
     }
 
+    /// Versions before 1.3 store no language until the user picks one, so any
+    /// other setting they left behind has to count as well.
+    @Test(arguments: ThemeStore.preThemeKeys)
+    func anySettingFromBeforeThemesKeepsClassic(key: SettingsKey) throws {
+        let defaults = try isolatedDefaults()
+        defaults.set(1, forKey: key.rawValue)
+        ThemeStore.migrateIfNeeded(defaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults).id == BuiltInThemes.classic.id)
+    }
+
     /// Whoever never picked a style has been typing on Classic; an update must
     /// not change that, whether the keyboard or the app opens first.
     @Test func anInstallFromBeforeThemesKeepsClassic() throws {

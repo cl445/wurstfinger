@@ -271,9 +271,9 @@ enum ThemeStore {
     /// default on a new one.
     ///
     /// Classic was the only look for anyone who never touched the style, so an
-    /// update keeps it. Such an install is recognized by its stored language,
-    /// which the host app writes the first time it opens. That holds only until
-    /// this version stores a language itself, hence `migrateIfNeeded`.
+    /// update keeps it. Such an install is recognized by what it has stored,
+    /// see `preThemeKeys`. That holds only until this version stores one of
+    /// these settings itself, hence `migrateIfNeeded`.
     ///
     /// Also consulted when *reading* the selection, not just by the migration:
     /// without Full Access the extension may not write to the app group, and
@@ -282,9 +282,18 @@ enum ThemeStore {
         if let legacyId = legacyThemeId(defaults: defaults) {
             return legacyId
         }
-        let isExistingInstall = defaults.string(forKey: SettingsKey.selectedLanguageId.rawValue) != nil
-        return isExistingInstall ? BuiltInThemes.classic.id : BuiltInThemes.defaultTheme.id
+        let predatesThemes = preThemeKeys.contains { defaults.object(forKey: $0.rawValue) != nil }
+        return predatesThemes ? BuiltInThemes.classic.id : BuiltInThemes.defaultTheme.id
     }
+
+    /// Settings whose presence marks an install from before themes. Versions
+    /// from 1.3 on store the language on first use. Older ones store it only
+    /// when the user picks one, but report Full Access (1.2) and keep whatever
+    /// else the user changed. Aspect ratio and position are left out: the host
+    /// app registers defaults for them, so they are present on every install.
+    static let preThemeKeys: [SettingsKey] = [
+        .selectedLanguageId, .keyboardFullAccess, .keyboardScale, .utilityColumnLeading, .hapticEnabled,
+    ]
 
     /// The theme a stored legacy `keyboardStyle` corresponds to, or nil when
     /// there is none.
@@ -307,8 +316,8 @@ enum ThemeStore {
     /// "same as light".
     ///
     /// Run on every launch by the host app, and by the extension where it may
-    /// write, in both before anything stores a language. A second run finds an
-    /// assignment and does nothing.
+    /// write, in both before anything stores one of `preThemeKeys`. A second
+    /// run finds an assignment and does nothing.
     static func migrateIfNeeded(defaults: UserDefaults = SharedDefaults.store) {
         // Only seed the selection if none exists yet; if another run (or the
         // user) already set one, leave it and just drop the stale legacy key.

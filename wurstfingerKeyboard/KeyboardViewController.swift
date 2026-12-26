@@ -52,6 +52,12 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         KeyboardHealthLog.shared.record("viewDidLoad.start")
 
+        // Before anything stores a setting: that is what tells an install from
+        // before themes apart from a new one.
+        if hasFullAccess {
+            ThemeStore.migrateIfNeeded()
+        }
+
         // Set background immediately to avoid flash
         view.backgroundColor = .clear
 
@@ -63,12 +69,6 @@ final class KeyboardViewController: UIInputViewController {
             advanceToNextInputMode: { [weak self] in self?.advanceToNextInputMode() },
             dismissKeyboard: { [weak self] in self?.dismissKeyboard() }
         )
-
-        // Before the first language is stored: that is what tells an install
-        // from before themes apart from a new one.
-        if hasFullAccess {
-            ThemeStore.migrateIfNeeded()
-        }
 
         // Honor a pinned startup language on cold start so the keyboard always
         // opens with it. In-keyboard cycling afterwards updates the selection
