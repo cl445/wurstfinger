@@ -39,7 +39,7 @@ struct ThemeRenderingTests {
             ZStack {
                 // Past the safe area too, or the bare window counts as key.
                 Color.black.ignoresSafeArea()
-                KeyView(key: space, onGesture: { _, _, _ in }, onTouchDown: {}, settings: .stock, metrics: .reference)
+                KeyView(key: space, onGesture: { _, _ in }, onTouchDown: {}, settings: .stock, metrics: .reference)
                     .frame(width: 200, height: 60)
             }
             .environment(\.keyboardTheme, BuiltInThemes.liquidGlass.resolved())

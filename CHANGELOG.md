@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Touch Correction learns where you tend to hit each key and moves the touch targets to match, while the drawn keys stay where they are. It keeps a separate profile for each way of holding the phone, shows what it has learned and whether it helps, and can be reset. Everything stays on the device. Off by default, under Settings › Touch Correction (#221)
+
 ### Fixed
 
 - A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value

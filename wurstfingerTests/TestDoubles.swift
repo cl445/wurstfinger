@@ -131,6 +131,10 @@ class InMemoryUserDefaults: UserDefaults {
         storage[defaultName] = nil
     }
 
+    override func data(forKey defaultName: String) -> Data? {
+        object(forKey: defaultName) as? Data
+    }
+
     override func string(forKey defaultName: String) -> String? {
         object(forKey: defaultName) as? String
     }

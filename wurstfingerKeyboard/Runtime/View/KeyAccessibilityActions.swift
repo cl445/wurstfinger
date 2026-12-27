@@ -19,15 +19,22 @@ import SwiftUI
 struct KeyAccessibilityActions: ViewModifier {
     let key: KeyDefinition
     let isCutAllEnabled: Bool
-    let onGesture: (KeyDefinition, GestureType, Bool) -> Void
+    let onGesture: (KeyDefinition, GestureClassification) -> Void
 
     func body(content: Content) -> some View {
         withActivation(content)
             .accessibilityActions {
                 ForEach(key.accessibilityActions(isCutAllEnabled: isCutAllEnabled), id: \.gesture) { action in
-                    Button(action.name) { onGesture(key, action.gesture, false) }
+                    Button(action.name) { onGesture(key, Self.classification(action.gesture)) }
                 }
             }
+    }
+
+    /// A synthesized activation carries no real touch, so it reports neither a
+    /// touchdown nor a feature vector: a made-up one would feed the touch-offset
+    /// learner a sample nobody typed.
+    static func classification(_ gesture: GestureType) -> GestureClassification {
+        GestureClassification(gesture: gesture, isReturn: false)
     }
 
     /// Applied only where it is needed: a key whose tap already acts keeps the
@@ -35,7 +42,7 @@ struct KeyAccessibilityActions: ViewModifier {
     @ViewBuilder
     private func withActivation(_ content: Content) -> some View {
         if let gesture = key.accessibilityActivationOverride {
-            content.accessibilityAction { onGesture(key, gesture, false) }
+            content.accessibilityAction { onGesture(key, Self.classification(gesture)) }
         } else {
             content
         }

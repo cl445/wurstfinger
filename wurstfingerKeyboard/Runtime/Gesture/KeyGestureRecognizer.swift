@@ -15,6 +15,12 @@ import SwiftUI
 struct GestureClassification {
     let gesture: GestureType
     let isReturn: Bool
+    /// Where the finger landed; feeds offset learning (`e = touchdown − center`,
+    /// §4.1). `nil` when no finger did, e.g. for an accessibility action.
+    var touchdown: KeyTouchdown?
+    /// Discriminating gesture features for telemetry (§13); `nil` when the
+    /// classification was built from synthetic features without plumbing.
+    var features: GestureFeatures?
 }
 
 /// Touch-sequence state backing `KeyGestureRecognizer`.
@@ -30,6 +36,7 @@ struct KeyGestureSequence {
     /// long press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
 
+    private var firstSampleTime: TimeInterval?
     private var lastPosition = CGPoint.zero
     private var lastSampleTime: TimeInterval?
 
@@ -52,10 +59,16 @@ struct KeyGestureSequence {
         let isTouchDown = positions.isEmpty
         if isTouchDown {
             positions.append(.zero)
+            firstSampleTime = time
         }
         appendSample(translation, time: time)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
         return isTouchDown
+    }
+
+    /// How long the finger has been down at `time`.
+    func duration(at time: TimeInterval) -> TimeInterval? {
+        firstSampleTime.map { time - $0 }
     }
 
     /// Records the final sample and classifies the completed sequence.
@@ -96,6 +109,7 @@ struct KeyGestureSequence {
     mutating func handleCancelled() {
         positions.removeAll()
         maxDisplacement = 0
+        firstSampleTime = nil
         lastPosition = .zero
         lastSampleTime = nil
         trailingGap = nil
@@ -116,6 +130,9 @@ struct KeyGestureRecognizer: ViewModifier {
     /// Key aspect ratio forwarded to the preprocessor for normalization.
     let aspectRatio: CGFloat
 
+    /// Places a touchdown on the key, independent of any resizing.
+    let touchGeometry: KeyTouchGeometry
+
     /// Called when the finger has rested on the key for
     /// `KeyboardConstants.LongPress.duration` without moving beyond
     /// `movementTolerance`. Returns whether the long press was handled; a
@@ -134,6 +151,12 @@ struct KeyGestureRecognizer: ViewModifier {
     @State private var longPress: LongPressScheduler
     /// Identifies this key's touch sequence to the shared trail recorder.
     @StateObject private var trailToken = GestureTrailToken()
+    /// The key's rendered cell, measured in the same coordinate space the drag
+    /// gesture reports its locations in. Used to place the touchdown on the
+    /// key; the gesture runs in the shared trail space (the trail needs
+    /// grid-wide points), so a cell-local `startLocation` is not available and
+    /// the cell's own frame in that space supplies the origin and the size.
+    @State private var cellFrame: CGRect = .zero
     @Binding var isActive: Bool
 
     /// True while a touch sequence is in flight. Unlike `@State`, SwiftUI
@@ -154,6 +177,7 @@ struct KeyGestureRecognizer: ViewModifier {
         onGestureRecognized: @escaping (GestureClassification) -> Void,
         onTouchDown: @escaping () -> Void,
         aspectRatio: CGFloat,
+        touchGeometry: KeyTouchGeometry = KeyTouchGeometry(),
         onLongPress: (() -> Bool)? = nil,
         trail: GestureTrailRecorder? = nil,
         isActive: Binding<Bool>,
@@ -162,6 +186,7 @@ struct KeyGestureRecognizer: ViewModifier {
         self.onGestureRecognized = onGestureRecognized
         self.onTouchDown = onTouchDown
         self.aspectRatio = aspectRatio
+        self.touchGeometry = touchGeometry
         self.onLongPress = onLongPress
         self.trail = trail
         _isActive = isActive
@@ -170,6 +195,14 @@ struct KeyGestureRecognizer: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .background(
+                GeometryReader { proxy in
+                    let frame = proxy.frame(in: GestureTrailRecorder.coordinateSpace)
+                    Color.clear
+                        .onAppear { cellFrame = frame }
+                        .onChange(of: frame) { _, newFrame in cellFrame = newFrame }
+                }
+            )
             .gesture(
                 // The coordinate space affects only `value.location`, which the
                 // trail records. `value.translation` is a delta, so the
@@ -216,11 +249,17 @@ struct KeyGestureRecognizer: ViewModifier {
                             isActive = false
                             return
                         }
-                        let classification = sequence.handleEnded(
+                        let endTime = value.time.timeIntervalSinceReferenceDate
+                        // The touchdown arrives in the shared gesture space, as
+                        // does the cell's frame.
+                        var touchdown = touchGeometry.touchdown(at: value.startLocation, inTouchCell: cellFrame)
+                        touchdown?.duration = sequence.duration(at: endTime)
+                        var classification = sequence.handleEnded(
                             translation: value.translation,
                             aspectRatio: aspectRatio,
-                            time: value.time.timeIntervalSinceReferenceDate
+                            time: endTime
                         )
+                        classification.touchdown = touchdown
                         trail?.finish(from: trailToken)
                         isActive = false
                         onGestureRecognized(classification)
@@ -342,7 +381,10 @@ struct KeyGestureRecognizer: ViewModifier {
     ) -> GestureClassification {
         func classification(gap: TimeInterval?) -> GestureClassification {
             let processed = GesturePreprocessor(config: config).preprocess(positions, trailingGap: gap)
-            return classify(features: GestureFeatures.extract(from: processed, thresholds: thresholds))
+            let features = GestureFeatures.extract(from: processed, thresholds: thresholds)
+            var classification = classify(features: features)
+            classification.features = features
+            return classification
         }
 
         let established = classification(gap: nil)

@@ -43,7 +43,7 @@ struct KeyRenderSettings: Equatable {
 /// swipe/tap/circular gesture classification.
 struct KeyView: View {
     let key: KeyDefinition
-    let onGesture: (KeyDefinition, GestureType, Bool) -> Void
+    let onGesture: (KeyDefinition, GestureClassification) -> Void
     var onTouchDown: (() -> Void)?
     var onSlide: ((KeyDefinition, SlidePhase) -> Void)?
     /// Handles a long press on this key; returns whether it dispatched an
@@ -62,6 +62,12 @@ struct KeyView: View {
     /// gap. Negative where the key is drawn beyond the cell — see
     /// `KeyboardGridLayout.keyInsets`. Defaults to zero.
     var visualInset: EdgeInsets = .init()
+
+    /// Relates the touch cell to the key's nominal place. Its compensation
+    /// moves the drawn key back when Key-Target-Resizing shifted the cell. It
+    /// is separate from `visualInset` because the touch target follows that one
+    /// and must not follow this.
+    var touchGeometry = KeyTouchGeometry()
 
     @State private var isActive = false
 
@@ -121,6 +127,7 @@ struct KeyView: View {
             // itself extends into the inter-key gaps (see
             // KeyboardGridLayout.keyInsets).
             .padding(visualInset)
+            .padding(touchGeometry.resizingCompensation)
             // Fill the cell frame imposed by KeyboardGridLayout. The layout sizes
             // rows from the same effective key height, so single-row keys are
             // unchanged while a spanning key (e.g. landscape return) grows to cover
@@ -159,7 +166,7 @@ struct KeyView: View {
         } else {
             base.modifier(KeyGestureRecognizer(
                 onGestureRecognized: { classification in
-                    onGesture(key, classification.gesture, classification.isReturn)
+                    onGesture(key, classification)
                 },
                 onTouchDown: { onTouchDown?() },
                 // Account for the spanned cell: a multi-row/-column key is not
@@ -167,6 +174,7 @@ struct KeyView: View {
                 // metrics that size the cell) by columnSpan/rowSpan (spanRatio)
                 // to classify swipes against the real geometry.
                 aspectRatio: metrics.cellAspectRatio * spanRatio,
+                touchGeometry: touchGeometry,
                 onLongPress: longPressHandler,
                 trail: gestureTrail,
                 isActive: $isActive

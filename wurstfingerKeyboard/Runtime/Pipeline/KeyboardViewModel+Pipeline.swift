@@ -132,6 +132,13 @@ extension KeyboardViewModel {
         }
         var middlewares: [ActionMiddleware] = []
 
+        // 0. Touch-offset learning: what the user typed and deleted decides
+        //    which touches count as right (§4.1). First, so it sees the action
+        //    as the user triggered it. Inert unless the feature is on.
+        middlewares.append(TouchLearningMiddleware(onAction: { [weak self] action in
+            self?.recordTouchData(for: action)
+        }))
+
         // 1. Haptic feedback — confirmation ticks for state-changing actions
         //    only. The per-keystroke tap haptic fires once at touch-down in
         //    the view layer (`feedbackTap`) and slide steps trigger their own
@@ -334,8 +341,28 @@ extension KeyboardViewModel {
     /// The long-press path uses this to decide whether the touch is consumed:
     /// a key without a long-press binding (e.g. return, globe) must keep its
     /// normal tap on release instead of being swallowed by the failed hold.
+    ///
+    /// - Parameters:
+    ///   - touchdown: where the finger landed, for offset learning (§4.1).
+    ///     `nil` from callers without a real one (accessibility actions, tests,
+    ///     internal slide-driven taps).
+    ///   - features: discriminating gesture features for telemetry (§13).
     @discardableResult
-    func handleGesture(_ gesture: GestureType, keyId: String, isReturn: Bool) -> Bool {
+    func handleGesture(
+        _ gesture: GestureType,
+        keyId: String,
+        isReturn: Bool,
+        touchdown: KeyTouchdown? = nil,
+        features: GestureFeatures? = nil
+    ) -> Bool {
+        collectingTouchData(
+            gesture, keyId: keyId, isReturn: isReturn, touchdown: touchdown, features: features
+        ) {
+            dispatchGesture(gesture, keyId: keyId, isReturn: isReturn)
+        }
+    }
+
+    private func dispatchGesture(_ gesture: GestureType, keyId: String, isReturn: Bool) -> Bool {
         guard let mode = activeModeFromDefinition else { return false }
 
         // Circular gestures: try requested direction, fall back to opposite.
@@ -394,7 +421,8 @@ extension KeyboardViewModel {
         switch type {
         case .off: false
         case .digit: handleGesture(.longPress, keyId: key.id, isReturn: false)
-        case .uppercase: typeCapitalByHolding(keyId: key.id)
+        case .uppercase:
+            collectingTouchData(.longPress, keyId: key.id) { typeCapitalByHolding(keyId: key.id) }
         }
     }
 

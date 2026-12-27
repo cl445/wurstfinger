@@ -80,6 +80,9 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.gestureTrailEnabled.rawValue, store: SharedDefaults.store)
     private var gestureTrailEnabled = false
 
+    @AppStorage(SettingsKey.isTouchOffsetEnabled.rawValue, store: SharedDefaults.store)
+    private var isTouchOffsetEnabled = false
+
     @ReportedFullAccess private var fullAccessStatus
 
     private let licenseURL = URL(string: "https://github.com/cl445/wurstfinger/blob/main/LICENSE")!
@@ -234,6 +237,17 @@ struct SettingsView: View {
                     color: .green,
                     title: "Size & Position",
                     subtitle: sizePositionDescription
+                )
+            }
+
+            NavigationLink(destination: TouchOffsetSettingsView()) {
+                SettingsRow(
+                    icon: "scope",
+                    color: .red,
+                    title: "Touch Correction",
+                    subtitle: isTouchOffsetEnabled
+                        ? String(localized: "Learning your taps")
+                        : String(localized: "Adapt targets to your taps")
                 )
             }
 
