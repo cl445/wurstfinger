@@ -81,6 +81,11 @@ struct ThemeEditorView: View {
     @State private var previousUtilityKeyColor: ThemeColor?
     @State private var previousUtilityKeyColorAlternate: ThemeColor?
 
+    /// Whether the utility keys alternated when their own color was switched
+    /// off. The kept second color alone does not tell: it may have been
+    /// switched off earlier.
+    @State private var wereUtilityKeysAlternating = false
+
     /// Whether the rarely-touched label roles are unfolded.
     @State private var areMoreColorsShown = false
 
@@ -372,8 +377,16 @@ struct ThemeEditorView: View {
                         // Keeps a second color that was switched off before.
                         previousUtilityKeyColorAlternate = theme.utilityKeyColorAlternate
                             ?? previousUtilityKeyColorAlternate
+                        wereUtilityKeysAlternating = theme.utilityKeyColorAlternate != nil
                     }
                     theme.setUtilityKeyColor(isOn, previousColor: previousUtilityKeyColor, mergedIn: mergedAppearance)
+                    if isOn, wereUtilityKeysAlternating {
+                        theme.setUtilityKeyColorAlternate(
+                            true,
+                            previousColor: previousUtilityKeyColorAlternate,
+                            mergedIn: mergedAppearance
+                        )
+                    }
                 }
             ))
 
