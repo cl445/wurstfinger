@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-/// What a theme card's menu offers. Built-ins are immutable templates, so the
-/// list is derived once (`StyleSettingsView.cardActions(for:)`) instead of
-/// being re-decided by every control — one shared builder serves both
-/// sections, which is exactly where an edit or delete entry could otherwise
-/// leak onto a built-in.
+/// What a theme card's menu offers. Built-ins cannot be deleted, only restored,
+/// so the list is derived once (`StyleSettingsView.cardActions(for:)`) instead
+/// of being re-decided by every control — one shared builder serves both
+/// sections, which is exactly where a delete entry could otherwise leak onto a
+/// built-in.
 ///
 /// Selecting is deliberately not a case: the card itself is the select
 /// control, and a menu entry for it would be a second, redundant route to the
@@ -19,6 +19,7 @@ import SwiftUI
 enum ThemeCardAction: CaseIterable {
     case edit
     case duplicate
+    case restore
     case delete
 }
 
@@ -60,11 +61,19 @@ struct StyleSettingsView: View {
         ThemeStore.userThemes(from: userThemesData)
     }
 
+    /// The built-ins as the user customized them.
+    private var includedThemes: [KeyboardThemeDefinition] {
+        ThemeStore.includedThemes(from: userThemesData)
+    }
+
     /// The theme open in the editor sheet, if any.
     @State private var editSession: ThemeEditSession?
 
     /// The user theme the card menu's delete entry is asking about.
     @State private var themePendingDeletion: KeyboardThemeDefinition?
+
+    /// The customized built-in the card menu's restore entry is asking about.
+    @State private var themePendingRestore: KeyboardThemeDefinition?
 
     /// The card a save just created, so the gallery can scroll it into view.
     @State private var themeToRevealId: String?
@@ -167,7 +176,7 @@ struct StyleSettingsView: View {
 
     /// Everything the gallery lists, built-ins first.
     private var allThemes: [KeyboardThemeDefinition] {
-        BuiltInThemes.all + userThemes
+        includedThemes + userThemes
     }
 
     /// Two columns on a phone, more on an iPad. The minimum is the width at
@@ -247,6 +256,19 @@ struct StyleSettingsView: View {
                 delete(id: theme.id)
             }
         }
+        .confirmationDialog(
+            "Discard your changes to this theme?",
+            isPresented: Binding(
+                get: { themePendingRestore != nil },
+                set: { if !$0 { themePendingRestore = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: themePendingRestore
+        ) { theme in
+            Button("Restore Default", role: .destructive) {
+                ThemeStore.restoreBuiltInTheme(id: theme.id)
+            }
+        }
     }
 
     // MARK: - Sections
@@ -303,15 +325,14 @@ struct StyleSettingsView: View {
         }
     }
 
-    /// The three compiled-in themes. They are templates: selectable and
-    /// duplicable, never editable.
+    /// The compiled-in themes, each as the user customized it.
     private var builtInSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Included")
                 .font(.headline)
 
             LazyVGrid(columns: Self.cardColumns, spacing: 16) {
-                ForEach(BuiltInThemes.all) { theme in
+                ForEach(includedThemes) { theme in
                     themeCard(theme)
                 }
             }
@@ -352,11 +373,11 @@ struct StyleSettingsView: View {
 
     // MARK: - Cards
 
-    /// The menu entries a card offers for `theme`. Built-ins are immutable
-    /// templates, so duplicating is the only route from one to a theme the
-    /// user can change.
+    /// The menu entries a card offers for `theme`. A built-in has no delete;
+    /// once it is customized it offers the way back to the original instead.
     static func cardActions(for theme: KeyboardThemeDefinition) -> [ThemeCardAction] {
-        theme.isBuiltIn ? [.duplicate] : [.edit, .duplicate, .delete]
+        guard theme.isBuiltIn else { return [.edit, .duplicate, .delete] }
+        return theme.isCustomized ? [.edit, .duplicate, .restore] : [.edit, .duplicate]
     }
 
     /// One theme card: a miniature of the board in that theme, its name, and a
@@ -521,13 +542,20 @@ struct StyleSettingsView: View {
                     )
                 )
             } label: {
-                Label("Edit", systemImage: "pencil")
+                // "Customize" says that the original stays recoverable.
+                Label(theme.isBuiltIn ? "Customize" : "Edit", systemImage: "pencil")
             }
         case .duplicate:
             Button {
                 duplicate(theme)
             } label: {
                 Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+        case .restore:
+            Button(role: .destructive) {
+                themePendingRestore = theme
+            } label: {
+                Label("Restore Default", systemImage: "arrow.counterclockwise")
             }
         case .delete:
             Button(role: .destructive) {
@@ -575,7 +603,7 @@ struct StyleSettingsView: View {
     /// must stay put — it would point at a theme that does not exist — and the
     /// editor stays open with the user's work.
     private func save(_ theme: KeyboardThemeDefinition, isNewTheme: Bool) -> Bool {
-        guard ThemeStore.saveUserTheme(theme) else { return false }
+        guard ThemeStore.saveTheme(theme) else { return false }
         applySlots(Self.slots(
             afterSaving: theme.id,
             isNewTheme: isNewTheme,
@@ -660,8 +688,7 @@ struct StyleSettingsView: View {
 ///
 /// A separate step rather than "duplicate the one you happen to have
 /// selected": creating a theme is a different intent from copying a specific
-/// one, and naming the templates is what makes "included themes are
-/// templates" visible instead of a footnote.
+/// one. The templates are the originals, whatever the user customized.
 struct ThemeTemplateChooser: View {
     /// The appearance the gallery is showing, so a template is judged in the
     /// same light the card that led here was.

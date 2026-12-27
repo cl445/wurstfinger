@@ -109,10 +109,17 @@ enum BuiltInThemes {
 }
 
 extension KeyboardThemeDefinition {
-    /// Whether this theme is compiled in. Derived from the id, never trusted
-    /// from persisted data — built-ins are not editable or deletable.
+    /// Whether this theme is compiled in, or a customized version of one that
+    /// is. Derived from the id. Built-ins can be customized but not renamed or
+    /// deleted.
     var isBuiltIn: Bool {
         BuiltInThemes.ids.contains(id)
+    }
+
+    /// Whether this is a built-in the user has changed.
+    var isCustomized: Bool {
+        guard let original = BuiltInThemes.theme(id: id) else { return false }
+        return self != original
     }
 
     /// Localized display name for built-ins; user themes show their stored

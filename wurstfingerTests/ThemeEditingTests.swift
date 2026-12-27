@@ -3,7 +3,7 @@
 //  WurstfingerTests
 //
 //  The editing rules the style screen and the theme editor are built on:
-//  built-ins are immutable templates, glass is a reversible per-surface
+//  built-ins can be customized and restored, glass is a reversible per-surface
 //  switch, and a duplicate only becomes real when it is saved.
 //
 
@@ -14,12 +14,12 @@ import Testing
 // MARK: - Card affordances
 
 struct ThemeCardActionTests {
-    @Test func builtInOffersNeitherEditNorDelete() {
-        for theme in BuiltInThemes.all {
-            let actions = StyleSettingsView.cardActions(for: theme)
-            #expect(actions == [.duplicate])
-            #expect(!actions.contains(.edit))
-            #expect(!actions.contains(.delete))
+    @Test func aBuiltInOffersRestoreOnlyOnceCustomized() {
+        for original in BuiltInThemes.all {
+            #expect(StyleSettingsView.cardActions(for: original) == [.edit, .duplicate])
+            var customized = original
+            customized.cornerRadius += 1
+            #expect(StyleSettingsView.cardActions(for: customized) == [.edit, .duplicate, .restore])
         }
     }
 
@@ -35,7 +35,9 @@ struct ThemeCardActionTests {
     @Test func everyActionIsReachableFromSomeCard() {
         var userTheme = BuiltInThemes.classic
         userTheme.id = UUID().uuidString
-        let offered = Set(StyleSettingsView.cardActions(for: BuiltInThemes.classic))
+        var customized = BuiltInThemes.classic
+        customized.cornerRadius += 1
+        let offered = Set(StyleSettingsView.cardActions(for: customized))
             .union(StyleSettingsView.cardActions(for: userTheme))
         #expect(offered == Set(ThemeCardAction.allCases))
     }
@@ -175,7 +177,7 @@ struct ThemeEditingFlowTests {
         let defaults = try isolatedDefaults()
 
         let first = StyleSettingsView.editSession(duplicating: BuiltInThemes.darkGold, defaults: defaults)
-        ThemeStore.saveUserTheme(first.theme, defaults: defaults)
+        ThemeStore.saveTheme(first.theme, defaults: defaults)
         let second = StyleSettingsView.editSession(duplicating: BuiltInThemes.darkGold, defaults: defaults)
 
         #expect(first.theme.name != second.theme.name)
@@ -186,7 +188,7 @@ struct ThemeEditingFlowTests {
         let defaults = try isolatedDefaults()
         let copy = ThemeStore.duplicate(BuiltInThemes.darkGold, existing: ThemeStore.userThemes(defaults: defaults))
 
-        ThemeStore.saveUserTheme(copy, defaults: defaults)
+        ThemeStore.saveTheme(copy, defaults: defaults)
 
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.id) == [copy.id])
     }

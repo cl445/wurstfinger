@@ -5,6 +5,7 @@
 ### Added
 
 - The theme editor can color the function keys and the space bar separately from the letter keys, in one color or two alternating ones
+- The included themes can be customized directly, and restored to their default
 
 ### Fixed
 
