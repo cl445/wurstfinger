@@ -782,6 +782,28 @@ struct ThemeEditingTests {
         #expect(ThemeStore.upsert(BuiltInThemes.classic, into: list).isEmpty)
     }
 
+    @Test func aBorderSwitchedOnAndOffIsNoCustomization() {
+        var theme = BuiltInThemes.classic
+        theme.setKeyBorder(true)
+        #expect(theme.isCustomized)
+        theme.setKeyBorder(false)
+        #expect(theme.keyBorderWidth != BuiltInThemes.classic.keyBorderWidth)
+        #expect(!theme.isCustomized)
+        #expect(ThemeStore.upsert(theme, into: []).isEmpty)
+    }
+
+    @Test func anUnknownSelectionShowsTheCustomizedDefault() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.defaultTheme
+        customized.keyColor = .fixed(hex: "#123456")
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        defaults.set("gone", forKey: SettingsKey.selectedThemeLight.rawValue)
+        for hasSeparateDarkTheme in [false, true] {
+            defaults.set(hasSeparateDarkTheme, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+            #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults) == customized)
+        }
+    }
+
     @Test func aCustomizedBuiltInReplacesTheOriginalUntilItIsRestored() throws {
         let defaults = try isolatedDefaults()
         let stored = { defaults.data(forKey: SettingsKey.userThemes.rawValue) }

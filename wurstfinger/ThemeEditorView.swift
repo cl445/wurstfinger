@@ -485,8 +485,6 @@ struct ThemeEditorView: View {
         }
     }
 
-    /// Absent while the theme is new — there is nothing persisted to delete,
-    /// and Cancel already discards it.
     /// Puts the built-in's original into the working copy, so the preview shows
     /// it and Cancel still brings the customized version back. That is why it
     /// asks no question, unlike the gallery's entry.
@@ -510,8 +508,11 @@ struct ThemeEditorView: View {
         previousKeyBorder = nil
         previousUtilityKeyColor = nil
         previousUtilityKeyColorAlternate = nil
+        wereUtilityKeysAlternating = false
     }
 
+    /// Absent while the theme is new — there is nothing persisted to delete,
+    /// and Cancel already discards it.
     @ViewBuilder private var deleteSection: some View {
         if !isNewTheme {
             Section {
