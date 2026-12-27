@@ -4,6 +4,7 @@
 
 ### Added
 
+- A new theme, Black & Yellow: yellow letters on black keys that sit close together, with function keys in two grays, inspired by MessagEase
 - The theme editor can color the function keys and the space bar separately from the letter keys, in one color or two alternating ones
 - The included themes can be customized directly, and restored to their default
 

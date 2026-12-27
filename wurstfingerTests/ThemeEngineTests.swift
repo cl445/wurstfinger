@@ -303,8 +303,9 @@ struct BuiltInThemeTests {
         #expect(BuiltInThemes.classic.id == "classic")
         #expect(BuiltInThemes.liquidGlass.id == "liquid-glass")
         #expect(BuiltInThemes.darkGold.id == "dark-gold")
-        #expect(BuiltInThemes.all.count == 3)
-        #expect(BuiltInThemes.all.map(\.id) == ["dark-gold", "classic", "liquid-glass"])
+        #expect(BuiltInThemes.blackYellow.id == "black-yellow")
+        #expect(BuiltInThemes.all.count == 4)
+        #expect(BuiltInThemes.all.map(\.id) == ["dark-gold", "black-yellow", "classic", "liquid-glass"])
     }
 
     @Test func classicHasNoBorder() {
@@ -341,6 +342,27 @@ struct BuiltInThemeTests {
         for label in [gold.mainLabel, gold.utilityLabel, gold.hintLetter] {
             let color = try #require(ThemeContrast.components(of: label, in: appearance))
             #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+        }
+    }
+
+    /// Dark and light keys share one theme here, so each label is measured
+    /// against the key it is drawn on.
+    @Test func blackYellowLabelsAreReadableOnTheirOwnKeys() throws {
+        let theme = BuiltInThemes.blackYellow
+        let utilityKeyColor = try #require(theme.utilityKeyColor)
+        let alternate = try #require(theme.utilityKeyColorAlternate)
+        let utilityLabels = [theme.utilityLabel, theme.hintIconProminent, theme.hintIconSubtle]
+        let labelsByKey: [(key: ThemeColor, labels: [ThemeColor])] = [
+            (theme.keyColor, [theme.mainLabel, theme.hintLetter, theme.hintSymbol]),
+            (utilityKeyColor, utilityLabels),
+            (alternate, utilityLabels),
+        ]
+        for (keyColor, labels) in labelsByKey {
+            let key = try #require(ThemeContrast.components(of: keyColor, in: .light))
+            for label in labels {
+                let color = try #require(ThemeContrast.components(of: label, in: .light))
+                #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+            }
         }
     }
 
@@ -798,7 +820,7 @@ struct ThemeEditingTests {
         customized.keyColor = .fixed(hex: "#123456")
         #expect(ThemeStore.saveTheme(customized, defaults: defaults))
         #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults) == customized)
-        #expect(ThemeStore.includedThemes(from: stored()) == [BuiltInThemes.darkGold, customized, BuiltInThemes.liquidGlass])
+        #expect(ThemeStore.includedThemes(from: stored()) == BuiltInThemes.all.map { $0.id == customized.id ? customized : $0 })
         #expect(ThemeStore.userThemes(defaults: defaults) == [own])
 
         ThemeStore.restoreBuiltInTheme(id: customized.id, defaults: defaults)

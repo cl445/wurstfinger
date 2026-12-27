@@ -721,7 +721,7 @@ struct ThemeTemplateChooser: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            // Three rows do not need a full-height sheet, and a half sheet
+            // Four rows do not need a full-height sheet, and a half sheet
             // keeps the gallery it came from in view.
             .presentationDetents([.medium, .large])
         }
