@@ -19,7 +19,7 @@ ANPASSEN
 • Taste halten für Zahlen oder Großbuchstaben
 • Vibration einstellbar oder aus
 
-26 Tastaturlayouts
+TASTATURLAYOUTS
 
 Arabisch, Deutsch, Englisch, Estnisch-Finnisch, Finnisch, Französisch, Griechisch, Hebräisch, Hindi, Italienisch, Japanisch (Hiragana), Japanisch (Katakana), Koreanisch, Kroatisch, Persisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Spanisch-Katalanisch, Tagalog, Thai, Ukrainisch, Urdu und Vietnamesisch (mit Telex-Eingabe)
 

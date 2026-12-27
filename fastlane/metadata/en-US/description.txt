@@ -19,7 +19,7 @@ MAKE IT YOURS
 • Hold a key for numbers or capital letters
 • Haptic feedback you can adjust or turn off
 
-26 Keyboard Layouts
+KEYBOARD LAYOUTS
 
 Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
 

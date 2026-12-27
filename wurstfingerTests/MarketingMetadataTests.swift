@@ -2,9 +2,9 @@
 //  MarketingMetadataTests.swift
 //  wurstfingerTests
 //
-//  The App Store copy and the README state the number of keyboard layouts by
-//  hand. Reads them from the repo (like LocalizationCompletenessTests) and
-//  checks the number against the registry, so a new layout cannot ship with
+//  The App Store copy and the README list the keyboard layouts by hand.
+//  Reads them from the repo (like LocalizationCompletenessTests) and checks the
+//  length of each list against the registry, so a new layout cannot ship with
 //  stale marketing copy.
 //
 
@@ -24,29 +24,30 @@ private func repoRoot(file: String = #filePath) -> URL {
 }
 
 struct MarketingMetadataTests {
-    /// Only the count is checked: the lists themselves are prose and stay a
-    /// manual review item.
+    /// Only the length is checked: the names themselves are prose and stay a
+    /// manual review item. The list is the one line that names Croatian.
     @Test(arguments: [
-        (path: "fastlane/metadata/en-US/description.txt", noun: "Keyboard Layouts"),
-        (path: "fastlane/metadata/de-DE/description.txt", noun: "Tastaturlayouts"),
-        (path: "README.md", noun: "keyboard layouts"),
+        (path: "fastlane/metadata/en-US/description.txt", listedLanguage: "Croatian"),
+        (path: "fastlane/metadata/de-DE/description.txt", listedLanguage: "Kroatisch"),
+        (path: "README.md", listedLanguage: "Croatian"),
     ])
-    func statedLayoutCountMatchesTheRegistry(file: (path: String, noun: String)) throws {
+    func layoutListIsAsLongAsTheRegistry(file: (path: String, listedLanguage: String)) throws {
         let url = repoRoot().appendingPathComponent(file.path)
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
             throw MarketingMetadataError.unreadableFile(file.path)
         }
 
-        let pattern = #"(\d+)\s+"# + NSRegularExpression.escapedPattern(for: file.noun)
-        let regex = try NSRegularExpression(pattern: pattern)
-        let ns = text as NSString
-        let match = try #require(
-            regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)),
-            "\(file.path) no longer states a number of \"\(file.noun)\""
-        )
-        let stated = try #require(Int(ns.substring(with: match.range(at: 1))))
+        let lines = text.components(separatedBy: .newlines).filter { $0.contains(file.listedLanguage) }
+        let list = try #require(lines.first, "\(file.path) no longer lists the keyboard layouts")
+        #expect(lines.count == 1, "\(file.path) names \(file.listedLanguage) on more than one line")
+
+        let listed = list
+            .replacingOccurrences(of: ", and ", with: ", ")
+            .replacingOccurrences(of: " und ", with: ", ")
+            .components(separatedBy: ", ")
+            .count
         let shipped = KeyboardRegistry.available.count
 
-        #expect(stated == shipped, "\(file.path) claims \(stated) \(file.noun), but \(shipped) layouts ship")
+        #expect(listed == shipped, "\(file.path) lists \(listed) layouts, but \(shipped) ship")
     }
 }
