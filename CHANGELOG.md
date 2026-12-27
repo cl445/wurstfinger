@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The theme editor can color the function keys and the space bar separately from the letter keys, in one color or two alternating ones
+
 ### Fixed
 
 - A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value

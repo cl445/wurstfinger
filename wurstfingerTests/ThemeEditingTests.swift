@@ -540,6 +540,48 @@ struct KeyBorderToggleTests {
     }
 }
 
+// MARK: - Utility key colors
+
+struct UtilityKeyColorToggleTests {
+    @Test func theOwnColorStartsAsTheColorTheKeysShow() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == theme.keyColor)
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == theme.resolved().keyColor)
+    }
+
+    @Test func switchingTheOwnColorOffTakesTheSecondWithIt() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == theme.utilityKeyColor)
+
+        theme.setUtilityKeyColor(false)
+        #expect(theme == BuiltInThemes.darkGold)
+    }
+
+    @Test func thereIsNoSecondColorWithoutAFirst() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == nil)
+    }
+
+    @Test func switchingBackOnRestoresThePreviousColors() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.setUtilityKeyColor(true, previousColor: pair)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair)
+        #expect(theme.utilityKeyColor == pair)
+        #expect(theme.utilityKeyColorAlternate == pair)
+
+        theme.setUtilityKeyColor(false)
+        theme.setUtilityKeyColor(true, previousColor: pair, mergedIn: .dark)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair, mergedIn: .light)
+        #expect(theme.utilityKeyColor == .fixed(hex: "#000000"))
+        #expect(theme.utilityKeyColorAlternate == .fixed(hex: "#FFFFFF"))
+    }
+}
+
 // MARK: - Color wells
 
 /// The editor's wells seed from the appearance the theme is *destined for*,

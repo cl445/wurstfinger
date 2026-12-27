@@ -443,6 +443,50 @@ struct ThemeResolverTests {
         #expect(!resolved.hasGlassBoard)
     }
 
+    @Test func utilityKeysFollowTheKeyColorUntilTheyHaveTheirOwn() {
+        var theme = BuiltInThemes.darkGold
+        theme.keyColor = .fixed(hex: "#112233")
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == HexColor.color(from: "#112233"))
+
+        theme.utilityKeyColor = .fixed(hex: "#B4B7BB")
+        for keyId in [UtilitySlot.globe, UtilitySlot.symbols, UtilitySlot.delete, UtilitySlot.return, UtilitySlot.space] {
+            #expect(theme.resolved().keyColor(forKeyId: keyId) == HexColor.color(from: "#B4B7BB"))
+        }
+        #expect(theme.resolved().keyColor(forKeyId: GridSlot.center) == HexColor.color(from: "#112233"))
+
+        theme.utilityKeyColor = .fixed(hex: "garbage")
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == HexColor.color(from: "#112233"))
+    }
+
+    @Test func utilityKeysAlternateWithASecondColor() {
+        var theme = BuiltInThemes.classic
+        theme.utilityKeyColor = .fixed(hex: "#111111")
+        theme.utilityKeyColorAlternate = .fixed(hex: "#EEEEEE")
+        let resolved = theme.resolved()
+        for keyId in [UtilitySlot.globe, UtilitySlot.delete, UtilitySlot.space] {
+            #expect(resolved.keyColor(forKeyId: keyId) == HexColor.color(from: "#111111"))
+        }
+        for keyId in [UtilitySlot.symbols, UtilitySlot.return] {
+            #expect(resolved.keyColor(forKeyId: keyId) == HexColor.color(from: "#EEEEEE"))
+        }
+        #expect(resolved.keyColor(forKeyId: GridSlot.center) == resolved.keyColor)
+    }
+
+    @Test func utilityKeyColorsSurviveStorageAndMerging() throws {
+        var theme = BuiltInThemes.darkGold
+        theme.utilityKeyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
+        theme.utilityKeyColorAlternate = .adaptive(light: "#EEEEEE", dark: "#111111")
+        let decoded = try JSONDecoder().decode(
+            KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme)
+        )
+        #expect(decoded == theme)
+
+        let merged = theme.mergingAppearanceColors(in: .dark)
+        #expect(merged.utilityKeyColor == .fixed(hex: "#000000"))
+        #expect(merged.utilityKeyColorAlternate == .fixed(hex: "#111111"))
+        #expect(merged.restoringAppearanceColors(of: theme, mergedIn: .dark) == theme)
+    }
+
     @Test func unparsableHexFallsBackToClassicRole() {
         var theme = BuiltInThemes.darkGold
         theme.mainLabel = .fixed(hex: "garbage")
