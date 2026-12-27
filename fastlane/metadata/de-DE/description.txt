@@ -9,7 +9,7 @@ FUNKTIONEN:
 • Großes 3x3-Tastenfeld - Optimiert für Daumen, nicht für Präzisionszeiger
 • Wischgesten - 8 zusätzliche Zeichen pro Taste durch Wischen
 • 26 Tastaturlayouts - Arabisch, Deutsch, Englisch, Estnisch-Finnisch, Finnisch, Französisch, Griechisch, Hebräisch, Hindi, Italienisch, Japanisch (Hiragana), Japanisch (Katakana), Koreanisch, Kroatisch, Persisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Spanisch-Katalanisch, Tagalog, Thai, Ukrainisch, Urdu und Vietnamesisch (mit Telex-Eingabe)
-• Compose-Regeln - Akzente durch Kombinationen erstellen (z.B. ' + a = á)
+• Compose-Regeln - Akzente durch Kombinationen erstellen (z.B. a, dann ´ = á)
 • Kreisbewegungen - Kreis zeichnen für Großbuchstaben
 • Cursor-Steuerung - Auf der Leertaste ziehen bewegt den Cursor, auf der Löschtaste ziehen löscht fortlaufend
 • Haptisches Feedback - Einstellbare Vibrationsintensität
@@ -22,6 +22,6 @@ DATENSCHUTZ ZUERST:
 • Kein Tracking der Wortvorhersage
 • Alle Verarbeitung findet lokal auf deinem Gerät statt
 
-Wurstfinger erfordert Training - rechne mit ein paar Tagen, um Muskelgedächtnis aufzubauen. Aber sobald du diesen Punkt überschritten hast, willst du nie wieder zurück zur Standardtastatur. Die Gesten werden zur zweiten Natur, und du tippst schneller und mit weniger Fehlern als je zuvor.
+Wurstfinger braucht Übung. Am Anfang tippst du langsam, bis deine Daumen wissen, wo die Buchstaben liegen. In der App gibt es einen Testbereich, in dem du die Gesten ausprobieren kannst.
 
 Deine Finger werden es dir danken!

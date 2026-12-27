@@ -9,7 +9,7 @@ FEATURES:
 • Large 3x3 Key Grid - Optimized for thumbs, not precision pointers
 • Swipe Gestures - Access 8 additional characters per key by swiping
 • 26 Keyboard Layouts - Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
-• Compose Rules - Create accents through combinations (e.g. ' + a = á)
+• Compose Rules - Create accents through combinations (e.g. a, then ´ = á)
 • Circular Gestures - Draw a circle for uppercase letters
 • Cursor Control - Drag on the space bar to move the cursor, drag on the delete key to erase continuously
 • Haptic Feedback - Customizable vibration intensity
@@ -22,6 +22,6 @@ PRIVACY FIRST:
 • No word prediction tracking
 • All processing happens locally on your device
 
-Wurstfinger requires training - expect a few days to build muscle memory. But once you've crossed that threshold, you'll never want to go back to a standard keyboard. The gestures become second nature, and you'll type faster and with fewer errors than ever before.
+Wurstfinger takes practice. Expect to be slow at first, until your thumbs know where the letters are. The app has a test area where you can try the gestures.
 
 Your fingers will thank you!
