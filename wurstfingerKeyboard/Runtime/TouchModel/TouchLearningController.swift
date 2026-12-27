@@ -15,7 +15,7 @@ import Foundation
 
 final class TouchLearningController {
     private let store: TouchOffsetStore
-    private let config: TouchOffsetConfig
+    private let config: TouchOffsetConfiguration
     private let tracker: AcceptanceTracker
     private let saveEvery: Int
 
@@ -34,7 +34,7 @@ final class TouchLearningController {
 
     init(
         store: TouchOffsetStore,
-        config: TouchOffsetConfig = .default,
+        config: TouchOffsetConfiguration = .default,
         window: Int = 3,
         saveEvery: Int = 8,
         isEnabled: @escaping () -> Bool,

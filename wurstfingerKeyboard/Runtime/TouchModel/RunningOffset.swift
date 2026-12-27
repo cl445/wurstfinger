@@ -30,7 +30,7 @@ struct RunningOffset: Codable, Equatable {
     /// - Returns: `true` if the sample was used, `false` if rejected by the
     ///   variance outlier gate (only active after `warmup`).
     @discardableResult
-    mutating func update(sample s: Double, config: TouchOffsetConfig) -> Bool {
+    mutating func update(sample s: Double, config: TouchOffsetConfiguration) -> Bool {
         // Variance outlier gate — only after enough samples for a stable spread.
         if count >= config.warmup, abs(s - mean) > config.kGate * spread {
             return false

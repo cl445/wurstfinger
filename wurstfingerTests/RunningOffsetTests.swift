@@ -10,7 +10,7 @@ import Testing
 @testable import WurstfingerApp
 
 struct RunningOffsetTests {
-    private let cfg = TouchOffsetConfig.default
+    private let cfg = TouchOffsetConfiguration.default
 
     @Test func convergesUnbiasedToConstantBias() {
         var o = RunningOffset(spreadPrior: cfg.spreadPrior)
@@ -47,7 +47,7 @@ struct RunningOffsetTests {
 
     @Test func nMaxGivesPlasticity() {
         // Small nMax → behaves like an EMA, old state gets overwritten.
-        let plastic = TouchOffsetConfig(
+        let plastic = TouchOffsetConfiguration(
             nMax: 5, huberC: 100, kGate: 100, betaMad: 0.05, warmup: 100,
             spreadPrior: 1.0, kappa: 8, clampFraction: 0.35, lambdaRidge: 8,
             interiorMargin: 0.10, applyOn: 12, applyOff: 6

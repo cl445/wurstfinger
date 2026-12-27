@@ -37,10 +37,10 @@ struct KeyOffsetState: Codable, Equatable {
 
 struct TouchOffsetModel {
     let regime: TouchRegime
-    let config: TouchOffsetConfig
+    let config: TouchOffsetConfiguration
     private(set) var keys: [String: KeyOffsetState]
 
-    init(regime: TouchRegime, config: TouchOffsetConfig = .default, keys: [String: KeyOffsetState] = [:]) {
+    init(regime: TouchRegime, config: TouchOffsetConfiguration = .default, keys: [String: KeyOffsetState] = [:]) {
         self.regime = regime
         self.config = config
         self.keys = keys

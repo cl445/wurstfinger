@@ -1,5 +1,5 @@
 //
-//  TouchOffsetConfig.swift
+//  TouchOffsetConfiguration.swift
 //  Wurstfinger
 //
 //  Hyperparameters for the touch-offset model (spec §4.2, §10). All spatial
@@ -9,7 +9,7 @@
 
 import Foundation
 
-struct TouchOffsetConfig: Equatable {
+struct TouchOffsetConfiguration: Equatable {
     // MARK: Estimator (§4.2 Step 1)
 
     /// Plasticity cap: above this the running mean behaves like an EMA with
@@ -46,7 +46,7 @@ struct TouchOffsetConfig: Equatable {
     /// Regime maturity below which correction is suspended again (hysteresis).
     let applyOff: Int
 
-    static let `default` = TouchOffsetConfig(
+    static let `default` = TouchOffsetConfiguration(
         nMax: 150,
         huberC: 2.0,
         kGate: 3.5,

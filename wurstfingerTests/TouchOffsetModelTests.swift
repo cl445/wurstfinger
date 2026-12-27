@@ -53,7 +53,7 @@ struct TouchOffsetModelTests {
             model.learn(keyId: "A", posU: 0.5, posV: 0.5, sampleX: 0.5, sampleY: 0.5)
         }
         let m = magnitude(model.offset(forKeyId: "A"))
-        #expect(m <= TouchOffsetConfig.default.clampFraction + 1e-6)
+        #expect(m <= TouchOffsetConfiguration.default.clampFraction + 1e-6)
         #expect(m > 0.25) // it did grow substantially before clamping
     }
 

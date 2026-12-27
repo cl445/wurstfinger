@@ -77,7 +77,7 @@ final class TouchOffsetStore {
 
 extension TouchOffsetModel {
     /// Builds a model for `regime` from a persisted snapshot.
-    init(regime: TouchRegime, config: TouchOffsetConfig = .default, snapshot: TouchOffsetSnapshot) {
+    init(regime: TouchRegime, config: TouchOffsetConfiguration = .default, snapshot: TouchOffsetSnapshot) {
         self.init(regime: regime, config: config, keys: snapshot.regimes[regime.key] ?? [:])
     }
 

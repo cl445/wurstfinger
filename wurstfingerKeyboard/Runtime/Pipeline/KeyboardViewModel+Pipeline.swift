@@ -363,7 +363,7 @@ extension KeyboardViewModel {
     func currentTouchCorrectionOffsets() -> [String: CGVector] {
         guard isTouchOffsetEnabled else { return [:] }
         let model = touchLearning.model(for: currentTouchRegime)
-        guard model.maturity >= TouchOffsetConfig.default.applyOn else { return [:] }
+        guard model.maturity >= TouchOffsetConfiguration.default.applyOn else { return [:] }
         return model.allOffsets()
     }
 
