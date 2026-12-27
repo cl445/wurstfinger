@@ -10,6 +10,16 @@
 import XCTest
 
 final class TouchOffsetSettingsUITests: XCTestCase {
+    /// Settings rows are created lazily, so one below the fold is missing from
+    /// the accessibility hierarchy until it is scrolled into view.
+    @MainActor
+    private func scrollToElement(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 6) {
+        _ = element.waitForExistence(timeout: 2)
+        for _ in 0 ..< maxSwipes where !element.isHittable {
+            app.swipeUp()
+        }
+    }
+
     @MainActor
     func testTouchCorrectionPageShowsControls() {
         // Force English so the assertions are locale-independent (the simulator
@@ -25,7 +35,8 @@ final class TouchOffsetSettingsUITests: XCTestCase {
         settingsTab.tap()
 
         let row = app.staticTexts["Touch Correction"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Touch Correction row missing")
+        scrollToElement(row, in: app)
+        XCTAssertTrue(row.isHittable, "Touch Correction row missing")
         row.tap()
 
         XCTAssertTrue(
