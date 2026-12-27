@@ -2,8 +2,9 @@
 //  KeyboardViewModel+TouchLearning.swift
 //  Wurstfinger
 //
-//  Connects the learned touch-offset correction (docs/touch-offset-correction.md)
-//  to the keyboard: what is collected, in which regime, and what is applied.
+//  Connects the learned corrections of taps and swipes
+//  (docs/touch-offset-correction.md) to the keyboard: what is collected, in
+//  which regime, and what is applied.
 //
 
 import CoreGraphics
@@ -18,11 +19,16 @@ extension KeyboardViewModel {
         sharedDefaults.bool(forKey: SettingsKey.isTouchOffsetEnabled.rawValue)
     }
 
+    /// Whether the learned swipe-sector bias correction is enabled (§14.4).
+    var isSwipeBiasEnabled: Bool {
+        sharedDefaults.bool(forKey: SettingsKey.isSwipeBiasEnabled.rawValue)
+    }
+
     /// Whether touches on this keyboard say something about the user's typing.
     /// Those on a preview in the host app do not, and VoiceOver activates a key
     /// with a synthesized touch in its exact center.
     var isTouchDataCollected: Bool {
-        isTouchOffsetEnabled && shouldPersistSettings && !UIAccessibility.isVoiceOverRunning
+        (isTouchOffsetEnabled || isSwipeBiasEnabled) && shouldPersistSettings && !UIAccessibility.isVoiceOverRunning
     }
 
     /// The active learning regime (§3.1/§6.3). Posture is read fresh from
@@ -85,6 +91,23 @@ extension KeyboardViewModel {
         objectWillChange.send()
     }
 
+    /// The direction a swipe was meant to have: its measured angle, rotated back
+    /// by the learned bias (§14.3). The gesture itself if it is no swipe, the
+    /// feature is off or the regime is not mature yet.
+    func correctedSwipeGesture(
+        _ gesture: GestureType, keyId: String, isReturn: Bool, features: GestureFeatures?
+    ) -> GestureType {
+        guard isSwipeBiasEnabled, gesture.isSwipe, let features, let mode = activeModeFromDefinition else {
+            return gesture
+        }
+        let model = touchLearning.swipeModel(for: currentTouchRegime)
+        guard model.maturity >= model.config.applyOn else { return gesture }
+        let corrected = model.correctedGesture(measuredAngle: features.maxDisplacementAngle)
+        // A direction that does nothing on this key is not what the user meant.
+        let chain = isReturn ? returnSwipeResolverChain : resolverChain
+        return chain?.resolve(keyId: keyId, gesture: corrected, in: mode) == nil ? gesture : corrected
+    }
+
     // MARK: - Collection
 
     /// Runs `dispatch` for a gesture and records the gesture together with the
@@ -116,10 +139,15 @@ extension KeyboardViewModel {
         telemetry.recordGesture(
             gesture, isReturn: isReturn, features: features, touchdown: touchdown, characterCount: characterCount
         )
-        // Only taps are learned from: a swipe starts off-center on purpose.
+        // Offsets are learned from taps only: a swipe starts off-center on
+        // purpose. Swipes, return swipes included, teach the bias of their sector.
         if gesture == .tap, !isReturn, let touchdown {
             touchLearning.recordTap(
                 keyId: keyId, touchdown: touchdown, keyPosition: keyPosition, characterCount: characterCount
+            )
+        } else if gesture.isSwipe, let features {
+            touchLearning.recordSwipe(
+                sector: gesture, measuredAngle: features.maxDisplacementAngle, characterCount: characterCount
             )
         } else {
             touchLearning.recordOtherInput(characterCount: characterCount)

@@ -101,6 +101,9 @@ enum SettingsKey: String, CaseIterable {
     /// active learning regime. Explicit choice, not auto-detected; default
     /// `oneThumbRight`. See §3.1/§6.3.
     case touchOffsetPosture
+    /// Toggle for the learned swipe-sector bias correction (default off).
+    /// See `docs/touch-offset-correction.md` §14.
+    case isSwipeBiasEnabled
 }
 
 // MARK: - Haptic Settings
