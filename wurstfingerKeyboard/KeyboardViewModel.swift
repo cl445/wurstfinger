@@ -175,6 +175,8 @@ final class KeyboardViewModel: ObservableObject {
     /// What the current delete slide removed and can restore. `nil` unless the
     /// slide's first step deleted backward.
     var deletedTextBuffer: DeletedTextBuffer?
+    /// Steps back to the right whose restoration the host has yet to confirm.
+    var owedRestorationCount = 0
     private var userDefaultsObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
 

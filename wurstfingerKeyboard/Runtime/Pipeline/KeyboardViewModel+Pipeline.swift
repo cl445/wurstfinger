@@ -732,6 +732,7 @@ extension KeyboardViewModel {
             deleteDragDirection = 0
             hasDeleteDragStepped = false
             deletedTextBuffer = nil
+            owedRestorationCount = 0
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
             if deleteDragDirection == 0 { deleteDragDirection = deltaX }
@@ -739,6 +740,8 @@ extension KeyboardViewModel {
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
                 if !hasDeleteDragStepped { deletedTextBuffer = DeletedTextBuffer() }
+                // Turning left deletes at once instead of working off the debt.
+                owedRestorationCount = 0
                 deletedTextBuffer?.recordDeletion(
                     context: textInputTarget?.documentContextBeforeInput,
                     selectedText: textInputTarget?.selectedText
@@ -749,7 +752,11 @@ extension KeyboardViewModel {
                 deleteDragResidual += step
             }
             if deletedTextBuffer != nil {
-                restoreDeletedText(step: step)
+                while deleteDragResidual >= step {
+                    owedRestorationCount += 1
+                    deleteDragResidual -= step
+                }
+                restoreOwedText()
                 return
             }
             while deleteDragResidual >= step {
@@ -765,9 +772,11 @@ extension KeyboardViewModel {
                 dispatchAction(deleteDragDirection > 0 ? .deleteForward : .deleteBackward)
                 feedbackDrag()
             }
+            if phase == .ended { restoreOwedText() }
             isDeleteDragging = false
             deleteDragResidual = 0
             deletedTextBuffer = nil
+            owedRestorationCount = 0
         case .holdRepeated:
             dispatchAction(.deleteBackward)
             feedbackDrag()
@@ -781,22 +790,25 @@ extension KeyboardViewModel {
         }
     }
 
-    /// Restores one deletion per step of a delete slide that moves back right.
-    private func restoreDeletedText(step: CGFloat) {
-        while deleteDragResidual >= step {
+    /// Restores one deletion per owed step, as far as the host's context
+    /// confirms what is missing. A host that lags confirms one at a time, so
+    /// the rest stays owed until the next event of the slide.
+    private func restoreOwedText() {
+        while owedRestorationCount > 0 {
             guard let text = deletedTextBuffer?.takeRestorableText(
                 context: textInputTarget?.documentContextBeforeInput
-            ) else {
-                // With nothing left, moving left again deletes after one step.
-                // Otherwise the host has not caught up, so the step stays due.
-                deleteDragResidual = deletedTextBuffer?.isEmpty == false ? step : 0
-                return
-            }
+            ) else { break }
             // Past the pipeline: compose rules must not alter restored text.
             textInputTarget?.insertText(text)
             refreshAutoCapitalization()
             feedbackDrag()
-            deleteDragResidual -= step
+            owedRestorationCount -= 1
+        }
+        if deletedTextBuffer?.isEmpty != false {
+            // Travel with nothing left to restore counts for nothing, so moving
+            // left again deletes after one step.
+            owedRestorationCount = 0
+            deleteDragResidual = min(deleteDragResidual, 0)
         }
     }
 

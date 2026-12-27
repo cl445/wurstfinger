@@ -95,6 +95,93 @@ struct DeleteSlideRestoreTests {
     }
 }
 
+/// Applies edits at once, but reports them only after `catchUp()`.
+private final class LaggingTextTarget: TextInputTarget {
+    private(set) var text: String
+    private(set) var documentContextBeforeInput: String?
+    let documentContextAfterInput: String? = nil
+    let selectedText: String? = nil
+    let hasFullAccess = false
+
+    init(text: String) {
+        self.text = text
+        documentContextBeforeInput = text
+    }
+
+    func catchUp() {
+        documentContextBeforeInput = text
+    }
+
+    func insertText(_ text: String) {
+        self.text += text
+    }
+
+    func deleteBackward() {
+        _ = text.popLast()
+    }
+
+    func adjustTextPosition(byCharacterOffset _: Int) {}
+}
+
+/// A quick slide back covers several steps in one event, while the host has
+/// only confirmed the first of them.
+@Suite(.serialized)
+struct DeleteSlideRestoreOnSlowHostTests {
+    private let step = KeyboardConstants.DeleteGestures.dragStep
+
+    /// Deletes "hello" down to "h", then slides back three steps at once.
+    private func slideBackQuickly() throws -> (KeyboardViewModel, KeyDefinition, LaggingTextTarget) {
+        let vm = KeyboardViewModel(userDefaults: InMemoryUserDefaults(), shouldPersistSettings: false)
+        let target = LaggingTextTarget(text: "hello")
+        vm.bindTextInputTarget(target)
+        vm.loadDefinition(for: "de_DE")
+        let key = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.delete))
+        vm.handleSlide(key, phase: .began)
+        vm.handleSlide(key, phase: .changed(deltaX: -step * 4))
+        target.catchUp()
+        vm.handleSlide(key, phase: .changed(deltaX: step * 3))
+        #expect(target.text == "he")
+        target.catchUp()
+        return (vm, key, target)
+    }
+
+    @Test(arguments: [CGFloat(1), -1])
+    func everyStepIsRestoredOnceTheHostCatchesUp(nudge: CGFloat) throws {
+        let (vm, key, target) = try slideBackQuickly()
+        // The finger barely moves, to either side.
+        vm.handleSlide(key, phase: .changed(deltaX: nudge))
+        target.catchUp()
+        vm.handleSlide(key, phase: .changed(deltaX: nudge))
+        #expect(target.text == "hell")
+        target.catchUp()
+        // Three steps back restore three characters, not more.
+        vm.handleSlide(key, phase: .changed(deltaX: nudge))
+        #expect(target.text == "hell")
+    }
+
+    @Test func turningLeftDeletesAfterOneStep() throws {
+        let (vm, key, target) = try slideBackQuickly()
+        vm.handleSlide(key, phase: .changed(deltaX: -step))
+        #expect(target.text == "h")
+        target.catchUp()
+        // The steps still due are dropped with the turn.
+        vm.handleSlide(key, phase: .changed(deltaX: 1))
+        #expect(target.text == "h")
+    }
+
+    @Test func liftingRestoresAStepTheHostHasConfirmed() throws {
+        let (vm, key, target) = try slideBackQuickly()
+        vm.handleSlide(key, phase: .ended)
+        #expect(target.text == "hel")
+    }
+
+    @Test func aCancelledSlideRestoresNothingMore() throws {
+        let (vm, key, target) = try slideBackQuickly()
+        vm.handleSlide(key, phase: .cancelled)
+        #expect(target.text == "he")
+    }
+}
+
 /// The buffer against hosts whose context lags or differs from the plain case.
 struct DeletedTextBufferTests {
     private func buffer(deleting contexts: [String?]) -> DeletedTextBuffer {
