@@ -9,7 +9,7 @@
 
 import Foundation
 
-struct TouchOffsetConfiguration: Equatable {
+struct TouchOffsetConfiguration: Equatable, RunningEstimatorConfiguration {
     // MARK: Estimator (§4.2 Step 1)
 
     /// Plasticity cap: above this the running mean behaves like an EMA with

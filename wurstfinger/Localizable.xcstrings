@@ -32801,6 +32801,417 @@
           }
         }
       }
+    },
+    "Learns the angle by which your swipes tend to miss their direction and rotates them back, so a swipe close to the next direction still types what you meant.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتعلّم الزاوية التي تنحرف بها تمريراتك عادةً عن اتجاهها ويعيد تدويرها، فتكتب التمريرة القريبة من الاتجاه المجاور ما قصدته."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernt, um welchen Winkel deine Wischgesten meist von ihrer Richtung abweichen, und dreht sie zurück. So schreibt auch eine Geste nahe der Nachbarrichtung, was du gemeint hast."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μαθαίνει κατά ποια γωνία αποκλίνουν συνήθως οι σαρώσεις σας από την κατεύθυνσή τους και τις στρέφει πίσω, ώστε μια σάρωση κοντά στη διπλανή κατεύθυνση να γράφει αυτό που εννοούσατε."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprende el ángulo con el que tus deslizamientos suelen desviarse de su dirección y los gira de vuelta, para que un deslizamiento cercano a la dirección contigua escriba lo que querías."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زاویه‌ای را که کشیدن‌های شما معمولاً از جهتشان منحرف می‌شوند یاد می‌گیرد و آن‌ها را برمی‌گرداند تا کشیدنِ نزدیک به جهت کناری هم همان چیزی را بنویسد که منظورتان بود."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppii, missä kulmassa pyyhkäisysi yleensä poikkeavat suunnastaan, ja kiertää ne takaisin, jotta lähellä viereistä suuntaa oleva pyyhkäisykin kirjoittaa sen, mitä tarkoitit."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inaalam kung gaano karaming anggulo karaniwang lumilihis ang mga swipe mo sa direksyon nito at ibinabalik ang ikot, para ang swipe na malapit sa katabing direksyon ay mag-type pa rin ng gusto mo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprend l'angle dont vos balayages s'écartent généralement de leur direction et les redresse, pour qu'un balayage proche de la direction voisine saisisse quand même ce que vous vouliez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לומד באיזו זווית ההחלקות שלך נוטות לסטות מהכיוון שלהן ומסובב אותן בחזרה, כך שגם החלקה קרובה לכיוון הסמוך תקליד את מה שהתכוונת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सीखता है कि आपके स्वाइप आम तौर पर अपनी दिशा से कितने कोण पर भटकते हैं और उन्हें वापस घुमाता है, ताकि बगल की दिशा के करीब वाला स्वाइप भी वही टाइप करे जो आप चाहते थे।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uči za koji kut tvoji prijelazi obično odstupaju od svojeg smjera i zakreće ih natrag, pa i prijelaz blizu susjednog smjera upisuje ono što si htio."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impara l'angolo di cui i tuoi scorrimenti tendono a deviare dalla direzione e li ruota indietro, così anche uno scorrimento vicino alla direzione accanto scrive ciò che intendevi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプが本来の方向からずれがちな角度を学習して元に戻します。隣の方向に近いスワイプでも、意図した文字が入力されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스와이프가 원래 방향에서 주로 벗어나는 각도를 학습해 되돌립니다. 옆 방향에 가까운 스와이프도 의도한 대로 입력됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uczy się, o jaki kąt Twoje przesunięcia zwykle odbiegają od swojego kierunku, i obraca je z powrotem, dzięki czemu przesunięcie bliskie sąsiedniego kierunku nadal wpisuje to, co chcesz."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprende o ângulo com que os seus deslizes costumam desviar-se da direção e roda-os de volta, para que um deslize próximo da direção vizinha escreva o que pretendia."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изучает, на какой угол ваши свайпы обычно отклоняются от своего направления, и поворачивает их обратно, чтобы свайп рядом с соседним направлением вводил то, что вы имели в виду."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär sig med vilken vinkel dina svep brukar avvika från sin riktning och vrider tillbaka dem, så att även ett svep nära grannriktningen skriver det du menade."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เรียนรู้มุมที่การปัดของคุณมักเบี่ยงจากทิศทางและหมุนกลับ เพื่อให้การปัดที่ใกล้ทิศทางข้างเคียงยังพิมพ์สิ่งที่คุณต้องการ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вивчає, на який кут ваші свайпи зазвичай відхиляються від свого напрямку, і повертає їх назад, щоб свайп поруч із сусіднім напрямком вводив те, що ви мали на увазі."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیکھتا ہے کہ آپ کے سوائپ عموماً اپنی سمت سے کتنے زاویے پر ہٹتے ہیں اور انہیں واپس گھماتا ہے، تاکہ ساتھ والی سمت کے قریب سوائپ بھی وہی لکھے جو آپ چاہتے تھے۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Học góc mà các lần vuốt của bạn thường lệch khỏi hướng và xoay chúng trở lại, để một lần vuốt gần hướng bên cạnh vẫn gõ đúng điều bạn muốn."
+          }
+        }
+      }
+    },
+    "Swipes learned for this posture: %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التمريرات المُتعلَّمة لوضعية اليد هذه: %lld."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelernte Wischgesten für diese Handhaltung: %lld."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σαρώσεις που έχουν μαθευτεί για αυτόν τον τρόπο πληκτρολόγησης: %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizamientos aprendidos para esta postura: %lld."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کشیدن‌های آموخته‌شده برای این حالت دست: %lld."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tälle otteelle opittuja pyyhkäisyjä: %lld."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mga swipe na natutunan para sa posturang ito: %lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayages appris pour cette posture : %lld."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלקות שנלמדו לתנוחה הזו: %lld."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस मुद्रा के लिए सीखे गए स्वाइप: %lld।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučeni prijelazi za ovaj način tipkanja: %lld."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorrimenti appresi per questa postura: %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この持ち方で学習したスワイプ数: %lld。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 자세에서 학습한 스와이프 수: %lld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesunięcia zapamiętane dla tego sposobu pisania: %lld."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizes aprendidos para esta postura: %lld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изучено свайпов для этого способа набора: %lld."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inlärda svep för det här greppet: %lld."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการปัดที่เรียนรู้สำหรับท่าพิมพ์นี้: %lld"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вивчено свайпів для цього способу набору: %lld."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہاتھ کی اس پوزیشن کے لیے سیکھے گئے سوائپ: %lld۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số lần vuốt đã học cho tư thế này: %lld."
+          }
+        }
+      }
+    },
+    "Correct my swipes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصحيح تمريراتي"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meine Wischgesten korrigieren"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διόρθωση των σαρώσεών μου"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corregir mis deslizamientos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اصلاح کشیدن‌های من"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korjaa pyyhkäisyjäni"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itama ang mga swipe ko"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriger mes balayages"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תיקון ההחלקות שלי"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरे स्वाइप सुधारें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ispravljaj moje prijelaze"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correggi i miei scorrimenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプを補正する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 스와이프 보정"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koryguj moje przesunięcia"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrigir os meus deslizes"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Корректировать мои свайпы"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrigera mina svep"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปรับแก้การปัดของฉัน"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коригувати мої свайпи"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میرے سوائپ درست کریں"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiệu chỉnh cử chỉ vuốt của tôi"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

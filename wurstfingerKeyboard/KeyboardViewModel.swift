@@ -187,12 +187,14 @@ final class KeyboardViewModel: ObservableObject {
         )
     }
 
-    /// Learns the per-key touch-offset correction (spec §4.1, §5). Lazy so its
-    /// closures can capture `self`, and so that a keyboard with the feature
-    /// off never loads the model.
+    /// Learns the per-key touch-offset correction (spec §4.1, §5) and the
+    /// per-sector swipe bias (§14). Lazy so its closures can capture `self`,
+    /// and so that a keyboard with both features off never loads the models.
     lazy var touchLearning: TouchLearningController = .init(
         store: TouchOffsetStore(location: touchDataLocation),
-        isEnabled: { [weak self] in self?.isTouchDataCollected ?? false },
+        swipeStore: SwipeBiasStore(location: touchDataLocation),
+        isEnabled: { [weak self] in self.map { $0.isTouchDataCollected && $0.isTouchOffsetEnabled } ?? false },
+        isSwipeBiasEnabled: { [weak self] in self.map { $0.isTouchDataCollected && $0.isSwipeBiasEnabled } ?? false },
         currentRegime: { [weak self] in self?.currentTouchRegime ?? .fallback },
         onLearn: { [weak self] in self?.publishTouchCorrectionIfNeeded() }
     )

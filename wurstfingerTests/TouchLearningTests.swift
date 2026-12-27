@@ -64,12 +64,15 @@ struct TouchLearningControllerTests {
     private let rightOfCenter = KeyTouchdown(position: CGPoint(x: 0.65, y: 0.5))
 
     private func makeController(
-        defaults: UserDefaults = InMemoryUserDefaults(), isEnabled: Bool = true, saveEvery: Int = 1
+        defaults: UserDefaults = InMemoryUserDefaults(), isEnabled: Bool = true,
+        isSwipeBiasEnabled: Bool = false, saveEvery: Int = 1
     ) -> TouchLearningController {
         TouchLearningController(
             store: TouchOffsetStore(defaults: defaults),
+            swipeStore: SwipeBiasStore(defaults: defaults),
             saveEvery: saveEvery,
             isEnabled: { isEnabled },
+            isSwipeBiasEnabled: { isSwipeBiasEnabled },
             currentRegime: { regime }
         )
     }
@@ -153,15 +156,107 @@ struct TouchLearningControllerTests {
         controller.reload()
         #expect(controller.snapshot.regimes.isEmpty)
     }
+
+    // MARK: - Swipe bias (§14.1)
+
+    private func swipe(
+        _ controller: TouchLearningController, _ sector: GestureType = .swipeUp,
+        residual: Double = 0.15, times: Int = 60
+    ) {
+        for _ in 0 ..< times {
+            controller.recordSwipe(
+                sector: sector, measuredAngle: CGFloat((sector.sectorCenter ?? 0) + residual), characterCount: 1
+            )
+        }
+    }
+
+    @Test func learnsSwipeResidual() {
+        let controller = makeController(isEnabled: false, isSwipeBiasEnabled: true)
+        swipe(controller)
+        #expect(abs(controller.swipeModel(for: regime).bias(for: .swipeUp) - 0.15) < 0.01)
+    }
+
+    @Test(arguments: [(true, false), (false, true)])
+    func eachFeatureLearnsOnlyItsOwnInput(isEnabled: Bool, isSwipeBiasEnabled: Bool) {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(
+            defaults: defaults, isEnabled: isEnabled, isSwipeBiasEnabled: isSwipeBiasEnabled
+        )
+        tap(controller, rightOfCenter)
+        swipe(controller)
+        controller.acceptPending()
+        controller.persist()
+        #expect((defaults.data(forKey: TouchOffsetSnapshot.storageKey) != nil) == isEnabled)
+        #expect((defaults.data(forKey: SwipeBiasSnapshot.storageKey) != nil) == isSwipeBiasEnabled)
+    }
+
+    @Test(arguments: [true, false])
+    func aDeleteAfterASwipeSparesTheTapBeforeIt(isSwipeBiasEnabled: Bool) {
+        let controller = makeController(isSwipeBiasEnabled: isSwipeBiasEnabled)
+        tap(controller, rightOfCenter, times: 1)
+        swipe(controller, times: 1)
+        controller.recordUserDelete()
+        controller.acceptPending()
+        #expect(controller.model(for: regime).keys["A"]?.tapCount == 1)
+        #expect(controller.swipeSnapshot.regimes.isEmpty)
+    }
+
+    @Test func aResetOfTheSwipesIsNotUndone() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults, isSwipeBiasEnabled: true, saveEvery: 1000)
+        tap(controller, rightOfCenter, times: 10)
+        swipe(controller, times: 10)
+        SwipeBiasStore(defaults: defaults).resetAll()
+        controller.persist()
+        #expect(controller.swipeSnapshot.regimes.isEmpty)
+        #expect(controller.snapshot == TouchOffsetStore(defaults: defaults).load())
+        #expect(!controller.snapshot.regimes.isEmpty)
+    }
+
+    /// The loop: what is learned rotates the next swipes, and those are learned
+    /// from again. The user swipes in all directions and deletes nothing.
+    @Test(arguments: [-12.0, 0, 12])
+    func theSwipeCorrectionSettlesAtTheUsersBias(degrees: Double) {
+        let controller = makeController(isEnabled: false, isSwipeBiasEnabled: true)
+        let sectors = GestureType.allCases.filter(\.isSwipe)
+        let bias = degrees * .pi / 180
+        var generator = SeededGenerator(state: 7)
+        var (rawMisses, misses) = (0, 0)
+
+        for index in 0 ..< 2400 {
+            let intended = sectors[index % sectors.count]
+            // Sum of uniforms: roughly normal, standard deviation 7°.
+            let scatter = (0 ..< 3).reduce(0.0) { sum, _ in
+                sum + .random(in: -7 ... 7, using: &generator)
+            } * .pi / 180
+            let angle = CGFloat(remainder((intended.sectorCenter ?? 0) + bias + scatter, 2 * .pi))
+            let model = controller.swipeModel(for: regime)
+            let typed = model.maturity >= model.config.applyOn
+                ? model.correctedGesture(measuredAngle: angle)
+                : KeyGestureRecognizer.angleToGestureType(angle)
+            controller.recordSwipe(sector: typed, measuredAngle: angle, characterCount: 1)
+            if index >= 800 {
+                if typed != intended { misses += 1 }
+                if KeyGestureRecognizer.angleToGestureType(angle) != intended { rawMisses += 1 }
+            }
+        }
+
+        for sector in sectors {
+            let learned = controller.swipeModel(for: regime).bias(for: sector) * 180 / .pi
+            #expect(abs(learned - degrees) < 2.5, "\(sector): \(learned)")
+        }
+        #expect(misses <= max(rawMisses / 5, 8), "\(misses) of \(rawMisses)")
+    }
 }
 
 /// End-to-end through the real view model (gesture path + regime + key position).
 @Suite(.serialized)
 struct TouchLearningViewModelTests {
     private func makeLearningViewModel(
-        isEnabled: Bool = true, shouldPersistSettings: Bool = true
+        isEnabled: Bool = true, isSwipeBiasEnabled: Bool = false, shouldPersistSettings: Bool = true
     ) -> (KeyboardViewModel, MockTextTarget) {
         let defaults = InMemoryUserDefaults()
+        defaults.set(isSwipeBiasEnabled, forKey: SettingsKey.isSwipeBiasEnabled.rawValue)
         defaults.set(isEnabled, forKey: SettingsKey.isTouchOffsetEnabled.rawValue)
         let viewModel = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: shouldPersistSettings)
         let target = MockTextTarget()
@@ -322,6 +417,60 @@ struct TouchLearningViewModelTests {
         #expect(viewModel.handleLongPress(key, type: .uppercase))
         viewModel.dispatchAction(.deleteBackward)
         #expect(telemetry(viewModel)["longPress"]?.corrections == 1)
+    }
+
+    // MARK: - Swipe bias (§14)
+
+    private func swipe(
+        _ viewModel: KeyboardViewModel, _ gesture: GestureType, keyId: String = GridSlot.center,
+        degrees: Double, times: Int = 1
+    ) {
+        let angle = degrees * .pi / 180
+        let features = GestureFeatures.extract(from: [.zero, CGPoint(x: 100 * cos(angle), y: 100 * sin(angle))])
+        for _ in 0 ..< times {
+            viewModel.handleGesture(gesture, keyId: keyId, isReturn: false, features: features)
+        }
+    }
+
+    @Test func aSwipeNearTheBoundaryIsCorrectedOnceMature() {
+        let (viewModel, target) = makeLearningViewModel(isEnabled: false, isSwipeBiasEnabled: true)
+        swipe(viewModel, .swipeRight, degrees: 0)
+        swipe(viewModel, .swipeDownRight, degrees: 45)
+        let expected = target.events
+        target.events.removeAll()
+        swipe(viewModel, .swipeDownRight, degrees: 25)
+        #expect(target.events == Array(expected.suffix(1)))
+
+        swipe(viewModel, .swipeRight, degrees: 12, times: 60)
+        target.events.removeAll()
+        swipe(viewModel, .swipeDownRight, degrees: 25)
+        #expect(target.events == Array(expected.prefix(1)))
+        #expect(telemetry(viewModel)["swipe.swipeRight"]?.features["sectorResidual"]?.count ?? 0 > 0)
+
+        viewModel.sharedDefaults.set(false, forKey: SettingsKey.isSwipeBiasEnabled.rawValue)
+        target.events.removeAll()
+        swipe(viewModel, .swipeDownRight, degrees: 25)
+        #expect(target.events == Array(expected.suffix(1)))
+    }
+
+    /// Keys may accept some directions only.
+    @Test func aSwipeIsNeverCorrectedToADirectionTheKeyIgnores() {
+        let (viewModel, _) = makeLearningViewModel(isEnabled: false, isSwipeBiasEnabled: true)
+        swipe(viewModel, .swipeRight, degrees: -12, times: 60)
+        let angle = 15 * Double.pi / 180
+        let features = GestureFeatures.extract(from: [.zero, CGPoint(x: 100 * cos(angle), y: 100 * sin(angle))])
+        func corrected(on keyId: String) -> GestureType {
+            viewModel.correctedSwipeGesture(.swipeRight, keyId: keyId, isReturn: false, features: features)
+        }
+        #expect(corrected(on: GridSlot.center) == .swipeDownRight)
+        #expect(corrected(on: UtilitySlot.globe) == .swipeRight)
+    }
+
+    @Test func swipesOfAPreviewAreNotLearned() {
+        let (viewModel, _) = makeLearningViewModel(isSwipeBiasEnabled: true, shouldPersistSettings: false)
+        swipe(viewModel, .swipeRight, degrees: 12, times: 60)
+        viewModel.persistTouchData()
+        #expect(viewModel.touchLearning.swipeSnapshot.regimes.isEmpty)
     }
 
     @Test func orientationAndUtilitySideHaveTheirOwnProfiles() {

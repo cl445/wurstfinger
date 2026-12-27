@@ -2,12 +2,13 @@
 //  TouchLearningController.swift
 //  Wurstfinger
 //
-//  Orchestrates touch-offset learning (spec §4.1, §5): records taps with their
-//  touchdown, applies the acceptance filter (veto on user delete) and the
-//  plausibility gates, computes the sample `e = touchdown − center` and folds
-//  it into the per-regime model, persisting periodically. Inert unless the
-//  feature is enabled. Regime and enabled-state are injected so the controller
-//  is testable without a view model.
+//  Orchestrates touch learning (spec §4.1, §5, §14): records taps with their
+//  touchdown and directional swipes with their deviation from the sector's
+//  center, applies the acceptance filter (veto on user delete) and the
+//  plausibility gates, and folds the samples into the per-regime models (offset
+//  per key, bias per sector), persisting periodically. Each track is inert
+//  unless its feature is enabled. Regime and enabled-states are injected so the
+//  controller is testable without a view model.
 //
 
 import CoreGraphics
@@ -24,38 +25,69 @@ struct PendingTap: Equatable {
     let regime: TouchRegime
 }
 
+/// A directional swipe awaiting acceptance (§14.1).
+struct PendingSwipe: Equatable {
+    /// The sector the swipe was typed as: the intent, unless it is deleted.
+    let sector: GestureType
+    /// Deviation of the *measured* angle from the sector's center, so that the
+    /// learned mean stays the user's bias while a correction is applied.
+    let residual: Double
+    let regime: TouchRegime
+}
+
 final class TouchLearningController {
+    /// Taps and swipes share one acceptance window: a delete vetoes the most
+    /// recent input, whatever it was.
+    private enum PendingSample {
+        case tap(PendingTap)
+        case swipe(PendingSwipe)
+    }
+
     private let store: TouchOffsetStore
+    private let swipeStore: SwipeBiasStore
     private let config: TouchOffsetConfiguration
-    private let tracker: AcceptanceTracker<PendingTap>
+    private let swipeConfiguration: SwipeBiasConfiguration
+    private let tracker: AcceptanceTracker<PendingSample>
     private let saveEvery: Int
 
     /// In-memory model state (persisted debounced). `private(set)` for tests.
     private(set) var snapshot: TouchOffsetSnapshot
+    private(set) var swipeSnapshot: SwipeBiasSnapshot
 
-    /// Master toggle (§6.1) — learning is inert when this returns `false`.
+    /// Whether taps are learned from (§6.1).
     private let isEnabled: () -> Bool
+    /// Whether swipes are learned from (§14.4).
+    private let isSwipeBiasEnabled: () -> Bool
     /// The active regime at the moment of a tap.
     private let currentRegime: () -> TouchRegime
-    /// Called after a tap has changed the model.
+    /// Called after a tap has changed the touch-offset model.
     private let onLearn: () -> Void
 
-    private var dirtyCount = 0
+    /// Samples learned since the last save.
+    private var unsavedTapCount = 0
+    private var unsavedSwipeCount = 0
 
     init(
         store: TouchOffsetStore,
+        swipeStore: SwipeBiasStore,
         config: TouchOffsetConfiguration = .default,
+        swipeConfiguration: SwipeBiasConfiguration = .default,
         saveEvery: Int = 8,
         isEnabled: @escaping () -> Bool,
+        isSwipeBiasEnabled: @escaping () -> Bool,
         currentRegime: @escaping () -> TouchRegime,
         onLearn: @escaping () -> Void = {}
     ) {
         self.store = store
+        self.swipeStore = swipeStore
         self.config = config
+        self.swipeConfiguration = swipeConfiguration
         tracker = AcceptanceTracker(window: config.acceptanceWindow)
         self.saveEvery = saveEvery
         snapshot = store.load()
+        swipeSnapshot = swipeStore.load()
         self.isEnabled = isEnabled
+        self.isSwipeBiasEnabled = isSwipeBiasEnabled
         self.currentRegime = currentRegime
         self.onLearn = onLearn
     }
@@ -65,31 +97,41 @@ final class TouchLearningController {
     /// Records an accepted-so-far tap (a non-slide tap with a touchdown).
     /// `keyPosition` is `nil` if the key is not placed; then nothing is learned.
     func recordTap(keyId: String, touchdown: KeyTouchdown, keyPosition: CGPoint?, characterCount: Int) {
-        guard isEnabled() else { return }
-        guard let keyPosition, isPlausible(touchdown) else {
+        guard isEnabled(), let keyPosition, isPlausible(touchdown) else {
             recordOtherInput(characterCount: characterCount)
             return
         }
         let tap = PendingTap(
             keyId: keyId, touchdown: touchdown.position, keyPosition: keyPosition, regime: currentRegime()
         )
-        tracker.record(tap, characterCount: characterCount).forEach(learn)
+        tracker.record(.tap(tap), characterCount: characterCount).forEach(learn)
     }
 
-    /// Records input that typed something but is no tap to learn from.
+    /// Records an accepted-so-far directional swipe (§14.1), typed as `sector`
+    /// and measured at `angle`.
+    func recordSwipe(sector: GestureType, measuredAngle angle: CGFloat, characterCount: Int) {
+        guard isSwipeBiasEnabled(), let residual = sector.sectorResidual(ofAngle: angle) else {
+            recordOtherInput(characterCount: characterCount)
+            return
+        }
+        let swipe = PendingSwipe(sector: sector, residual: residual, regime: currentRegime())
+        tracker.record(.swipe(swipe), characterCount: characterCount).forEach(learn)
+    }
+
+    /// Records input that typed something but is nothing to learn from.
     func recordOtherInput(characterCount: Int) {
-        guard isEnabled() else { return }
+        guard isEnabled() || isSwipeBiasEnabled() else { return }
         tracker.record(nil, characterCount: characterCount).forEach(learn)
     }
 
-    /// A user delete (`.deleteBackward` in the pipeline) — vetoes recent taps.
+    /// A user delete (`.deleteBackward` in the pipeline) — vetoes recent input.
     func recordUserDelete() {
-        guard isEnabled() else { return }
+        guard isEnabled() || isSwipeBiasEnabled() else { return }
         _ = tracker.recordUserDelete()
     }
 
-    /// The cursor left the pending taps' text: whether they were right is
-    /// unknown, so they are not learned.
+    /// The cursor left the pending input's text: whether it was right is
+    /// unknown, so it is not learned.
     func discardPending() {
         tracker.discard()
     }
@@ -105,23 +147,32 @@ final class TouchLearningController {
         TouchOffsetModel(regime: regime, config: config, snapshot: snapshot)
     }
 
+    func swipeModel(for regime: TouchRegime) -> SwipeBiasModel {
+        SwipeBiasModel(regime: regime, config: swipeConfiguration, snapshot: swipeSnapshot)
+    }
+
     // MARK: - Persistence
 
     /// Saves what was learned since the last save, unless the host app has
     /// reset the data in the meantime: then the reset wins.
     func persist() {
-        guard dirtyCount > 0 else { return }
-        dirtyCount = 0
-        if !store.save(snapshot) {
+        if unsavedTapCount > 0, !store.save(snapshot) {
             snapshot = store.load()
             tracker.discard()
         }
+        if unsavedSwipeCount > 0, !swipeStore.save(swipeSnapshot) {
+            swipeSnapshot = swipeStore.load()
+            tracker.discard()
+        }
+        unsavedTapCount = 0
+        unsavedSwipeCount = 0
     }
 
     /// Picks up a reset made in the host app.
     func reload() {
         persist()
         snapshot = store.load()
+        swipeSnapshot = swipeStore.load()
     }
 
     // MARK: - Learning
@@ -136,6 +187,19 @@ final class TouchLearningController {
             && (touchdown.duration ?? 0) <= config.maxTapDuration
     }
 
+    private func learn(_ sample: PendingSample) {
+        switch sample {
+        case let .tap(tap):
+            learn(tap)
+            unsavedTapCount += 1
+        case let .swipe(swipe):
+            learn(swipe)
+            unsavedSwipeCount += 1
+        }
+        if unsavedTapCount + unsavedSwipeCount >= saveEvery { persist() }
+        if case .tap = sample { onLearn() }
+    }
+
     private func learn(_ tap: PendingTap) {
         var model = model(for: tap.regime)
         model.learn(
@@ -146,9 +210,11 @@ final class TouchLearningController {
             sampleY: tap.touchdown.y - 0.5
         )
         snapshot.regimes[tap.regime.key] = model.keys
+    }
 
-        dirtyCount += 1
-        if dirtyCount >= saveEvery { persist() }
-        onLearn()
+    private func learn(_ swipe: PendingSwipe) {
+        var model = swipeModel(for: swipe.regime)
+        model.learn(sector: swipe.sector, residual: swipe.residual)
+        swipeSnapshot.regimes[swipe.regime.key] = model.sectors
     }
 }

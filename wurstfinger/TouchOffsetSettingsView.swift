@@ -16,6 +16,8 @@ import SwiftUI
 struct TouchOffsetSettingsView: View {
     @AppStorage(SettingsKey.isTouchOffsetEnabled.rawValue, store: SharedDefaults.store)
     private var isEnabled = false
+    @AppStorage(SettingsKey.isSwipeBiasEnabled.rawValue, store: SharedDefaults.store)
+    private var isSwipeBiasEnabled = false
 
     /// The user's explicit hand posture — a real decision that selects the
     /// active learning regime, not just a view filter (§3.1/§6.3).
@@ -26,9 +28,11 @@ struct TouchOffsetSettingsView: View {
     @ReportedFullAccess private var fullAccessStatus
     @Environment(\.scenePhase) private var scenePhase
     @State private var snapshot: TouchOffsetSnapshot = .empty()
+    @State private var swipeSnapshot: SwipeBiasSnapshot = .empty()
     @State private var showResetDialog = false
 
     private let store = TouchOffsetStore(defaults: SharedDefaults.store)
+    private let swipeStore = SwipeBiasStore(defaults: SharedDefaults.store)
     private let telemetryStore = GestureTelemetryStore(defaults: SharedDefaults.store)
 
     /// The page shows the portrait profile; typing in landscape is learned
@@ -49,8 +53,14 @@ struct TouchOffsetSettingsView: View {
         regimeKeys.values.reduce(0) { $0 + $1.tapCount }
     }
 
+    private var swipeCount: Int {
+        (swipeSnapshot.regimes[regime.key] ?? [:]).values.reduce(0) { $0 + $1.swipeCount }
+    }
+
     private var hasPostureData: Bool {
-        !TouchRegime.keys(for: posture).isDisjoint(with: snapshot.regimes.keys)
+        let regimeKeys = TouchRegime.keys(for: posture)
+        return !regimeKeys.isDisjoint(with: snapshot.regimes.keys)
+            || !regimeKeys.isDisjoint(with: swipeSnapshot.regimes.keys)
     }
 
     var body: some View {
@@ -68,7 +78,22 @@ struct TouchOffsetSettingsView: View {
                 // swiftlint:enable line_length
             }
 
-            if isEnabled, fullAccessStatus == .probablyOff {
+            Section {
+                Toggle("Correct my swipes", isOn: $isSwipeBiasEnabled)
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    // swiftlint:disable line_length
+                    Text(
+                        "Learns the angle by which your swipes tend to miss their direction and rotates them back, so a swipe close to the next direction still types what you meant."
+                    )
+                    // swiftlint:enable line_length
+                    if swipeCount > 0 {
+                        Text("Swipes learned for this posture: \(swipeCount).")
+                    }
+                }
+            }
+
+            if isEnabled || isSwipeBiasEnabled, fullAccessStatus == .probablyOff {
                 Section {
                     // swiftlint:disable line_length
                     Label(
@@ -124,6 +149,7 @@ struct TouchOffsetSettingsView: View {
             Section {
                 Button("Reset this posture", role: .destructive) {
                     store.reset(regimeKeys: TouchRegime.keys(for: posture))
+                    swipeStore.reset(regimeKeys: TouchRegime.keys(for: posture))
                     telemetryStore.reset(regimeKeys: TouchRegime.keys(for: posture))
                     reload()
                 }
@@ -144,6 +170,7 @@ struct TouchOffsetSettingsView: View {
         .confirmationDialog("Reset all learned corrections?", isPresented: $showResetDialog, titleVisibility: .visible) {
             Button("Reset everything", role: .destructive) {
                 store.resetAll()
+                swipeStore.resetAll()
                 telemetryStore.resetAll()
                 reload()
             }
@@ -161,6 +188,7 @@ struct TouchOffsetSettingsView: View {
 
     private func reload() {
         snapshot = store.load()
+        swipeSnapshot = swipeStore.load()
     }
 }
 

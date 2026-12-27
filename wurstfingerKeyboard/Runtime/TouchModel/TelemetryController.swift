@@ -173,8 +173,9 @@ final class TelemetryController {
         ]
         // The deviation, not the angle: an angle jumps from +π to −π in the
         // middle of the left sector, which makes its mean meaningless.
-        if !isReturn, let center = gesture.sectorCenter {
-            values["sectorResidual"] = remainder(Double(features.maxDisplacementAngle) - center, 2 * .pi)
+        // Measured before any correction, so it shows the bias itself (§14.5).
+        if !isReturn, let residual = gesture.sectorResidual(ofAngle: features.maxDisplacementAngle) {
+            values["sectorResidual"] = residual
         }
         return values
     }
@@ -191,24 +192,6 @@ final class TelemetryController {
             return Double(features.circularity / thresholds.minCircularity)
         default:
             return Double(features.maxDisplacement / thresholds.minSwipeLength)
-        }
-    }
-}
-
-extension GestureType {
-    /// Center of a directional swipe's 45° sector in radians (`atan2`
-    /// convention: 0 = right, π/2 = down), `nil` for other gestures.
-    var sectorCenter: Double? {
-        switch self {
-        case .swipeRight: 0
-        case .swipeDownRight: .pi / 4
-        case .swipeDown: .pi / 2
-        case .swipeDownLeft: .pi * 3 / 4
-        case .swipeLeft: .pi
-        case .swipeUpLeft: -.pi * 3 / 4
-        case .swipeUp: -.pi / 2
-        case .swipeUpRight: -.pi / 4
-        default: nil
         }
     }
 }

@@ -355,7 +355,10 @@ extension KeyboardViewModel {
         touchdown: KeyTouchdown? = nil,
         features: GestureFeatures? = nil
     ) -> Bool {
-        collectingTouchData(
+        // Before everything else, so that telemetry and dispatch agree on the
+        // direction (§14.3).
+        let gesture = correctedSwipeGesture(gesture, keyId: keyId, isReturn: isReturn, features: features)
+        return collectingTouchData(
             gesture, keyId: keyId, isReturn: isReturn, touchdown: touchdown, features: features
         ) {
             dispatchGesture(gesture, keyId: keyId, isReturn: isReturn)

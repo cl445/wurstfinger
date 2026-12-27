@@ -5,6 +5,7 @@
 ### Added
 
 - Touch Correction learns where you tend to hit each key and moves the touch targets to match, while the drawn keys stay where they are. It keeps a separate profile for each way of holding the phone, shows what it has learned and whether it helps, and can be reset. Everything stays on the device. Off by default, under Settings › Touch Correction (#221)
+- Touch Correction can also correct swipes: it learns the angle by which your swipes tend to miss their direction, so a swipe that lands just inside the next direction still types what you meant. Off by default, with its own switch under Settings › Touch Correction (#242)
 
 ### Fixed
 
