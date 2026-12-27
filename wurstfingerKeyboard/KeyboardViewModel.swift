@@ -175,27 +175,42 @@ final class KeyboardViewModel: ObservableObject {
     private var userDefaultsObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
 
-    /// Learns and (P7) applies per-key touch-offset correction (spec §4.1, §5).
-    /// Inert unless the feature toggle is on. Lazy so its closures can capture
-    /// `self` after initialization.
+    /// The extension's own defaults, where touch data is kept while the app
+    /// group is read-only (no Full Access). Set by the controller.
+    var touchDataFallbackDefaults: UserDefaults?
+
+    private var touchDataLocation: TouchDataLocation {
+        TouchDataLocation(
+            shared: sharedDefaults,
+            fallback: touchDataFallbackDefaults,
+            isSharedWritable: { [weak self] in self?.textInputTarget?.hasFullAccess ?? false }
+        )
+    }
+
+    /// Learns the per-key touch-offset correction (spec §4.1, §5). Lazy so its
+    /// closures can capture `self`, and so that a keyboard with the feature
+    /// off never loads the model.
     lazy var touchLearning: TouchLearningController = .init(
-        store: TouchOffsetStore(defaults: sharedDefaults),
-        isEnabled: { [weak self] in self?.isTouchOffsetEnabled ?? false },
-        currentRegime: { [weak self] in
-            self?.currentTouchRegime ?? TouchRegime(orientation: .portrait, posture: .twoThumb)
-        },
-        keyPosition: { [weak self] in self?.normalizedKeyPosition($0) }
+        store: TouchOffsetStore(location: touchDataLocation),
+        isEnabled: { [weak self] in self?.isTouchDataCollected ?? false },
+        currentRegime: { [weak self] in self?.currentTouchRegime ?? .fallback },
+        onLearn: { [weak self] in self?.publishTouchCorrectionIfNeeded() }
     )
 
-    /// Collects gesture telemetry (§13) and the A/B proxy metric (§8). Lazy so
-    /// its closures can capture `self`.
+    /// Collects gesture telemetry (§13) and the benefit metric (§8). Lazy for
+    /// the same reasons.
     lazy var telemetry: TelemetryController = .init(
-        store: GestureTelemetryStore(defaults: sharedDefaults),
-        isFeatureEnabled: { [weak self] in self?.isTouchOffsetEnabled ?? false },
-        currentRegime: { [weak self] in
-            self?.currentTouchRegime ?? TouchRegime(orientation: .portrait, posture: .twoThumb)
-        }
+        store: GestureTelemetryStore(location: touchDataLocation),
+        isEnabled: { [weak self] in self?.isTouchDataCollected ?? false },
+        currentRegime: { [weak self] in self?.currentTouchRegime ?? .fallback }
     )
+
+    /// Characters typed by the gesture being dispatched; `nil` outside of one.
+    var dispatchedCharacterCount: Int?
+    /// The correction the keyboard was last told to redraw with.
+    var publishedTouchCorrection: [String: CGVector] = [:]
+    /// The text field the pending touch data belongs to.
+    var touchDataDocumentIdentifier: UUID?
 
     init(
         userDefaults: UserDefaults? = nil,

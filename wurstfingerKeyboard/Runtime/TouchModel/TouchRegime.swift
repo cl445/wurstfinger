@@ -53,9 +53,24 @@ enum PostureClass: String, Codable, CaseIterable {
 struct TouchRegime: Hashable, Codable {
     let orientation: RegimeOrientation
     let posture: PostureClass
+    /// Whether the utility keys are on the left. That moves every letter key
+    /// by a column, so what was learned on one side is wrong on the other.
+    var isUtilityColumnLeading = false
+
+    /// Stands in where no regime can be determined.
+    static let fallback = TouchRegime(orientation: .portrait, posture: .defaultDeclared)
+
+    /// The keys of every regime with this posture.
+    static func keys(for posture: PostureClass) -> Set<String> {
+        Set(RegimeOrientation.allCases.flatMap { orientation in
+            [false, true].map {
+                TouchRegime(orientation: orientation, posture: posture, isUtilityColumnLeading: $0).key
+            }
+        })
+    }
 
     /// Stable string key for the persistence map (§7).
     var key: String {
-        "\(orientation.rawValue).\(posture.rawValue)"
+        "\(orientation.rawValue).\(posture.rawValue)" + (isUtilityColumnLeading ? ".utilityLeading" : "")
     }
 }

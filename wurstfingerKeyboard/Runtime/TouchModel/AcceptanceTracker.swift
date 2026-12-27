@@ -2,61 +2,89 @@
 //  AcceptanceTracker.swift
 //  Wurstfinger
 //
-//  Self-labeling acceptance filter (spec §4.1): holds recently committed taps
-//  in a small veto window. A user delete vetoes the most recent pending tap(s)
-//  (immediate + short-burst correction); taps that age out of the window are
-//  "accepted" and returned for learning. Only user deletes (the `.deleteBackward`
-//  KeyAction in the pipeline) reach this — compose/Telex internal deletes bypass
-//  the pipeline and are correctly ignored.
+//  Self-labeling acceptance filter (spec §4.1): holds the most recent input in
+//  a small veto window. A user delete vetoes the input whose character it
+//  removes; input that ages out of the window is "accepted" and returned. Only
+//  user deletes (the `.deleteBackward` KeyAction in the pipeline) reach this —
+//  compose/Telex internal deletes bypass the pipeline and are correctly ignored.
 //
 
-import CoreGraphics
 import Foundation
 
-/// A committed tap awaiting acceptance confirmation.
-struct PendingTap: Equatable {
-    let keyId: String
-    /// Touchdown normalized to the key frame (`[0,1]²`, 0.5 = center).
-    let touchdown: CGPoint
-    let regime: TouchRegime
+/// How a key action affects input that still awaits acceptance.
+enum AcceptanceEffect: Equatable {
+    /// Puts this many characters in front of the cursor.
+    case typed(characterCount: Int)
+    /// Removes the character in front of the cursor.
+    case deleted
+    /// Afterwards the text in front of the cursor no longer is what the
+    /// pending input typed, so a delete says nothing about it.
+    case displaced
+    case none
 }
 
-/// Ring of pending taps with a veto window. Not thread-safe (main-thread use).
-final class AcceptanceTracker {
-    /// How many of the most recent taps remain vetoable. Older taps are
-    /// confirmed (returned for learning) on the next tap.
-    private let window: Int
-    private var pending: [PendingTap] = []
+extension KeyAction {
+    /// Counted per action, not in the document: the proxy reports its context
+    /// late on a device. An action that replaces a character (compose, Telex)
+    /// counts as typing one. A delete may then veto an input too few or too
+    /// late, which costs a sample but never relabels one.
+    var acceptanceEffect: AcceptanceEffect {
+        switch self {
+        case let .commitText(text): .typed(characterCount: text.count)
+        case .compose, .space, .newline: .typed(characterCount: 1)
+        case .deleteBackward: .deleted
+        case .moveCursor, .paste, .cut, .cutAll: .displaced
+        default: .none
+        }
+    }
+}
 
-    init(window: Int = 3) {
+/// Ring of pending input with a veto window. Not thread-safe (main-thread use).
+final class AcceptanceTracker<Sample> {
+    /// Input that typed something nobody samples (a space, say) has no sample.
+    /// It still takes its place, or a delete would hit the input before it.
+    private struct Entry {
+        var sample: Sample?
+        var characterCount: Int
+    }
+
+    /// How many of the most recent entries remain vetoable.
+    private let window: Int
+    private var pending: [Entry] = []
+
+    init(window: Int) {
         self.window = max(1, window)
     }
 
-    /// Records a tap and returns any taps that just aged out of the veto window
-    /// (now accepted → learn them).
-    func recordTap(_ tap: PendingTap) -> [PendingTap] {
-        pending.append(tap)
-        guard pending.count > window else { return [] }
-        let overflow = pending.count - window
-        let confirmed = Array(pending.prefix(overflow))
-        pending.removeFirst(overflow)
-        return confirmed
+    /// Records input and returns the samples that are accepted now. Input that
+    /// typed nothing cannot be deleted, so it is accepted at once.
+    func record(_ sample: Sample?, characterCount: Int) -> [Sample] {
+        guard characterCount > 0 else { return [sample].compactMap(\.self) }
+        pending.append(Entry(sample: sample, characterCount: characterCount))
+        let overflow = max(pending.count - window, 0)
+        defer { pending.removeFirst(overflow) }
+        return pending.prefix(overflow).compactMap(\.sample)
     }
 
-    /// A user delete: veto the most recent `count` pending taps (a burst deletes
-    /// several). They were corrected, so they are never learned.
-    func recordUserDelete(count: Int = 1) {
-        pending.removeLast(min(max(count, 0), pending.count))
+    /// A user deleted one character. Returns the sample this vetoes, once, even
+    /// if the input typed more characters that are deleted later.
+    func recordUserDelete() -> Sample? {
+        guard var entry = pending.popLast() else { return nil }
+        let vetoed = entry.sample
+        entry.sample = nil
+        entry.characterCount -= 1
+        if entry.characterCount > 0 { pending.append(entry) }
+        return vetoed
     }
 
-    /// Confirms and returns everything still pending (e.g. on teardown).
-    func flush() -> [PendingTap] {
+    /// Forgets the pending input without accepting it.
+    func discard() {
+        pending.removeAll()
+    }
+
+    /// Accepts everything still pending.
+    func flush() -> [Sample] {
         defer { pending.removeAll() }
-        return pending
-    }
-
-    /// Number of taps currently awaiting confirmation (for tests/diagnostics).
-    var pendingCount: Int {
-        pending.count
+        return pending.compactMap(\.sample)
     }
 }

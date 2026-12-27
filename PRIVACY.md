@@ -13,7 +13,7 @@ Wurstfinger is a keyboard app that respects your privacy. We believe your typing
 Specifically:
 
 - We do not collect what you type
-- We do not collect usage statistics
+- We do not collect usage statistics; what the keyboard keeps on your device is described under "Data Storage"
 - We do not use analytics services
 - We do not track your location
 - We do not access your contacts
@@ -25,7 +25,7 @@ iOS may ask you to grant "Full Access" to the keyboard. This permission is **opt
 
 - Haptic feedback (vibration when you touch or drag on keys)
 - Copy, cut and paste: the keyboard reads or writes the system clipboard only when you make one of these gestures; it does not keep clipboard contents or send them anywhere
-- Saving state from within the keyboard to the storage it shares with the app, such as the language you last used and the diagnostics log described under "Data Storage"
+- Saving state from within the keyboard to the storage it shares with the app, such as the language you last used, and the diagnostics log and Touch Correction data described under "Data Storage"
 
 Even with Full Access enabled, Wurstfinger does not transmit any data. All processing happens locally on your device.
 
@@ -38,6 +38,8 @@ Wurstfinger does not require network access and does not connect to the internet
 Your keyboard preferences (such as haptic feedback intensity and keyboard scale) are stored locally on your device using iOS's standard settings storage. This data never leaves your device.
 
 With Full Access enabled, the keyboard also keeps a local diagnostics log that helps to find out why iOS did not show the keyboard. Each entry holds the time, the name of an event (such as the keyboard appearing or closing) and the keyboard's memory use, never anything you typed. Only the most recent entries are kept. You can view and clear the log in the app under Settings > Expert > Keyboard Health, once you have turned on "I understand, show expert settings" there. Wurstfinger does not send it anywhere.
+
+If you turn on Touch Correction (Settings > Touch Correction, off by default), the keyboard learns where you tend to touch each key. For this it stores averages and counters: per key, how far your taps land from its center and how many it has learned from; per type of gesture, how often it was used and then deleted, and averages of its shape. It does not store individual touches or anything you typed. While Touch Correction is off, nothing is recorded. You can view this data on the Touch Correction page and delete it there with "Reset everything". Without Full Access the keyboard keeps it in its own storage, where the app cannot display it; the reset still applies. This data never leaves your device.
 
 ## Children's Privacy
 

@@ -4,119 +4,151 @@
 //
 //  Orchestrates touch-offset learning (spec §4.1, §5): records taps with their
 //  touchdown, applies the acceptance filter (veto on user delete) and the
-//  interior gate, computes the sample `e = touchdown − center` and folds it into
-//  the per-regime model, persisting periodically. Inert unless the feature is
-//  enabled. Regime, key position and enabled-state are injected so the
-//  controller is testable without a view model.
+//  plausibility gates, computes the sample `e = touchdown − center` and folds
+//  it into the per-regime model, persisting periodically. Inert unless the
+//  feature is enabled. Regime and enabled-state are injected so the controller
+//  is testable without a view model.
 //
 
 import CoreGraphics
 import Foundation
 
+/// A tap awaiting acceptance.
+struct PendingTap: Equatable {
+    let keyId: String
+    /// Normalized to the key's nominal grid cell, 0.5 = center.
+    let touchdown: CGPoint
+    /// Center of the key in the keyboard, `[0,1]²` (surface-fit input). Taken
+    /// at the tap: by the time it is accepted, another mode may be active.
+    let keyPosition: CGPoint
+    let regime: TouchRegime
+}
+
 final class TouchLearningController {
     private let store: TouchOffsetStore
     private let config: TouchOffsetConfiguration
-    private let tracker: AcceptanceTracker
+    private let tracker: AcceptanceTracker<PendingTap>
     private let saveEvery: Int
 
     /// In-memory model state (persisted debounced). `private(set)` for tests.
     private(set) var snapshot: TouchOffsetSnapshot
 
     /// Master toggle (§6.1) — learning is inert when this returns `false`.
-    var isEnabled: () -> Bool
+    private let isEnabled: () -> Bool
     /// The active regime at the moment of a tap.
-    var currentRegime: () -> TouchRegime
-    /// Normalized key position in the keyboard `[0,1]²` (surface-fit input);
-    /// `nil` if unknown (then the tap is not learned).
-    var keyPosition: (String) -> CGPoint?
+    private let currentRegime: () -> TouchRegime
+    /// Called after a tap has changed the model.
+    private let onLearn: () -> Void
 
     private var dirtyCount = 0
 
     init(
         store: TouchOffsetStore,
         config: TouchOffsetConfiguration = .default,
-        window: Int = 3,
         saveEvery: Int = 8,
         isEnabled: @escaping () -> Bool,
         currentRegime: @escaping () -> TouchRegime,
-        keyPosition: @escaping (String) -> CGPoint?
+        onLearn: @escaping () -> Void = {}
     ) {
         self.store = store
         self.config = config
-        tracker = AcceptanceTracker(window: window)
+        tracker = AcceptanceTracker(window: config.acceptanceWindow)
         self.saveEvery = saveEvery
         snapshot = store.load()
         self.isEnabled = isEnabled
         self.currentRegime = currentRegime
-        self.keyPosition = keyPosition
+        self.onLearn = onLearn
     }
 
     // MARK: - Input events
 
     /// Records an accepted-so-far tap (a non-slide tap with a touchdown).
-    func recordTap(keyId: String, touchdown: CGPoint) {
+    /// `keyPosition` is `nil` if the key is not placed; then nothing is learned.
+    func recordTap(keyId: String, touchdown: KeyTouchdown, keyPosition: CGPoint?, characterCount: Int) {
         guard isEnabled() else { return }
-        let confirmed = tracker.recordTap(
-            PendingTap(keyId: keyId, touchdown: touchdown, regime: currentRegime())
+        guard let keyPosition, isPlausible(touchdown) else {
+            recordOtherInput(characterCount: characterCount)
+            return
+        }
+        let tap = PendingTap(
+            keyId: keyId, touchdown: touchdown.position, keyPosition: keyPosition, regime: currentRegime()
         )
-        confirmed.forEach(learn)
+        tracker.record(tap, characterCount: characterCount).forEach(learn)
+    }
+
+    /// Records input that typed something but is no tap to learn from.
+    func recordOtherInput(characterCount: Int) {
+        guard isEnabled() else { return }
+        tracker.record(nil, characterCount: characterCount).forEach(learn)
     }
 
     /// A user delete (`.deleteBackward` in the pipeline) — vetoes recent taps.
     func recordUserDelete() {
         guard isEnabled() else { return }
-        tracker.recordUserDelete()
+        _ = tracker.recordUserDelete()
     }
 
-    // MARK: - Model access (for UI / P7 application)
+    /// The cursor left the pending taps' text: whether they were right is
+    /// unknown, so they are not learned.
+    func discardPending() {
+        tracker.discard()
+    }
+
+    /// The user is done with the text: accepts what they left standing.
+    func acceptPending() {
+        tracker.flush().forEach(learn)
+    }
+
+    // MARK: - Model access
 
     func model(for regime: TouchRegime) -> TouchOffsetModel {
-        TouchOffsetModel(regime: regime, config: config, keys: snapshot.regimes[regime.key] ?? [:])
+        TouchOffsetModel(regime: regime, config: config, snapshot: snapshot)
     }
 
-    func resetAll() {
-        snapshot = .empty(schemaVersion: TouchOffsetStore.currentSchemaVersion)
-        store.resetAll()
-        dirtyCount = 0
-    }
+    // MARK: - Persistence
 
-    func reset(regime: TouchRegime) {
-        snapshot.regimes[regime.key] = nil
-        store.reset(regimeKey: regime.key)
-    }
-
-    /// Forces a persist (call on background/teardown).
+    /// Saves what was learned since the last save, unless the host app has
+    /// reset the data in the meantime: then the reset wins.
     func persist() {
-        store.save(snapshot)
+        guard dirtyCount > 0 else { return }
         dirtyCount = 0
+        if !store.save(snapshot) {
+            snapshot = store.load()
+            tracker.discard()
+        }
+    }
+
+    /// Picks up a reset made in the host app.
+    func reload() {
+        persist()
+        snapshot = store.load()
     }
 
     // MARK: - Learning
 
+    /// Plausibility gates (§4.1, §4.3), measured against the *nominal* cell:
+    /// only taps comfortably inside the key, which doubles as anti-drift, and
+    /// no long contacts, which are water or a resting finger.
+    private func isPlausible(_ touchdown: KeyTouchdown) -> Bool {
+        let interior = config.interiorMargin ... 1 - config.interiorMargin
+        return interior.contains(touchdown.position.x)
+            && interior.contains(touchdown.position.y)
+            && (touchdown.duration ?? 0) <= config.maxTapDuration
+    }
+
     private func learn(_ tap: PendingTap) {
-        // Interior gate (§4.1): only learn from taps comfortably inside the key,
-        // measured against the *true* (unshifted) frame. Doubles as anti-drift.
-        let m = config.interiorMargin
-        guard tap.touchdown.x >= m, tap.touchdown.x <= 1 - m,
-              tap.touchdown.y >= m, tap.touchdown.y <= 1 - m,
-              let pos = keyPosition(tap.keyId)
-        else { return }
-
-        // e = touchdown − center, in pitch fractions (frame ≈ pitch).
-        let ex = Double(tap.touchdown.x) - 0.5
-        let ey = Double(tap.touchdown.y) - 0.5
-
         var model = model(for: tap.regime)
         model.learn(
             keyId: tap.keyId,
-            posU: Double(pos.x),
-            posV: Double(pos.y),
-            sampleX: ex,
-            sampleY: ey
+            posU: tap.keyPosition.x,
+            posV: tap.keyPosition.y,
+            sampleX: tap.touchdown.x - 0.5,
+            sampleY: tap.touchdown.y - 0.5
         )
-        snapshot.regimes[tap.regime.key] = model.persistableKeys
+        snapshot.regimes[tap.regime.key] = model.keys
 
         dirtyCount += 1
         if dirtyCount >= saveEvery { persist() }
+        onLearn()
     }
 }

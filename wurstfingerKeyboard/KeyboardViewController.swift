@@ -75,6 +75,7 @@ final class KeyboardViewController: UIInputViewController {
         // normally (subsequent reloads follow selectedLanguageId, not the pin).
         languageSelection.applyStartupLanguage(hasFullAccess: hasFullAccess)
         viewModel.languageSelection = languageSelection
+        viewModel.touchDataFallbackDefaults = .standard
 
         // Load the keyboard definition for the selected language
         loadDefinitionIfNeeded()
@@ -152,6 +153,7 @@ final class KeyboardViewController: UIInputViewController {
     private func refreshFromSharedState() {
         FullAccessStatus.report(hasFullAccess: hasFullAccess, to: SharedDefaults.store)
         viewModel.reloadSettings()
+        viewModel.reloadTouchData()
         languageSelection.discardOutdatedRecord()
         // Reload definition only if language (or numpad style) changed while the
         // keyboard was backgrounded — avoids rebuilding the pipeline every time.
@@ -165,6 +167,7 @@ final class KeyboardViewController: UIInputViewController {
         // on keyboard appearance. Re-evaluate so stale shift state is
         // corrected (e.g. caret moved from a sentence start into a word). The
         // digits follow the new field's keyboard type.
+        viewModel.settleTouchDataOnFieldChange()
         viewModel.refreshDigits()
         viewModel.refreshAutoCapitalization()
     }
@@ -215,6 +218,7 @@ final class KeyboardViewController: UIInputViewController {
     /// returned every freed page to the kernel by then — which is why the
     /// guaranteed entry is paired with a deferred second one below.
     private func shedMemoryBeforeSuspension(_ event: String) {
+        viewModel.persistTouchData()
         autoreleasepool {
             KeyboardRegistry.evictAll(except: selectedLanguageId)
             // The memoized grid layouts hold arrangement storage shared with the

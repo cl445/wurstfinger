@@ -47,16 +47,17 @@ final class TouchOffsetSettingsUITests: XCTestCase {
             app.staticTexts["Learned adjustments"].waitForExistence(timeout: 3),
             "Visualization section missing"
         )
-        XCTAssertTrue(
-            app.buttons["Reset everything"].waitForExistence(timeout: 3),
-            "Reset control missing"
-        )
-
         // The posture is an explicit choice presented as a compact picker.
         XCTAssertTrue(
             app.staticTexts["How do you type?"].waitForExistence(timeout: 3),
             "Posture picker missing"
         )
+
+        // The form creates its rows lazily, and this one is below the fold on
+        // a small phone.
+        let resetButton = app.buttons["Reset everything"]
+        scrollToElement(resetButton, in: app)
+        XCTAssertTrue(resetButton.isHittable, "Reset control missing")
 
         // Statistics live on their own subpage now.
         let statsLink = app.buttons["Statistics"]
@@ -69,7 +70,11 @@ final class TouchOffsetSettingsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // The toggle is interactive.
-        XCTAssertTrue(app.switches["Correct my typing"].waitForExistence(timeout: 3), "Toggle missing after back")
-        app.switches["Correct my typing"].tap()
+        let toggle = app.switches["Correct my typing"]
+        for _ in 0 ..< 3 where !toggle.isHittable {
+            app.swipeDown()
+        }
+        XCTAssertTrue(toggle.isHittable, "Toggle missing after back")
+        toggle.tap()
     }
 }

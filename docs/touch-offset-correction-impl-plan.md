@@ -70,7 +70,7 @@ P7 braucht P2/P4. P6 braucht P4.
 
 ### P0 — Scaffolding (S)
 
-Worktree, Verzeichnis, `SettingsKey.touchOffsetEnabled` + `touchModelSchemaVersion`, leere
+Worktree, Verzeichnis, `SettingsKey.isTouchOffsetEnabled`, leere
 Modul-Dateien mit Doc-Headern. **Exit:** Build grün, Toggle-Key existiert (noch ohne Wirkung).
 
 ### P1 — Regime-Auflösung (S, rein)
@@ -145,7 +145,7 @@ Zähler, grobe Histogramme (Bins um Default-Schwelle), Persistenz (§13), Gating
   V/H-Kanten `+= (o_A+o_B)/2`, Rand fix, eine-Kante-ein-Wert, Nicht-Degeneriertheit per Clamp).
 - `KeyboardGridView`: **asymmetrischer** `visualInset` kompensiert → sichtbarer Key unverändert (§5.5).
 - Offsets pro **aktivem Regime** aus `TouchOffsetModel` injizieren; **Apply-Gate** (Regime-Reife:
-  Flächen-Rang ∧ Σ`n_k` ≥ `apply_on`) + Hysterese (§4.4).
+  Flächen-Rang ∧ Σ`n_k` ≥ `apply_on`) (§4.4).
 **Tests:** `KeyboardGridLayoutTouchCoverageTests` erweitern → nach Resizing **vollständige, disjunkte**
 Überdeckung; nicht-degeneriert; sichtbare Frames unverändert; #198-Kachelung intakt.
 **Exit:** Korrektur wirkt auf die Tastenauswahl; Layout bleibt valide.

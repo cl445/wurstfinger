@@ -39,9 +39,23 @@ struct FeatureStat: Codable, Equatable {
     }
 }
 
+/// Coarse distribution of a feature relative to its threshold, to show whether
+/// the threshold cuts into a gesture's cluster (§13).
+struct FeatureHistogram: Codable, Equatable {
+    /// Bins of 0.2 from 0 to 2; the threshold (1) separates the two middle
+    /// ones. The last bin also takes everything above.
+    private(set) var counts = Array(repeating: 0, count: 10)
+
+    mutating func add(ratio: Double) {
+        guard ratio.isFinite else { return }
+        counts[Int(min(max(ratio, 0) * 5, 9))] += 1
+    }
+}
+
 /// Feature stats + correction count for one gesture class in one regime.
 struct ClassTelemetry: Codable, Equatable {
     var features: [String: FeatureStat] = [:]
+    var primaryFeatureHistogram = FeatureHistogram()
     /// Total gestures of this class recorded.
     var total = 0
     /// How many were corrected (a user delete followed).
@@ -87,49 +101,25 @@ struct CounterfactualMetric: Codable, Equatable {
     }
 }
 
-struct TelemetrySnapshot: Codable, Equatable {
+struct TelemetrySnapshot: TouchDataSnapshot {
+    static let storageKey = "gestureTelemetry.snapshot"
+    static let currentSchemaVersion = 4
+
     var schemaVersion: Int
-    /// `regimeKey` → `classKey` → telemetry (P6, feature-gated).
+    var resetCount: Int
+    /// `regimeKey` → `classKey` → telemetry (P6).
     var classes: [String: [String: ClassTelemetry]] = [:]
     /// P9: counterfactual correction benefit per `regimeKey`.
     var counterfactual: [String: CounterfactualMetric] = [:]
 
-    static func empty(schemaVersion: Int) -> TelemetrySnapshot {
-        TelemetrySnapshot(schemaVersion: schemaVersion)
+    static func empty(resetCount: Int) -> Self {
+        Self(schemaVersion: currentSchemaVersion, resetCount: resetCount)
+    }
+
+    mutating func removeRegimes(_ regimeKeys: Set<String>) {
+        classes = classes.filter { !regimeKeys.contains($0.key) }
+        counterfactual = counterfactual.filter { !regimeKeys.contains($0.key) }
     }
 }
 
-/// Persists the telemetry snapshot (App-Group `SharedDefaults`; tests inject a
-/// throwaway suite).
-final class GestureTelemetryStore {
-    static let currentSchemaVersion = 3
-    static let storageKey = "gestureTelemetry.snapshot"
-
-    private let defaults: UserDefaults
-
-    init(defaults: UserDefaults) {
-        self.defaults = defaults
-    }
-
-    func load() -> TelemetrySnapshot {
-        guard
-            let data = defaults.data(forKey: Self.storageKey),
-            let snapshot = try? JSONDecoder().decode(TelemetrySnapshot.self, from: data),
-            snapshot.schemaVersion == Self.currentSchemaVersion
-        else {
-            return .empty(schemaVersion: Self.currentSchemaVersion)
-        }
-        return snapshot
-    }
-
-    func save(_ snapshot: TelemetrySnapshot) {
-        var stamped = snapshot
-        stamped.schemaVersion = Self.currentSchemaVersion
-        guard let data = try? JSONEncoder().encode(stamped) else { return }
-        defaults.set(data, forKey: Self.storageKey)
-    }
-
-    func reset() {
-        defaults.removeObject(forKey: Self.storageKey)
-    }
-}
+typealias GestureTelemetryStore = TouchDataStore<TelemetrySnapshot>

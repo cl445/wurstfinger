@@ -14,36 +14,49 @@ import CoreGraphics
 import SwiftUI
 
 struct TouchOffsetSettingsView: View {
-    @AppStorage(SettingsKey.touchOffsetEnabled.rawValue, store: SharedDefaults.store)
-    private var enabled = false
+    @AppStorage(SettingsKey.isTouchOffsetEnabled.rawValue, store: SharedDefaults.store)
+    private var isEnabled = false
 
     /// The user's explicit hand posture — a real decision that selects the
     /// active learning regime, not just a view filter (§3.1/§6.3).
     @AppStorage(SettingsKey.touchOffsetPosture.rawValue, store: SharedDefaults.store)
     private var posture: PostureClass = .oneThumbRight
-    @State private var snapshot: TouchOffsetSnapshot = .empty(schemaVersion: TouchOffsetStore.currentSchemaVersion)
+    @AppStorage(SettingsKey.utilityColumnLeading.rawValue, store: SharedDefaults.store)
+    private var isUtilityColumnLeading = false
+    @ReportedFullAccess private var fullAccessStatus
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var snapshot: TouchOffsetSnapshot = .empty()
     @State private var showResetDialog = false
 
     private let store = TouchOffsetStore(defaults: SharedDefaults.store)
     private let telemetryStore = GestureTelemetryStore(defaults: SharedDefaults.store)
-    private let arrangement = StandardArrangements.grid3x3[.portrait]
 
+    /// The page shows the portrait profile; typing in landscape is learned
+    /// separately and only shows up in what a reset clears.
     private var regime: TouchRegime {
-        TouchRegime(orientation: .portrait, posture: posture)
+        TouchRegime(orientation: .portrait, posture: posture, isUtilityColumnLeading: isUtilityColumnLeading)
+    }
+
+    private var arrangement: GridArrangement? {
+        StandardArrangements.grid3x3[isUtilityColumnLeading ? .portraitUtilityLeft : .portrait]
     }
 
     private var regimeKeys: [String: KeyOffsetState] {
         snapshot.regimes[regime.key] ?? [:]
     }
 
-    private var totalSamples: Int {
-        regimeKeys.values.reduce(0) { $0 + $1.count }
+    private var tapCount: Int {
+        regimeKeys.values.reduce(0) { $0 + $1.tapCount }
+    }
+
+    private var hasPostureData: Bool {
+        !TouchRegime.keys(for: posture).isDisjoint(with: snapshot.regimes.keys)
     }
 
     var body: some View {
         Form {
             Section {
-                Toggle("Correct my typing", isOn: $enabled)
+                Toggle("Correct my typing", isOn: $isEnabled)
             } footer: {
                 // One literal, never a `+` concatenation: only a literal binds to `Text`'s
                 // `LocalizedStringKey` overload, so a concatenated footer would be
@@ -53,6 +66,19 @@ struct TouchOffsetSettingsView: View {
                     "Learns where you tend to tap each key and quietly adjusts the touch targets to match. Everything is learned **on this device** and never leaves it."
                 )
                 // swiftlint:enable line_length
+            }
+
+            if isEnabled, fullAccessStatus == .probablyOff {
+                Section {
+                    // swiftlint:disable line_length
+                    Label(
+                        "Without Full Access the keyboard still learns, but it cannot show here what it has learned. Enable it in **Settings › Wurstfinger › Keyboards › Wurstfinger › Allow Full Access**.",
+                        systemImage: "info.circle"
+                    )
+                    // swiftlint:enable line_length
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
             }
 
             Section {
@@ -70,7 +96,7 @@ struct TouchOffsetSettingsView: View {
             }
 
             Section {
-                OffsetMapView(arrangement: arrangement, offsets: appliedOffsets, sampleCount: sampleCount)
+                OffsetMapView(arrangement: arrangement, offsets: learnedOffsets, sampleCount: sampleCount)
                     .frame(height: 230)
                     .padding(.vertical, 4)
             } header: {
@@ -78,12 +104,10 @@ struct TouchOffsetSettingsView: View {
             } footer: {
                 // Two `Text`s rather than one with a ternary: each branch stays a bare
                 // literal and therefore a `LocalizedStringKey`.
-                if totalSamples > 0 {
-                    // swiftlint:disable line_length
+                if tapCount > 0 {
                     Text(
-                        "\(totalSamples) taps learned for this posture. The red arrow shows how far each key's target has moved; fainter means less data."
+                        "Taps learned for this posture: \(tapCount). The red arrow shows where you tend to hit each key; fainter means less data."
                     )
-                    // swiftlint:enable line_length
                 } else {
                     Text("No data yet for this posture — type this way and the keyboard learns it.")
                 }
@@ -99,29 +123,35 @@ struct TouchOffsetSettingsView: View {
 
             Section {
                 Button("Reset this posture", role: .destructive) {
-                    store.reset(regimeKey: regime.key)
+                    store.reset(regimeKeys: TouchRegime.keys(for: posture))
+                    telemetryStore.reset(regimeKeys: TouchRegime.keys(for: posture))
                     reload()
                 }
-                .disabled(totalSamples == 0)
+                .disabled(!hasPostureData)
                 Button("Reset everything", role: .destructive) {
                     showResetDialog = true
                 }
             }
         }
-        .navigationTitle("Touch correction")
+        .navigationTitle("Touch Correction")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: reload)
+        .refreshable { reload() }
+        // The user types elsewhere and comes back to a page that is still open.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { reload() }
+        }
         .confirmationDialog("Reset all learned corrections?", isPresented: $showResetDialog, titleVisibility: .visible) {
             Button("Reset everything", role: .destructive) {
                 store.resetAll()
-                telemetryStore.reset()
+                telemetryStore.resetAll()
                 reload()
             }
             Button("Cancel", role: .cancel) {}
         }
     }
 
-    private var appliedOffsets: [String: CGVector] {
+    private var learnedOffsets: [String: CGVector] {
         TouchOffsetModel(regime: regime, snapshot: snapshot).allOffsets()
     }
 
@@ -140,7 +170,8 @@ struct TouchOffsetSettingsView: View {
 private struct TouchOffsetStatsView: View {
     let regimeKey: String
 
-    @State private var telemetry: TelemetrySnapshot = .empty(schemaVersion: GestureTelemetryStore.currentSchemaVersion)
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var telemetry: TelemetrySnapshot = .empty()
     private let telemetryStore = GestureTelemetryStore(defaults: SharedDefaults.store)
 
     private var counterfactual: CounterfactualMetric {
@@ -163,7 +194,7 @@ private struct TouchOffsetStatsView: View {
             } footer: {
                 // swiftlint:disable line_length
                 Text(
-                    "Estimated backspace rate **with** the correction vs. what it would have been **without** it — inferred per tap from whether correction changed a key you then kept or deleted. Lower with correction means it's helping. (\(counterfactual.taps) taps · \(counterfactual.caught) caught · \(counterfactual.caused) caused)"
+                    "Estimated share of taps you deleted **with** the correction, and what it would have been **without** it. Lower with the correction means it helps. (\(counterfactual.taps) taps · \(counterfactual.caught) errors prevented · \(counterfactual.caused) errors caused)"
                 )
                 // swiftlint:enable line_length
             }
@@ -172,10 +203,12 @@ private struct TouchOffsetStatsView: View {
                 Section {
                     ForEach(classes.keys.sorted(), id: \.self) { key in
                         if let stats = classes[key] {
-                            LabeledContent(key) {
+                            LabeledContent {
                                 Text("\(percent(stats.correctionRate)) · \(stats.total)")
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
+                            } label: {
+                                Text(gestureName(key))
                             }
                         }
                     }
@@ -197,7 +230,36 @@ private struct TouchOffsetStatsView: View {
         }
         .navigationTitle("Statistics")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { telemetry = telemetryStore.load() }
+        .onAppear(perform: reload)
+        .refreshable { reload() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { reload() }
+        }
+    }
+
+    private func reload() {
+        telemetry = telemetryStore.load()
+    }
+
+    /// Display name of a telemetry class key. Arrows stand for the directions,
+    /// so there is one phrase to translate instead of ten.
+    private func gestureName(_ classKey: String) -> LocalizedStringKey {
+        switch classKey {
+        case "tap": "Tap"
+        case "longPress": "Long press"
+        case "returnSwipe": "Return swipe"
+        case "circle.clockwise": "Circle \("↻")"
+        case "circle.counterclockwise": "Circle \("↺")"
+        case "swipe.swipeUp": "Swipe \("↑")"
+        case "swipe.swipeDown": "Swipe \("↓")"
+        case "swipe.swipeLeft": "Swipe \("←")"
+        case "swipe.swipeRight": "Swipe \("→")"
+        case "swipe.swipeUpLeft": "Swipe \("↖")"
+        case "swipe.swipeUpRight": "Swipe \("↗")"
+        case "swipe.swipeDownLeft": "Swipe \("↙")"
+        case "swipe.swipeDownRight": "Swipe \("↘")"
+        default: "\(classKey)"
+        }
     }
 
     private func rateRow(_ title: LocalizedStringKey, _ rate: Double, tint: Color) -> some View {
@@ -209,7 +271,7 @@ private struct TouchOffsetStatsView: View {
     }
 
     private func percent(_ rate: Double) -> String {
-        String(format: "%.1f%%", rate * 100)
+        rate.formatted(.percent.precision(.fractionLength(1)))
     }
 }
 

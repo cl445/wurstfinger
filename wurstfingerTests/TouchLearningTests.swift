@@ -11,173 +11,424 @@ import Testing
 @testable import WurstfingerApp
 
 struct AcceptanceTrackerTests {
-    private let regime = TouchRegime(orientation: .portrait, posture: .twoThumb)
-    private func tap(_ id: String) -> PendingTap {
-        PendingTap(keyId: id, touchdown: CGPoint(x: 0.5, y: 0.5), regime: regime)
+    private func tracker(window: Int, _ samples: String...) -> AcceptanceTracker<String> {
+        let tracker = AcceptanceTracker<String>(window: window)
+        for sample in samples {
+            _ = tracker.record(sample, characterCount: 1)
+        }
+        return tracker
     }
 
-    @Test func holdsTapsWithinWindow() {
-        let t = AcceptanceTracker(window: 2)
-        #expect(t.recordTap(tap("A")).isEmpty)
-        #expect(t.recordTap(tap("B")).isEmpty)
-        #expect(t.pendingCount == 2)
+    @Test func inputIsAcceptedOnceItLeavesTheWindow() {
+        let tracker = tracker(window: 2, "A", "B")
+        #expect(tracker.record("C", characterCount: 1) == ["A"])
     }
 
-    @Test func confirmsOldestOnOverflow() {
-        let t = AcceptanceTracker(window: 1)
-        #expect(t.recordTap(tap("A")).isEmpty)
-        let confirmed = t.recordTap(tap("B"))
-        #expect(confirmed.map(\.keyId) == ["A"])
+    @Test func eachDeleteVetoesTheMostRecentInput() {
+        let tracker = tracker(window: 5, "A", "B", "C")
+        #expect(tracker.recordUserDelete() == "C")
+        #expect(tracker.recordUserDelete() == "B")
+        #expect(tracker.flush() == ["A"])
     }
 
-    @Test func userDeleteVetoesMostRecent() {
-        let t = AcceptanceTracker(window: 3)
-        _ = t.recordTap(tap("A"))
-        _ = t.recordTap(tap("B"))
-        t.recordUserDelete()
-        #expect(t.flush().map(\.keyId) == ["A"]) // B vetoed
+    @Test func inputWithoutASampleShieldsTheOneBeforeIt() {
+        let tracker = tracker(window: 3, "A")
+        _ = tracker.record(nil, characterCount: 1)
+        #expect(tracker.recordUserDelete() == nil)
+        #expect(tracker.flush() == ["A"])
     }
 
-    @Test func burstDeleteVetoesSeveral() {
-        let t = AcceptanceTracker(window: 5)
-        ["A", "B", "C"].forEach { _ = t.recordTap(tap($0)) }
-        t.recordUserDelete(count: 2)
-        #expect(t.flush().map(\.keyId) == ["A"]) // B, C vetoed
+    @Test func inputThatTypedNothingIsNoTargetForADelete() {
+        let tracker = tracker(window: 3, "A")
+        #expect(tracker.record("shift", characterCount: 0) == ["shift"])
+        #expect(tracker.recordUserDelete() == "A")
+    }
+
+    @Test func inputOfSeveralCharactersTakesAsManyDeletes() {
+        let tracker = tracker(window: 3, "A")
+        _ = tracker.record("ch", characterCount: 2)
+        #expect(tracker.recordUserDelete() == "ch")
+        #expect(tracker.recordUserDelete() == nil)
+        #expect(tracker.recordUserDelete() == "A")
+    }
+
+    @Test func discardedInputIsNeverAccepted() {
+        let tracker = tracker(window: 3, "A")
+        tracker.discard()
+        #expect(tracker.flush().isEmpty)
     }
 }
 
 struct TouchLearningControllerTests {
     private let regime = TouchRegime(orientation: .portrait, posture: .oneThumbLeft)
-
-    private func freshStore(_ suite: String) -> TouchOffsetStore {
-        let d = UserDefaults(suiteName: suite)!
-        d.removePersistentDomain(forName: suite)
-        return TouchOffsetStore(defaults: d)
-    }
+    private let rightOfCenter = KeyTouchdown(position: CGPoint(x: 0.65, y: 0.5))
 
     private func makeController(
-        suite: String, enabled: Bool = true, window: Int = 1
+        defaults: UserDefaults = InMemoryUserDefaults(), isEnabled: Bool = true, saveEvery: Int = 1
     ) -> TouchLearningController {
         TouchLearningController(
-            store: freshStore(suite),
-            window: window,
-            saveEvery: 1,
-            isEnabled: { enabled },
-            currentRegime: { regime },
-            keyPosition: { _ in CGPoint(x: 0.5, y: 0.5) }
+            store: TouchOffsetStore(defaults: defaults),
+            saveEvery: saveEvery,
+            isEnabled: { isEnabled },
+            currentRegime: { regime }
         )
     }
 
-    private func magnitude(_ v: CGVector) -> Double {
-        (v.dx * v.dx + v.dy * v.dy).squareRoot()
+    private func tap(
+        _ controller: TouchLearningController, _ touchdown: KeyTouchdown, on keyId: String = "A", times: Int = 60
+    ) {
+        for _ in 0 ..< times {
+            controller.recordTap(
+                keyId: keyId, touchdown: touchdown, keyPosition: CGPoint(x: 0.5, y: 0.5), characterCount: 1
+            )
+        }
     }
 
     @Test func learnsInteriorTapOffset() {
-        let c = makeController(suite: "test.learn.interior")
-        // Repeated tap landing right-of-center → learns a rightward offset.
-        for _ in 0 ..< 60 {
-            c.recordTap(keyId: "A", touchdown: CGPoint(x: 0.65, y: 0.5))
-        }
-        let off = c.model(for: regime).offset(forKeyId: "A")
-        #expect(abs(off.dx - 0.15) < 0.03)
-        #expect(abs(off.dy) < 0.02)
+        let controller = makeController()
+        tap(controller, rightOfCenter)
+        let offset = controller.model(for: regime).offset(forKeyId: "A")
+        #expect(abs(offset.dx - 0.15) < 0.03)
+        #expect(abs(offset.dy) < 0.02)
     }
 
     @Test func disabledLearnsNothing() {
-        let c = makeController(suite: "test.learn.disabled", enabled: false)
-        for _ in 0 ..< 60 {
-            c.recordTap(keyId: "A", touchdown: CGPoint(x: 0.65, y: 0.5))
-        }
-        #expect(magnitude(c.model(for: regime).offset(forKeyId: "A")) < 1e-9)
+        let controller = makeController(isEnabled: false)
+        tap(controller, rightOfCenter)
+        #expect(controller.snapshot.regimes.isEmpty)
     }
 
-    @Test func nonInteriorTapIsExcluded() {
-        let c = makeController(suite: "test.learn.edge")
-        // Touchdown near the left edge (< interiorMargin 0.10) → not learned.
-        for _ in 0 ..< 60 {
-            c.recordTap(keyId: "A", touchdown: CGPoint(x: 0.03, y: 0.5))
-        }
-        #expect(magnitude(c.model(for: regime).offset(forKeyId: "A")) < 1e-9)
+    @Test(arguments: [
+        KeyTouchdown(position: CGPoint(x: 0.03, y: 0.5)), // too close to the edge
+        KeyTouchdown(position: CGPoint(x: 1.1, y: 0.5)), // on ground gained by resizing
+        KeyTouchdown(position: CGPoint(x: 0.65, y: 0.5), duration: 3), // a resting finger
+    ])
+    func implausibleTapsAreNotLearned(touchdown: KeyTouchdown) {
+        let controller = makeController()
+        tap(controller, touchdown)
+        controller.acceptPending()
+        #expect(controller.snapshot.regimes.isEmpty)
+    }
+
+    /// Not learned, but it typed a character that a delete may be aimed at.
+    @Test func implausibleTapStillShieldsTheTapBeforeIt() {
+        let controller = makeController()
+        tap(controller, rightOfCenter, times: 1)
+        tap(controller, KeyTouchdown(position: CGPoint(x: 0.03, y: 0.5)), on: "B", times: 1)
+        controller.recordUserDelete()
+        controller.acceptPending()
+        #expect(controller.model(for: regime).keys["A"]?.tapCount == 1)
     }
 
     @Test func vetoedTapIsNotLearned() {
-        let c = makeController(suite: "test.learn.veto", window: 1)
-        // Tap X, then a user delete vetoes it before it can be confirmed.
-        c.recordTap(keyId: "X", touchdown: CGPoint(x: 0.7, y: 0.5))
-        c.recordUserDelete()
-        // Now many taps on Y confirm/learn; X must never be learned.
-        for _ in 0 ..< 60 {
-            c.recordTap(keyId: "Y", touchdown: CGPoint(x: 0.65, y: 0.5))
-        }
-        let model = c.model(for: regime)
-        #expect(magnitude(model.offset(forKeyId: "X")) < 1e-9)
+        let controller = makeController()
+        tap(controller, rightOfCenter, on: "X", times: 1)
+        controller.recordUserDelete()
+        tap(controller, rightOfCenter, on: "Y")
+        let model = controller.model(for: regime)
+        #expect(model.keys["X"] == nil)
         #expect(model.offset(forKeyId: "Y").dx > 0.1)
     }
 
-    @Test func persistsAcrossReload() throws {
-        let suite = "test.learn.persist"
-        let c = makeController(suite: suite)
-        for _ in 0 ..< 60 {
-            c.recordTap(keyId: "A", touchdown: CGPoint(x: 0.65, y: 0.5))
-        }
-        c.persist()
-        // A fresh controller on the same store sees the learned offset.
-        let d = try #require(UserDefaults(suiteName: suite))
-        let reloaded = TouchOffsetModel(regime: regime, snapshot: TouchOffsetStore(defaults: d).load())
-        #expect(abs(reloaded.offset(forKeyId: "A").dx - 0.15) < 0.03)
+    @Test func persistsAcrossReload() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults, saveEvery: 1000)
+        tap(controller, rightOfCenter)
+        #expect(TouchOffsetStore(defaults: defaults).load().regimes.isEmpty)
+        controller.persist()
+        #expect(TouchOffsetStore(defaults: defaults).load() == controller.snapshot)
+    }
+
+    @Test func aResetInTheHostAppIsNotUndone() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults, saveEvery: 8)
+        tap(controller, rightOfCenter)
+        TouchOffsetStore(defaults: defaults).resetAll()
+
+        // Still typing, unaware of the reset: the next save notices it.
+        tap(controller, rightOfCenter, times: 8)
+        #expect((controller.model(for: regime).keys["A"]?.tapCount ?? 0) < 8)
+
+        TouchOffsetStore(defaults: defaults).resetAll()
+        controller.reload()
+        #expect(controller.snapshot.regimes.isEmpty)
     }
 }
 
 /// End-to-end through the real view model (gesture path + regime + key position).
 @Suite(.serialized)
 struct TouchLearningViewModelTests {
-    private func magnitude(_ v: CGVector) -> Double {
-        (v.dx * v.dx + v.dy * v.dy).squareRoot()
+    private func makeLearningViewModel(
+        isEnabled: Bool = true, shouldPersistSettings: Bool = true
+    ) -> (KeyboardViewModel, MockTextTarget) {
+        let defaults = InMemoryUserDefaults()
+        defaults.set(isEnabled, forKey: SettingsKey.isTouchOffsetEnabled.rawValue)
+        let viewModel = KeyboardViewModel(userDefaults: defaults, shouldPersistSettings: shouldPersistSettings)
+        let target = MockTextTarget()
+        target.hasFullAccess = true
+        viewModel.bindTextInputTarget(target)
+        viewModel.loadDefinition(for: "de_DE")
+        return (viewModel, target)
+    }
+
+    private func tap(
+        _ viewModel: KeyboardViewModel, _ keyId: String = GridSlot.topLeft, x: Double = 0.66, times: Int = 1
+    ) {
+        for _ in 0 ..< times {
+            viewModel.handleGesture(
+                .tap, keyId: keyId, isReturn: false, touchdown: KeyTouchdown(position: CGPoint(x: x, y: 0.5))
+            )
+        }
+    }
+
+    private func learnedKeys(_ viewModel: KeyboardViewModel) -> [String: KeyOffsetState] {
+        viewModel.touchLearning.model(for: viewModel.currentTouchRegime).keys
+    }
+
+    private func telemetry(_ viewModel: KeyboardViewModel) -> [String: ClassTelemetry] {
+        viewModel.telemetry.snapshot.classes[viewModel.currentTouchRegime.key] ?? [:]
     }
 
     @Test func learnsFromTapsThroughViewModel() {
-        let (vm, _) = makeViewModel()
-        vm.sharedDefaults.set(true, forKey: SettingsKey.touchOffsetEnabled.rawValue)
-        for _ in 0 ..< 60 {
-            vm.handleGesture(
-                .tap, keyId: GridSlot.topLeft, isReturn: false,
-                touchdown: CGPoint(x: 0.66, y: 0.5)
-            )
-        }
-        let off = vm.touchLearning.model(for: vm.currentTouchRegime).offset(forKeyId: GridSlot.topLeft)
-        #expect(abs(off.dx - 0.16) < 0.04)
-        #expect(abs(off.dy) < 0.03)
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel, times: 60)
+        let offset = viewModel.touchLearning.model(for: viewModel.currentTouchRegime)
+            .offset(forKeyId: GridSlot.topLeft)
+        #expect(abs(offset.dx - 0.16) < 0.04)
+        #expect(abs(offset.dy) < 0.03)
     }
 
-    @Test func disabledToggleLearnsNothing() {
-        let (vm, _) = makeViewModel() // toggle off by default
-        for _ in 0 ..< 60 {
-            vm.handleGesture(
-                .tap, keyId: GridSlot.topLeft, isReturn: false,
-                touchdown: CGPoint(x: 0.66, y: 0.5)
-            )
+    @Test(arguments: [(false, true), (true, false)])
+    func aDisabledFeatureOrAPreviewCollectsNothing(isEnabled: Bool, shouldPersistSettings: Bool) {
+        let (viewModel, _) = makeLearningViewModel(
+            isEnabled: isEnabled, shouldPersistSettings: shouldPersistSettings
+        )
+        tap(viewModel, times: 60)
+        for _ in 0 ..< 30 {
+            viewModel.dispatchAction(.deleteBackward)
         }
-        let off = vm.touchLearning.model(for: vm.currentTouchRegime).offset(forKeyId: GridSlot.topLeft)
-        #expect(magnitude(off) < 1e-9)
+        viewModel.persistTouchData()
+        #expect(learnedKeys(viewModel).isEmpty)
+        #expect(telemetry(viewModel).isEmpty)
+        #expect(viewModel.sharedDefaults.data(forKey: TouchOffsetSnapshot.storageKey) == nil)
+        #expect(viewModel.sharedDefaults.data(forKey: TelemetrySnapshot.storageKey) == nil)
     }
 
     /// The apply-gate (§4.4): correction is exposed only when enabled AND the
-    /// regime has matured.
-    @Test func applyGateRequiresEnabledAndMature() {
-        let (vm, _) = makeViewModel()
-        #expect(vm.currentTouchCorrectionOffsets().isEmpty) // off
+    /// regime has matured. Then it covers every key but the slide keys.
+    @Test func correctionAppliesToAllLearnableKeysOnceMature() {
+        let (viewModel, _) = makeLearningViewModel()
+        #expect(viewModel.currentTouchCorrectionOffsets().isEmpty) // enabled but no data
+        for slot in [GridSlot.topLeft, GridSlot.topRight, GridSlot.bottomLeft, GridSlot.bottomRight] {
+            tap(viewModel, slot, times: 40)
+        }
+        let offsets = viewModel.currentTouchCorrectionOffsets()
+        #expect((offsets[GridSlot.topLeft]?.dx ?? 0) > 0.1)
+        #expect((offsets[GridSlot.center]?.dx ?? 0) > 0.1) // never tapped
+        #expect(offsets[UtilitySlot.space] == nil)
+        #expect(offsets[UtilitySlot.delete] == nil)
 
-        vm.sharedDefaults.set(true, forKey: SettingsKey.touchOffsetEnabled.rawValue)
-        #expect(vm.currentTouchCorrectionOffsets().isEmpty) // enabled but no data
+        viewModel.sharedDefaults.set(false, forKey: SettingsKey.isTouchOffsetEnabled.rawValue)
+        #expect(viewModel.currentTouchCorrectionOffsets().isEmpty)
+    }
 
+    @Test func aNewCorrectionRedrawsTheKeyboard() {
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel, x: 0.5, times: 3) // fills the window
+        var redraws = 0
+        let subscription = viewModel.objectWillChange.sink { _ in redraws += 1 }
+        defer { subscription.cancel() }
         for _ in 0 ..< 60 {
-            vm.handleGesture(
-                .tap, keyId: GridSlot.topLeft, isReturn: false,
-                touchdown: CGPoint(x: 0.66, y: 0.5)
+            viewModel.touchLearning.recordTap(
+                keyId: GridSlot.topLeft, touchdown: KeyTouchdown(position: CGPoint(x: 0.66, y: 0.5)),
+                keyPosition: CGPoint(x: 0.1, y: 0.1), characterCount: 1
             )
         }
-        let offsets = vm.currentTouchCorrectionOffsets()
-        #expect(!offsets.isEmpty)
-        #expect((offsets[GridSlot.topLeft]?.dx ?? 0) > 0.05)
+        #expect(redraws > 0)
+        #expect(redraws < 60)
+    }
+
+    @Test func tapsPendingWhenTheKeyboardClosesAreSaved() {
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel, times: 2)
+        viewModel.persistTouchData()
+        let saved = TouchOffsetStore(defaults: viewModel.sharedDefaults).load()
+        #expect(saved.regimes[viewModel.currentTouchRegime.key]?[GridSlot.topLeft]?.tapCount == 2)
+    }
+
+    @Test func aTapKeepsThePositionItHadWhenTheModeChanges() {
+        let (viewModel, _) = makeLearningViewModel()
+        viewModel.switchToMode(ModeNames.numeric)
+        tap(viewModel, GridSlot.zero)
+        viewModel.switchToMode(ModeNames.main)
+        viewModel.persistTouchData()
+        #expect(learnedKeys(viewModel)[GridSlot.zero] != nil)
+    }
+
+    @Test func deletingAWrongSwipeSparesTheTapBeforeIt() {
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel)
+        viewModel.handleGesture(.swipeLeft, keyId: GridSlot.topRight, isReturn: false)
+        viewModel.handleGesture(.tap, keyId: UtilitySlot.delete, isReturn: false)
+        viewModel.persistTouchData()
+        #expect(telemetry(viewModel)["swipe.swipeLeft"]?.corrections == 1)
+        #expect(telemetry(viewModel)["tap"]?.corrections == 0)
+        #expect(telemetry(viewModel)["tap"]?.total == 1) // the delete key's own tap is none
+        #expect(learnedKeys(viewModel)[GridSlot.topLeft]?.tapCount == 1)
+    }
+
+    @Test func deletingASpaceSparesTheTapBeforeIt() {
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel)
+        viewModel.handleGesture(.tap, keyId: UtilitySlot.space, isReturn: false)
+        viewModel.dispatchAction(.deleteBackward)
+        viewModel.persistTouchData()
+        #expect(learnedKeys(viewModel)[GridSlot.topLeft]?.tapCount == 1)
+    }
+
+    @Test func aDeleteAfterMovingTheCursorBlamesNobody() {
+        let (viewModel, _) = makeLearningViewModel()
+        tap(viewModel)
+        viewModel.dispatchAction(.moveCursor(offset: -1))
+        viewModel.dispatchAction(.deleteBackward)
+        viewModel.persistTouchData()
+        #expect(telemetry(viewModel).isEmpty)
+        #expect(learnedKeys(viewModel).isEmpty)
+    }
+
+    @Test func aDeleteInAnotherFieldBlamesNobody() {
+        let (viewModel, target) = makeLearningViewModel()
+        target.documentIdentifier = UUID()
+        viewModel.settleTouchDataOnFieldChange()
+        tap(viewModel)
+        viewModel.settleTouchDataOnFieldChange() // same field: still vetoable
+        #expect(learnedKeys(viewModel).isEmpty)
+        target.documentIdentifier = UUID()
+        viewModel.settleTouchDataOnFieldChange()
+        viewModel.dispatchAction(.deleteBackward)
+        #expect(learnedKeys(viewModel)[GridSlot.topLeft]?.tapCount == 1)
+    }
+
+    @Test func aHoldThatTypesNothingIsNotCounted() {
+        let (viewModel, _) = makeLearningViewModel()
+        #expect(!viewModel.handleGesture(.longPress, keyId: UtilitySlot.return, isReturn: false))
+        viewModel.persistTouchData()
+        #expect(telemetry(viewModel).isEmpty)
+    }
+
+    @Test func aCapitalTypedByHoldingCountsAsALongPress() throws {
+        let (viewModel, _) = makeLearningViewModel()
+        let key = try #require(viewModel.activeModeFromDefinition?.key(for: GridSlot.topLeft))
+        #expect(viewModel.handleLongPress(key, type: .uppercase))
+        viewModel.dispatchAction(.deleteBackward)
+        #expect(telemetry(viewModel)["longPress"]?.corrections == 1)
+    }
+
+    @Test func orientationAndUtilitySideHaveTheirOwnProfiles() {
+        let (viewModel, _) = makeLearningViewModel()
+        let screen = DeviceLayout.screenBounds
+        viewModel.updateViewWidth(min(screen.width, screen.height))
+        let portrait = viewModel.currentTouchRegime
+        #expect(portrait.orientation == .portrait)
+
+        viewModel.updateViewWidth(max(screen.width, screen.height))
+        #expect(viewModel.currentTouchRegime.orientation == .landscape)
+
+        viewModel.updateViewWidth(min(screen.width, screen.height))
+        viewModel.utilityColumnLeading = true
+        #expect(viewModel.currentTouchRegime.key != portrait.key)
+        #expect(TouchRegime.keys(for: portrait.posture).contains(viewModel.currentTouchRegime.key))
+    }
+}
+
+/// The whole loop: a touch hits a cell the correction has already moved, and
+/// what is learned from it moves the cells again.
+@Suite(.serialized)
+struct TouchCorrectionLoopTests {
+    private static let bias = CGVector(dx: 0.2, dy: 0.12)
+    private static let rowHeight: CGFloat = 60
+    private static let bounds = CGRect(x: 0, y: 0, width: 320, height: 4 * rowHeight + 3 * verticalSpacing)
+    private static let horizontalSpacing = KeyboardConstants.Layout.gridHorizontalSpacing
+    private static let verticalSpacing = KeyboardConstants.Layout.gridVerticalSpacing
+
+    private func frames(_ cells: [SolvedCell], offsets: [String: CGVector]) -> [CGRect] {
+        KeyboardGridLayout.cellFrames(
+            cells: cells, columns: 4, bounds: Self.bounds, rowHeight: Self.rowHeight,
+            horizontalSpacing: Self.horizontalSpacing, verticalSpacing: Self.verticalSpacing, offsets: offsets
+        )
+    }
+
+    @Test func theCorrectionSettlesAtTheUsersOffset() throws {
+        let defaults = InMemoryUserDefaults()
+        defaults.set(true, forKey: SettingsKey.isTouchOffsetEnabled.rawValue)
+        let viewModel = KeyboardViewModel(userDefaults: defaults)
+        viewModel.loadDefinition(for: "de_DE")
+        let cells = try GridLayoutSolver.solve(#require(viewModel.currentArrangement))
+        let nominalFrames = frames(cells, offsets: [:])
+        let columnWidth = (Self.bounds.width - 3 * Self.horizontalSpacing) / 4
+        var generator = SeededGenerator(state: 42)
+
+        for _ in 0 ..< 150 {
+            for (index, cell) in cells.enumerated() where GridSlot.allSlots.joined().contains(cell.keyId) {
+                let gaps = KeyboardGridLayout.gapInsets(
+                    for: cell, columns: 4, totalRows: 4,
+                    horizontalSpacing: Self.horizontalSpacing, verticalSpacing: Self.verticalSpacing
+                )
+                // Aim at the key's center, miss by the bias and some scatter.
+                let point = CGPoint(
+                    x: nominalFrames[index].minX + gaps.leading
+                        + columnWidth * (0.5 + Self.bias.dx + .random(in: -0.12 ... 0.12, using: &generator)),
+                    y: nominalFrames[index].minY + gaps.top
+                        + Self.rowHeight * (0.5 + Self.bias.dy + .random(in: -0.12 ... 0.12, using: &generator))
+                )
+                let currentFrames = frames(cells, offsets: viewModel.currentTouchCorrectionOffsets())
+                let hit = try #require(currentFrames.firstIndex { $0.contains(point) })
+                let hitGaps = KeyboardGridLayout.gapInsets(
+                    for: cells[hit], columns: 4, totalRows: 4,
+                    horizontalSpacing: Self.horizontalSpacing, verticalSpacing: Self.verticalSpacing
+                )
+                let (nominal, current) = (nominalFrames[hit], currentFrames[hit])
+                let geometry = KeyTouchGeometry(
+                    gapInsets: .init(
+                        top: hitGaps.top, leading: hitGaps.leading, bottom: hitGaps.bottom, trailing: hitGaps.trailing
+                    ),
+                    resizingCompensation: .init(
+                        top: nominal.minY - current.minY, leading: nominal.minX - current.minX,
+                        bottom: current.maxY - nominal.maxY, trailing: current.maxX - nominal.maxX
+                    )
+                )
+                viewModel.handleGesture(
+                    .tap, keyId: cells[hit].keyId, isReturn: false,
+                    touchdown: geometry.touchdown(at: point, inTouchCell: current)
+                )
+            }
+        }
+
+        // Learned in full…
+        let offsets = viewModel.currentTouchCorrectionOffsets()
+        for slot in GridSlot.allSlots.joined() {
+            let offset = try #require(offsets[slot])
+            #expect(abs(offset.dx - Self.bias.dx) < 0.03, "\(slot): \(offset)")
+            #expect(abs(offset.dy - Self.bias.dy) < 0.03, "\(slot): \(offset)")
+        }
+        // …and applied in full, next to the slide keys too.
+        let corrected = frames(cells, offsets: offsets)
+        let center = try #require(cells.firstIndex { $0.keyId == GridSlot.center })
+        let bottom = try #require(cells.firstIndex { $0.keyId == GridSlot.bottomCenter })
+        #expect(abs((corrected[center].minX - nominalFrames[center].minX) / columnWidth - Self.bias.dx) < 0.03)
+        #expect(abs((corrected[bottom].maxY - nominalFrames[bottom].maxY) / Self.rowHeight - Self.bias.dy) < 0.03)
+    }
+}
+
+/// Reproducible scatter (SplitMix64).
+private struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
     }
 }

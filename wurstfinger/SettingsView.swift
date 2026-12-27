@@ -80,8 +80,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.gestureTrailEnabled.rawValue, store: SharedDefaults.store)
     private var gestureTrailEnabled = false
 
-    @AppStorage(SettingsKey.touchOffsetEnabled.rawValue, store: SharedDefaults.store)
-    private var touchOffsetEnabled = false
+    @AppStorage(SettingsKey.isTouchOffsetEnabled.rawValue, store: SharedDefaults.store)
+    private var isTouchOffsetEnabled = false
 
     @ReportedFullAccess private var fullAccessStatus
 
@@ -245,7 +245,7 @@ struct SettingsView: View {
                     icon: "scope",
                     color: .red,
                     title: "Touch Correction",
-                    subtitle: touchOffsetEnabled
+                    subtitle: isTouchOffsetEnabled
                         ? String(localized: "Learning your taps")
                         : String(localized: "Adapt targets to your taps")
                 )

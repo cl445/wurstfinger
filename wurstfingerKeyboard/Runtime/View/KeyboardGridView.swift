@@ -64,10 +64,15 @@ struct KeyboardGridView: View {
         trailStore.recorder
     }
 
+    private static let offsetClamp = CGFloat(TouchOffsetConfiguration.default.clampFraction)
+
     /// The offsets that actually drive resizing: the validation spike when
     /// enabled (UI tests / device), otherwise the learned `offsets`.
     private var effectiveOffsets: [String: CGVector] {
-        Self.spikeEnabled ? spikeOffsets : offsets
+        #if DEBUG
+            if Self.isSpikeEnabled { return Self.spikeOffsets }
+        #endif
+        return offsets
     }
 
     private var columnWidth: CGFloat {
@@ -79,15 +84,15 @@ struct KeyboardGridView: View {
     var body: some View {
         let cells = GridLayoutSolver.solve(arrangement)
         let totalRows = cells.map { $0.row + $0.rowSpan }.max() ?? 0
-        let offs = effectiveOffsets
+        let activeOffsets = effectiveOffsets
         // Same per-line shifts the layout applies to the touch frames; used here
         // to produce the matching *inverse* visible compensation (§5.5).
         let lines: (vertical: [CGFloat], horizontal: [CGFloat]) =
-            offs.isEmpty || columnWidth <= 0
+            activeOffsets.isEmpty || columnWidth <= 0
                 ? (Array(repeating: 0, count: arrangement.columns + 1), Array(repeating: 0, count: totalRows + 1))
                 : KeyboardGridLayout.lineShifts(
                     cells: cells, columns: arrangement.columns, totalRows: totalRows,
-                    offsets: offs, clamp: 0.35, columnWidth: columnWidth, rowHeight: metrics.rowHeight
+                    offsets: activeOffsets, clamp: Self.offsetClamp, columnWidth: columnWidth, rowHeight: metrics.rowHeight
                 )
         glassWrapped {
             KeyboardGridLayout(
@@ -96,8 +101,8 @@ struct KeyboardGridView: View {
                 rowHeight: metrics.rowHeight,
                 horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
                 verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing,
-                offsets: offs,
-                offsetClamp: 0.35
+                offsets: activeOffsets,
+                offsetClamp: Self.offsetClamp
             ) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
                     cellContent(
@@ -142,6 +147,13 @@ struct KeyboardGridView: View {
         for cell: SolvedCell, totalRows: Int, resizingCompensation: EdgeInsets = .init()
     ) -> some View {
         if let key = keys[cell.keyId] {
+            let gap = KeyboardGridLayout.gapInsets(
+                for: cell,
+                columns: arrangement.columns,
+                totalRows: totalRows,
+                horizontalSpacing: KeyboardConstants.Layout.gridHorizontalSpacing,
+                verticalSpacing: KeyboardConstants.Layout.gridVerticalSpacing
+            )
             KeyView(
                 key: key,
                 onGesture: onGesture,
@@ -156,7 +168,12 @@ struct KeyboardGridView: View {
                     totalRows: totalRows,
                     keyOutset: metrics.keyOutset
                 ),
-                resizingCompensation: resizingCompensation,
+                touchGeometry: KeyTouchGeometry(
+                    gapInsets: EdgeInsets(
+                        top: gap.top, leading: gap.leading, bottom: gap.bottom, trailing: gap.trailing
+                    ),
+                    resizingCompensation: resizingCompensation
+                ),
                 settings: renderSettings,
                 metrics: metrics,
                 languageLabel: languageLabel,
@@ -183,39 +200,23 @@ struct KeyboardGridView: View {
         )
     }
 
-    // MARK: - Resizing Spike (validation hook — TEMPORARY)
-
-    /// Active when the resizing validation spike is enabled. The whole **center
-    /// column** (`topCenter`/`center`/`bottomCenter`) shifts its hit cells
-    /// ~0.18 column right (into the `…Right` column). A fixed screen point just
-    /// right of the nominal center|right boundary is then reassigned from the
-    /// right key to the center key — provable by coordinate taps (the visible
-    /// keys shift too; invisible compensation is P7). Enabled via the
-    /// `TOUCH_OFFSET_SPIKE=1` launch environment (UI tests) or, in DEBUG, the
-    /// manual constant (device runs).
-    private static var spikeEnabled: Bool {
-        if ProcessInfo.processInfo.environment["TOUCH_OFFSET_SPIKE"] == "1" { return true }
-        #if DEBUG
-            return manualSpikeActive
-        #else
-            return false
-        #endif
-    }
+    // MARK: - Resizing Spike (validation hook)
 
     #if DEBUG
-        /// Manual device toggle (P3.5): flip to `true`, build & run on device.
-        private static let manualSpikeActive = false
-    #endif
+        /// Active when the resizing validation spike is enabled. The whole
+        /// **center column** (`topCenter`/`center`/`bottomCenter`) shifts its
+        /// hit cells right, into the `…Right` column, while the drawn keys stay
+        /// put. A fixed screen point just right of the nominal center|right
+        /// boundary is then reassigned from the right key to the center key —
+        /// provable by coordinate taps. Set `TOUCH_OFFSET_SPIKE=1` in the launch
+        /// environment (UI tests, or the scheme for a device run).
+        private static let isSpikeEnabled = ProcessInfo.processInfo.environment["TOUCH_OFFSET_SPIKE"] == "1"
 
-    private var spikeOffsets: [String: CGVector] {
-        guard Self.spikeEnabled else { return [:] }
-        let shift = CGVector(dx: 0.7, dy: 0) // clamped to 0.35 → ~0.18 col line shift
-        return [
-            GridSlot.topCenter: shift,
-            GridSlot.center: shift,
-            GridSlot.bottomCenter: shift,
-        ]
-    }
+        private static let spikeOffsets: [String: CGVector] = {
+            let shift = CGVector(dx: 0.2, dy: 0)
+            return [GridSlot.topCenter: shift, GridSlot.center: shift, GridSlot.bottomCenter: shift]
+        }()
+    #endif
 
     // MARK: - Span Inspection (Test Hooks)
 

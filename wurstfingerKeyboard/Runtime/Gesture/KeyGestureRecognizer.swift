@@ -15,10 +15,9 @@ import SwiftUI
 struct GestureClassification {
     let gesture: GestureType
     let isReturn: Bool
-    /// Touchdown location normalized to the key's frame (`[0,1]²`, 0.5 = center).
-    /// Feeds offset learning (`e = touchdown − center`, §4.1). Defaults to center
-    /// (used by callers that don't supply a real touchdown, e.g. tests).
-    var touchdown: CGPoint = .init(x: 0.5, y: 0.5)
+    /// Where the finger landed; feeds offset learning (`e = touchdown − center`,
+    /// §4.1). `nil` when no finger did, e.g. for an accessibility action.
+    var touchdown: KeyTouchdown?
     /// Discriminating gesture features for telemetry (§13); `nil` when the
     /// classification was built from synthetic features without plumbing.
     var features: GestureFeatures?
@@ -37,6 +36,7 @@ struct KeyGestureSequence {
     /// long press once the finger has clearly left its resting position.
     private(set) var maxDisplacement: CGFloat = 0
 
+    private var firstSampleTime: TimeInterval?
     private var lastPosition = CGPoint.zero
     private var lastSampleTime: TimeInterval?
 
@@ -59,10 +59,16 @@ struct KeyGestureSequence {
         let isTouchDown = positions.isEmpty
         if isTouchDown {
             positions.append(.zero)
+            firstSampleTime = time
         }
         appendSample(translation, time: time)
         maxDisplacement = max(maxDisplacement, hypot(translation.width, translation.height))
         return isTouchDown
+    }
+
+    /// How long the finger has been down at `time`.
+    func duration(at time: TimeInterval) -> TimeInterval? {
+        firstSampleTime.map { time - $0 }
     }
 
     /// Records the final sample and classifies the completed sequence.
@@ -103,6 +109,7 @@ struct KeyGestureSequence {
     mutating func handleCancelled() {
         positions.removeAll()
         maxDisplacement = 0
+        firstSampleTime = nil
         lastPosition = .zero
         lastSampleTime = nil
         trailingGap = nil
@@ -123,6 +130,9 @@ struct KeyGestureRecognizer: ViewModifier {
     /// Key aspect ratio forwarded to the preprocessor for normalization.
     let aspectRatio: CGFloat
 
+    /// Places a touchdown on the key, independent of any resizing.
+    let touchGeometry: KeyTouchGeometry
+
     /// Called when the finger has rested on the key for
     /// `KeyboardConstants.LongPress.duration` without moving beyond
     /// `movementTolerance`. Returns whether the long press was handled; a
@@ -142,8 +152,8 @@ struct KeyGestureRecognizer: ViewModifier {
     /// Identifies this key's touch sequence to the shared trail recorder.
     @StateObject private var trailToken = GestureTrailToken()
     /// The key's rendered cell, measured in the same coordinate space the drag
-    /// gesture reports its locations in. Used to normalize the touchdown to
-    /// `[0,1]²`; the gesture runs in the shared trail space (the trail needs
+    /// gesture reports its locations in. Used to place the touchdown on the
+    /// key; the gesture runs in the shared trail space (the trail needs
     /// grid-wide points), so a cell-local `startLocation` is not available and
     /// the cell's own frame in that space supplies the origin and the size.
     @State private var cellFrame: CGRect = .zero
@@ -167,6 +177,7 @@ struct KeyGestureRecognizer: ViewModifier {
         onGestureRecognized: @escaping (GestureClassification) -> Void,
         onTouchDown: @escaping () -> Void,
         aspectRatio: CGFloat,
+        touchGeometry: KeyTouchGeometry = KeyTouchGeometry(),
         onLongPress: (() -> Bool)? = nil,
         trail: GestureTrailRecorder? = nil,
         isActive: Binding<Bool>,
@@ -175,6 +186,7 @@ struct KeyGestureRecognizer: ViewModifier {
         self.onGestureRecognized = onGestureRecognized
         self.onTouchDown = onTouchDown
         self.aspectRatio = aspectRatio
+        self.touchGeometry = touchGeometry
         self.onLongPress = onLongPress
         self.trail = trail
         _isActive = isActive
@@ -237,16 +249,17 @@ struct KeyGestureRecognizer: ViewModifier {
                             isActive = false
                             return
                         }
+                        let endTime = value.time.timeIntervalSinceReferenceDate
+                        // The touchdown arrives in the shared gesture space, as
+                        // does the cell's frame.
+                        var touchdown = touchGeometry.touchdown(at: value.startLocation, inTouchCell: cellFrame)
+                        touchdown?.duration = sequence.duration(at: endTime)
                         var classification = sequence.handleEnded(
                             translation: value.translation,
                             aspectRatio: aspectRatio,
-                            time: value.time.timeIntervalSinceReferenceDate
+                            time: endTime
                         )
-                        // The touchdown arrives in the shared gesture space
-                        // (see the coordinate space above); normalize it against
-                        // this cell so the learner can compute `e = touchdown −
-                        // center` in pitch fractions (§4.1, §5.5).
-                        classification.touchdown = Self.normalizedTouchdown(value.startLocation, inCell: cellFrame)
+                        classification.touchdown = touchdown
                         trail?.finish(from: trailToken)
                         isActive = false
                         onGestureRecognized(classification)
@@ -321,27 +334,6 @@ struct KeyGestureRecognizer: ViewModifier {
             if fired { trail?.finish(from: trailToken) }
             return fired
         }
-    }
-
-    /// Normalizes a cell-local point to `[0,1]²` (0.5 = cell center). Falls back
-    /// to the center if the size is not yet known.
-    static func normalizedTouchdown(_ point: CGPoint, in size: CGSize) -> CGPoint {
-        guard size.width > 0, size.height > 0 else { return CGPoint(x: 0.5, y: 0.5) }
-        return CGPoint(
-            x: min(max(point.x / size.width, 0), 1),
-            y: min(max(point.y / size.height, 0), 1)
-        )
-    }
-
-    /// Normalizes a point reported in the shared gesture coordinate space to
-    /// `[0,1]²` inside `cell`, the key's frame measured in that same space.
-    /// A distinct argument label rather than an overload, so the cell-local
-    /// form above stays unambiguous at its call sites.
-    static func normalizedTouchdown(_ point: CGPoint, inCell cell: CGRect) -> CGPoint {
-        normalizedTouchdown(
-            CGPoint(x: point.x - cell.minX, y: point.y - cell.minY),
-            in: cell.size
-        )
     }
 
     /// Guarantees the touch-down origin `(0,0)` is the first sample.

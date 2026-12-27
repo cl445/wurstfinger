@@ -31158,143 +31158,6 @@
         }
       }
     },
-    "Touch correction": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تصحيح اللمس"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touch-Korrektur"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Διόρθωση αφής"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corrección táctil"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اصلاح لمس"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kosketuskorjaus"
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pagtatama ng touch"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correction tactile"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תיקון מגע"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "टच सुधार"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ispravljanje dodira"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correzione del tocco"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "タッチ補正"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "터치 보정"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Korekta dotyku"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correção do toque"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Коррекция нажатий"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tryckkorrigering"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "การปรับแก้การสัมผัส"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Корекція дотиків"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ٹچ کی درستی"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hiệu chỉnh chạm"
-          }
-        }
-      }
-    },
     "Two thumbs": {
       "extractionState": "manual",
       "localizations": {
@@ -31565,6 +31428,1376 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wurstfinger giữ một hồ sơ **riêng** cho mỗi tư thế, vì một ngón cái vươn qua cả bàn phím sẽ có điểm chạm khác với khi dùng hai ngón cái. Chọn sai có thể đẩy các phím lệch hướng, nên điều này không được tự động nhận diện."
+          }
+        }
+      }
+    },
+    "With correction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مع التصحيح"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Korrektur"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Με διόρθωση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con corrección"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با اصلاح"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korjauksen kanssa"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May pagtatama"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec correction"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עם תיקון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सुधार के साथ"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S ispravljanjem"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con correzione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補正あり"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보정 사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z korektą"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com correção"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С коррекцией"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med korrigering"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เมื่อมีการปรับแก้"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З корекцією"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درستی کے ساتھ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có hiệu chỉnh"
+          }
+        }
+      }
+    },
+    "Without correction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون التصحيح"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Korrektur"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χωρίς διόρθωση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin corrección"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون اصلاح"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilman korjausta"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walang pagtatama"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans correction"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא תיקון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सुधार के बिना"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez ispravljanja"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza correzione"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補正なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보정 미사용"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez korekty"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem correção"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без коррекции"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan korrigering"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "เมื่อไม่มีการปรับแก้"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без корекції"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درستی کے بغیر"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không hiệu chỉnh"
+          }
+        }
+      }
+    },
+    "Tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقرة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πάτημα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضربه"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napautus"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toucher"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "टैप"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknięcie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Касание"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แตะ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дотик"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ٹیپ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm"
+          }
+        }
+      }
+    },
+    "Long press": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضغطة مطوّلة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langes Drücken"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Παρατεταμένο πάτημα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsación larga"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشار طولانی"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pitkä painallus"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matagal na pagpindot"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appui prolongé"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לחיצה ארוכה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "देर तक दबाना"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dugi pritisak"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressione prolungata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押し"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길게 누르기"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Długie naciśnięcie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressão longa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Долгое нажатие"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Långt tryck"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "กดค้าง"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Довге натискання"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دیر تک دبانا"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn giữ"
+          }
+        }
+      }
+    },
+    "Return swipe": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمرير عائد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hin-und-zurück-Wischen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σάρωση επιστροφής"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar y volver"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کشیدن‌و‌بازگشت"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paluupyyhkäisy"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Return-swipe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayage aller-retour"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלקה וחזרה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिटर्न-स्वाइप"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povratni prijelaz"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorri e torna"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リターンスワイプ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리턴 스와이프"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesunięcie z powrotem"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslize de retorno"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свайп с возвратом"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retursvep"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปัดกลับ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зворотний свайп"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریٹرن سوائپ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuốt và quay lại"
+          }
+        }
+      }
+    },
+    "Swipe %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمرير %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wischen %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σάρωση %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslizar %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کشیدن %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pyyhkäisy %@"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayage %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלקה %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वाइप %@"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prijelaz %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorri %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプ %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스와이프 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przesunięcie %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deslize %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свайп %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Svep %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปัด %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свайп %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سوائپ %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuốt %@"
+          }
+        }
+      }
+    },
+    "Circle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دائرة %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kreisen %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κύκλος %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Círculo %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دایره %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ympyrä %@"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilog %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cercle %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיגול %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गोला %@"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krug %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerchio %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "円 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kółko %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Círculo %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Круг %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cirkel %@"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "วงกลม %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коло %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دائرہ %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vòng tròn %@"
+          }
+        }
+      }
+    },
+    "Taps learned for this posture: %lld. The red arrow shows where you tend to hit each key; fainter means less data.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النقرات المُتعلَّمة لوضعية اليد هذه: %lld. يوضّح السهم الأحمر الموضع الذي تميل إلى لمس كل مفتاح فيه؛ وكلما كان أبهت كانت البيانات أقل."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelernte Tipper für diese Handhaltung: %lld. Der rote Pfeil zeigt, wo du jede Taste meist triffst; je blasser, desto weniger Daten."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πατήματα που έχουν μαθευτεί για αυτόν τον τρόπο πληκτρολόγησης: %lld. Το κόκκινο βέλος δείχνει πού πατάτε συνήθως κάθε πλήκτρο· όσο πιο αχνό, τόσο λιγότερα δεδομένα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toques aprendidos para esta postura: %lld. La flecha roja muestra dónde sueles tocar cada tecla; cuanto más tenue, menos datos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضربه‌های آموخته‌شده برای این حالت دست: %lld. پیکان قرمز نشان می‌دهد معمولاً کجای هر کلید را لمس می‌کنید؛ هرچه کم‌رنگ‌تر، داده کمتر."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tälle otteelle opittuja napautuksia: %lld. Punainen nuoli näyttää, mihin kohtaan kutakin näppäintä yleensä osut; mitä haaleampi, sitä vähemmän tietoja."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mga tap na natutunan para sa posturang ito: %lld. Ipinapakita ng pulang arrow kung saan mo karaniwang natatamaan ang bawat key; mas malabo, mas kaunting data."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchers appris pour cette posture : %lld. La flèche rouge montre où vous touchez généralement chaque touche ; plus elle est pâle, moins il y a de données."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשות שנלמדו לתנוחה הזו: %lld. החץ האדום מראה היכן אתה נוטה לפגוע בכל מקש; ככל שהוא חיוור יותר, יש פחות נתונים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस मुद्रा के लिए सीखे गए टैप: %lld। लाल तीर दिखाता है कि आप आम तौर पर हर कुंजी को कहाँ छूते हैं; जितना हल्का, उतना कम डेटा।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučeni dodiri za ovaj način tipkanja: %lld. Crvena strelica pokazuje gdje obično pogađaš svaku tipku; što je bljeđa, to je manje podataka."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocchi appresi per questa postura: %lld. La freccia rossa mostra dove tendi a toccare ogni tasto; più è tenue, meno dati ci sono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この持ち方で学習したタップ数: %lld。赤い矢印は各キーを押しがちな位置を示します。薄いほどデータが少ないことを表します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 자세에서 학습한 탭 수: %lld. 빨간색 화살표는 각 키를 주로 누르는 위치를 나타내며, 흐릴수록 데이터가 적습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknięcia zapamiętane dla tego sposobu pisania: %lld. Czerwona strzałka pokazuje, gdzie zwykle trafiasz w każdy klawisz; im bledsza, tym mniej danych."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toques aprendidos para esta postura: %lld. A seta vermelha mostra onde costuma tocar em cada tecla; quanto mais ténue, menos dados."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изучено касаний для этого способа набора: %lld. Красная стрелка показывает, куда вы обычно попадаете на каждой клавише; чем она бледнее, тем меньше данных."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inlärda tryck för det här greppet: %lld. Den röda pilen visar var du brukar träffa varje tangent; ju blekare, desto mindre data."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "จำนวนการแตะที่เรียนรู้สำหรับท่าพิมพ์นี้: %lld ลูกศรสีแดงแสดงตำแหน่งที่คุณมักแตะบนแต่ละปุ่ม ยิ่งจางยิ่งมีข้อมูลน้อย"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вивчено дотиків для цього способу набору: %lld. Червона стрілка показує, куди ви зазвичай влучаєте на кожній клавіші; що вона блідіша, то менше даних."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہاتھ کی اس پوزیشن کے لیے سیکھے گئے ٹیپ: %lld۔ سرخ تیر دکھاتا ہے کہ آپ عموماً ہر کلید کو کہاں چھوتے ہیں؛ جتنا مدھم، اتنا کم ڈیٹا۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số lần chạm đã học cho tư thế này: %lld. Mũi tên đỏ cho thấy vị trí bạn thường chạm trên mỗi phím; càng mờ thì càng ít dữ liệu."
+          }
+        }
+      }
+    },
+    "Estimated share of taps you deleted **with** the correction, and what it would have been **without** it. Lower with the correction means it helps. (%lld taps · %lld errors prevented · %lld errors caused)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسبة التقديرية للنقرات التي حذفتها **مع** التصحيح، وما كانت ستكون عليه **بدونه**. إذا كانت أقل مع التصحيح فهو مفيد. (%lld نقرة · %lld أخطاء مُنعت · %lld أخطاء تسبّب بها)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschätzter Anteil der Tipper, die du **mit** der Korrektur gelöscht hast, und wie hoch er **ohne** sie gewesen wäre. Ist er mit Korrektur niedriger, hilft sie. (%lld Tipper · %lld Fehler verhindert · %lld Fehler verursacht)"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκτιμώμενο ποσοστό πατημάτων που διαγράψατε **με** τη διόρθωση και πόσο θα ήταν **χωρίς** αυτήν. Αν είναι χαμηλότερο με τη διόρθωση, τότε βοηθάει. (%lld πατήματα · %lld σφάλματα αποτράπηκαν · %lld σφάλματα προκλήθηκαν)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proporción estimada de toques que borraste **con** la corrección y la que habría sido **sin** ella. Si es menor con la corrección, está ayudando. (%lld toques · %lld errores evitados · %lld errores causados)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سهم تخمینی ضربه‌هایی که **با** اصلاح پاک کرده‌اید و مقداری که **بدون** آن می‌بود. اگر با اصلاح کمتر باشد، یعنی کمک می‌کند. (%lld ضربه · %lld خطای پیشگیری‌شده · %lld خطای ایجادشده)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arvioitu osuus napautuksista, jotka poistit korjauksen **kanssa**, ja mikä se olisi ollut **ilman** sitä. Jos osuus on korjauksen kanssa pienempi, korjauksesta on apua. (%lld napautusta · %lld virhettä estetty · %lld virhettä aiheutettu)"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tinatayang bahagi ng mga tap na binura mo **nang may** pagtatama, at kung ano sana ito **nang wala** iyon. Kung mas mababa kapag may pagtatama, nakakatulong ito. (%lld tap · %lld error na naiwasan · %lld error na naidulot)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part estimée des touchers que vous avez effacés **avec** la correction, et ce qu'elle aurait été **sans** elle. Si elle est plus basse avec la correction, celle-ci aide. (%lld touchers · %lld erreurs évitées · %lld erreurs causées)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השיעור המשוער של ההקשות שמחקת **עם** התיקון, ומה הוא היה **בלעדיו**. אם הוא נמוך יותר עם התיקון, התיקון עוזר. (%lld הקשות · %lld שגיאות נמנעו · %lld שגיאות נגרמו)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सुधार **के साथ** आपके मिटाए गए टैप का अनुमानित हिस्सा, और इसके **बिना** वह कितना होता। सुधार के साथ कम होने का मतलब है कि इससे मदद मिल रही है। (%lld टैप · %lld गलतियाँ रोकी गईं · %lld गलतियाँ हुईं)"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procijenjeni udio dodira koje si izbrisao **s** ispravljanjem i koliki bi bio **bez** njega. Ako je s ispravljanjem niži, ono pomaže. (%lld dodira · %lld spriječenih pogrešaka · %lld uzrokovanih pogrešaka)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentuale stimata di tocchi che hai cancellato **con** la correzione e quale sarebbe stata **senza**. Se è più bassa con la correzione, sta aiutando. (%lld tocchi · %lld errori evitati · %lld errori causati)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補正**あり**で削除されたタップの推定割合と、補正**なし**だった場合の割合です。補正ありのほうが低ければ、補正が役に立っています。（%lld タップ · 防いだミス %lld · 生じたミス %lld）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보정을 **사용**했을 때 삭제한 탭의 추정 비율과 보정이 **없었을** 때의 추정 비율입니다. 보정을 사용할 때 더 낮으면 도움이 된다는 뜻입니다. (탭 %lld회 · 방지한 오류 %lld개 · 유발한 오류 %lld개)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szacowany odsetek stuknięć usuniętych **z** korektą oraz jaki byłby **bez** niej. Jeśli z korektą jest niższy, korekta pomaga. (stuknięcia: %lld · błędy, którym zapobiegła: %lld · błędy, które spowodowała: %lld)"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentagem estimada de toques que apagou **com** a correção e a que teria sido **sem** ela. Se for mais baixa com a correção, esta está a ajudar. (%lld toques · %lld erros evitados · %lld erros causados)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оценка доли касаний, которые вы удалили **с** коррекцией, и какой она была бы **без** неё. Если с коррекцией доля ниже, она помогает. (касаний: %lld · предотвращено ошибок: %lld · вызвано ошибок: %lld)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppskattad andel tryck som du raderade **med** korrigeringen och vad den hade varit **utan** den. Är den lägre med korrigeringen så hjälper den. (%lld tryck · %lld fel förhindrade · %lld fel orsakade)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "สัดส่วนโดยประมาณของการแตะที่คุณลบเมื่อ**มี**การปรับแก้ และสัดส่วนที่จะเป็นหาก**ไม่มี** ถ้าค่าเมื่อมีการปรับแก้ต่ำกว่า แสดงว่าการปรับแก้ช่วยได้ (แตะ %lld ครั้ง · ป้องกันข้อผิดพลาด %lld ครั้ง · ทำให้เกิดข้อผิดพลาด %lld ครั้ง)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орієнтовна частка дотиків, які ви видалили **з** корекцією, і якою вона була б **без** неї. Якщо з корекцією частка нижча, вона допомагає. (дотиків: %lld · відвернено помилок: %lld · спричинено помилок: %lld)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درستی **کے ساتھ** آپ کے حذف کردہ ٹیپس کا تخمینی حصہ، اور یہ اس **کے بغیر** کتنا ہوتا۔ درستی کے ساتھ کم ہونے کا مطلب ہے کہ یہ مددگار ہے۔ (%lld ٹیپ · %lld غلطیاں روکی گئیں · %lld غلطیاں پیدا ہوئیں)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tỷ lệ ước tính số lần chạm bạn đã xóa khi **có** hiệu chỉnh, và tỷ lệ đó nếu **không có**. Thấp hơn khi có hiệu chỉnh nghĩa là nó có ích. (%lld lần chạm · %lld lỗi được ngăn · %lld lỗi do hiệu chỉnh gây ra)"
+          }
+        }
+      }
+    },
+    "Without Full Access the keyboard still learns, but it cannot show here what it has learned. Enable it in **Settings › Wurstfinger › Keyboards › Wurstfinger › Allow Full Access**.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون الوصول الكامل تواصل لوحة المفاتيح التعلّم، لكن لا يمكنها أن تعرض هنا ما تعلّمته. فعِّلها في **الإعدادات › Wurstfinger › لوحات المفاتيح › Wurstfinger › السماح بالوصول الكامل**."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Vollzugriff lernt die Tastatur trotzdem, kann hier aber nicht zeigen, was sie gelernt hat. Aktiviere ihn unter **Einstellungen › Wurstfinger › Tastaturen › Wurstfinger › Vollzugriff erlauben**."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χωρίς πλήρη πρόσβαση το πληκτρολόγιο εξακολουθεί να μαθαίνει, αλλά δεν μπορεί να δείξει εδώ τι έχει μάθει. Ενεργοποιήστε την στο **Ρυθμίσεις › Wurstfinger › Πληκτρολόγια › Wurstfinger › Να επιτρέπεται η πλήρης πρόσβαση**."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin acceso completo, el teclado sigue aprendiendo, pero no puede mostrar aquí lo que ha aprendido. Actívalo en **Ajustes › Wurstfinger › Teclados › Wurstfinger › Permitir acceso completo**."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون دسترسی کامل، صفحه‌کلید همچنان یاد می‌گیرد، اما نمی‌تواند آموخته‌هایش را اینجا نشان دهد. آن را در **تنظیمات › Wurstfinger › صفحه‌کلیدها › Wurstfinger › اجازهٔ دسترسی کامل** فعال کنید."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ilman täyttä käyttöoikeutta näppäimistö oppii silti, mutta ei voi näyttää täällä oppimaansa. Ota se käyttöön kohdassa **Asetukset › Wurstfinger › Näppäimistöt › Wurstfinger › Salli täysi käyttöoikeus**."
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kahit walang Full Access, natututo pa rin ang keyboard, pero hindi nito maipapakita rito ang natutunan nito. I-enable ito sa **Mga Setting › Wurstfinger › Mga Keyboard › Wurstfinger › Payagan ang Full Access**."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans l'accès complet, le clavier apprend quand même, mais il ne peut pas afficher ici ce qu'il a appris. Activez-le dans **Réglages › Wurstfinger › Claviers › Wurstfinger › Autoriser l'accès complet**."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ללא גישה מלאה המקלדת עדיין לומדת, אבל היא לא יכולה להציג כאן מה למדה. הפעל אותה ב-**הגדרות › Wurstfinger › מקלדות › Wurstfinger › אפשר גישה מלאה**."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूर्ण एक्सेस के बिना भी कीबोर्ड सीखता है, लेकिन वह यहाँ नहीं दिखा सकता कि उसने क्या सीखा है। इसे **सेटिंग्स › Wurstfinger › कीबोर्ड › Wurstfinger › पूर्ण एक्सेस दें** में चालू करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez punog pristupa tipkovnica i dalje uči, ali ovdje ne može pokazati što je naučila. Uključi ga u **Postavke › Wurstfinger › Tipkovnice › Wurstfinger › Dopusti puni pristup**."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza l'accesso completo la tastiera impara comunque, ma non può mostrare qui ciò che ha imparato. Attivalo in **Impostazioni › Wurstfinger › Tastiere › Wurstfinger › Consenti accesso completo**."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルアクセスがなくてもキーボードは学習しますが、学習した内容をここに表示できません。**「設定」› Wurstfinger ›「キーボード」› Wurstfinger ›「フルアクセスを許可」**で有効にしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 접근이 없어도 키보드는 계속 학습하지만, 학습한 내용을 여기에 표시할 수 없습니다. **설정 › Wurstfinger › 키보드 › Wurstfinger › 전체 접근 허용**에서 켜세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez pełnego dostępu klawiatura nadal się uczy, ale nie może pokazać tutaj, czego się nauczyła. Włącz go w **Ustawienia › Wurstfinger › Klawiatury › Wurstfinger › Przyznaj pełny dostęp**."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem acesso total, o teclado continua a aprender, mas não consegue mostrar aqui o que aprendeu. Ative-o em **Definições › Wurstfinger › Teclados › Wurstfinger › Permitir acesso total**."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без полного доступа клавиатура всё равно учится, но не может показать здесь, чему научилась. Включите его в **Настройки › Wurstfinger › Клавиатуры › Wurstfinger › Разрешить полный доступ**."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utan fullständig åtkomst lär sig tangentbordet ändå, men det kan inte visa här vad det har lärt sig. Aktivera den i **Inställningar › Wurstfinger › Tangentbord › Wurstfinger › Tillåt fullständig åtkomst**."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "หากไม่มีการเข้าถึงเต็มรูปแบบ แป้นพิมพ์ยังคงเรียนรู้ได้ แต่ไม่สามารถแสดงสิ่งที่เรียนรู้ที่นี่ได้ เปิดใช้งานได้ที่ **การตั้งค่า › Wurstfinger › แป้นพิมพ์ › Wurstfinger › อนุญาตการเข้าถึงเต็มรูปแบบ**"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без повного доступу клавіатура все одно навчається, але не може показати тут, чого навчилася. Увімкніть його в **Параметри › Wurstfinger › Клавіатури › Wurstfinger › Дозволити повний доступ**."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکمل رسائی کے بغیر بھی کی بورڈ سیکھتا ہے، لیکن وہ یہاں نہیں دکھا سکتا کہ اس نے کیا سیکھا ہے۔ اسے **ترتیبات › Wurstfinger › کی بورڈز › Wurstfinger › مکمل رسائی کی اجازت دیں** میں فعال کریں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi không có Truy cập đầy đủ, bàn phím vẫn học nhưng không thể hiển thị ở đây những gì đã học. Bật trong **Cài đặt › Wurstfinger › Bàn phím › Wurstfinger › Cho phép truy cập đầy đủ**."
           }
         }
       }

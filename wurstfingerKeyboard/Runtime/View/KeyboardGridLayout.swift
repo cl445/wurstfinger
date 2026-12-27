@@ -83,7 +83,7 @@ struct KeyboardGridLayout: Layout {
         let totalHorizontalSpacing = CGFloat(columns - 1) * horizontalSpacing
         let columnWidth = max((bounds.width - totalHorizontalSpacing) / CGFloat(columns), 0)
         let totalRows = cells.map { $0.row + $0.rowSpan }.max() ?? 0
-        let (vLine, hLine) = offsets.isEmpty
+        let (verticalShifts, horizontalShifts) = offsets.isEmpty
             ? ([CGFloat](repeating: 0, count: columns + 1), [CGFloat](repeating: 0, count: totalRows + 1))
             : lineShifts(
                 cells: cells, columns: columns, totalRows: totalRows, offsets: offsets,
@@ -110,23 +110,26 @@ struct KeyboardGridLayout: Layout {
             // Key-Target-Resizing (§5.4): the touch grid lines are perturbed
             // (separable per line), so the tiling stays a valid rectangular
             // partition even for 2D offsets. Each edge follows its shared line.
-            let leftEdge = originX - insets.leading + vLine[cell.column]
-            let rightEdge = originX + width + insets.trailing + vLine[cell.column + cell.columnSpan]
-            let topEdge = originY - insets.top + hLine[cell.row]
-            let bottomEdge = originY + height + insets.bottom + hLine[cell.row + cell.rowSpan]
+            let leftEdge = originX - insets.leading + verticalShifts[cell.column]
+            let rightEdge = originX + width + insets.trailing + verticalShifts[cell.column + cell.columnSpan]
+            let topEdge = originY - insets.top + horizontalShifts[cell.row]
+            let bottomEdge = originY + height + insets.bottom + horizontalShifts[cell.row + cell.rowSpan]
             return CGRect(x: leftEdge, y: topEdge, width: rightEdge - leftEdge, height: bottomEdge - topEdge)
         }
     }
 
-    private struct GridPos: Hashable { let row: Int; let column: Int }
+    private struct GridPosition: Hashable { let row: Int; let column: Int }
 
     /// Signed shift (points) of every interior grid line, derived from per-key
     /// offsets. A single vertical/horizontal line is shared by all cells along
     /// it, so it must move by **one** value — hence the per-key offsets adjacent
     /// to a line are averaged onto it (the smooth reach-bias component is
-    /// captured; per-key residual is partially realized). Outer lines stay at 0.
+    /// captured; per-key residual is partially realized). A key without an
+    /// offset (the slide keys never have one) has no say in the average: as a
+    /// zero it would hold the line back. Outer lines stay at 0.
     /// This guarantees a disjoint, gapless partition for arbitrary 2D offsets,
     /// which independent per-edge shifts cannot (diagonal-corner mismatch).
+    ///
     /// Per-line touch-grid shifts (points), exposed so `KeyboardGridView` can
     /// derive the matching **visible** compensation (keep the drawn key fixed
     /// while the touch frame moves, §5.5). Both callers must use the same
@@ -135,47 +138,50 @@ struct KeyboardGridLayout: Layout {
         cells: [SolvedCell], columns: Int, totalRows: Int,
         offsets: [String: CGVector], clamp: CGFloat, columnWidth: CGFloat, rowHeight: CGFloat
     ) -> (vertical: [CGFloat], horizontal: [CGFloat]) {
-        var grid: [GridPos: CGVector] = [:]
+        var cellsByPosition: [GridPosition: SolvedCell] = [:]
         for cell in cells {
-            let raw = offsets[cell.keyId] ?? .zero
-            let clamped = CGVector(dx: min(max(raw.dx, -clamp), clamp), dy: min(max(raw.dy, -clamp), clamp))
-            for r in cell.row ..< (cell.row + cell.rowSpan) {
-                for c in cell.column ..< (cell.column + cell.columnSpan) {
-                    grid[GridPos(row: r, column: c)] = clamped
+            for row in cell.row ..< cell.row + cell.rowSpan {
+                for column in cell.column ..< cell.column + cell.columnSpan {
+                    cellsByPosition[GridPosition(row: row, column: column)] = cell
                 }
             }
         }
 
-        var vertical = [CGFloat](repeating: 0, count: columns + 1)
-        if columns > 1 {
-            for c in 1 ..< columns {
-                var sum: CGFloat = 0
-                var n = 0
-                for r in 0 ..< totalRows {
-                    guard let l = grid[GridPos(row: r, column: c - 1)],
-                          let rt = grid[GridPos(row: r, column: c)] else { continue }
-                    sum += (l.dx + rt.dx) / 2 * columnWidth
-                    n += 1
-                }
-                vertical[c] = n > 0 ? sum / CGFloat(n) : 0
-            }
+        /// Average offset of the keys on both sides of a line, or `nil` if
+        /// neither has one or the line runs through the middle of a key.
+        func sharedOffset(
+            _ first: GridPosition, _ second: GridPosition, _ axis: KeyPath<CGVector, CGFloat>
+        ) -> CGFloat? {
+            guard let firstKey = cellsByPosition[first]?.keyId,
+                  let secondKey = cellsByPosition[second]?.keyId,
+                  firstKey != secondKey
+            else { return nil }
+            return average([firstKey, secondKey].compactMap { offsets[$0] }.map {
+                min(max($0[keyPath: axis], -clamp), clamp)
+            })
         }
 
-        var horizontal = [CGFloat](repeating: 0, count: totalRows + 1)
-        if totalRows > 1 {
-            for r in 1 ..< totalRows {
-                var sum: CGFloat = 0
-                var n = 0
-                for c in 0 ..< columns {
-                    guard let t = grid[GridPos(row: r - 1, column: c)],
-                          let b = grid[GridPos(row: r, column: c)] else { continue }
-                    sum += (t.dy + b.dy) / 2 * rowHeight
-                    n += 1
-                }
-                horizontal[r] = n > 0 ? sum / CGFloat(n) : 0
-            }
+        let vertical = (0 ... columns).map { line -> CGFloat in
+            guard line > 0, line < columns else { return 0 }
+            return columnWidth * (average((0 ..< totalRows).compactMap { row in
+                sharedOffset(
+                    GridPosition(row: row, column: line - 1), GridPosition(row: row, column: line), \.dx
+                )
+            }) ?? 0)
+        }
+        let horizontal = (0 ... totalRows).map { line -> CGFloat in
+            guard line > 0, line < totalRows else { return 0 }
+            return rowHeight * (average((0 ..< columns).compactMap { column in
+                sharedOffset(
+                    GridPosition(row: line - 1, column: column), GridPosition(row: line, column: column), \.dy
+                )
+            }) ?? 0)
         }
         return (vertical, horizontal)
+    }
+
+    private static func average(_ values: [CGFloat]) -> CGFloat? {
+        values.isEmpty ? nil : values.reduce(0, +) / CGFloat(values.count)
     }
 
     /// Per-side amount by which a cell's touch frame grows into the gap toward

@@ -2,8 +2,8 @@
 //  TouchOffsetStoreTests.swift
 //  WurstfingerTests
 //
-//  Tests for touch-offset persistence (spec §7): round-trip, schema
-//  invalidation, partial pruning, reset, model bridge.
+//  Tests for touch-data persistence (spec §7): round-trip, schema invalidation,
+//  resets across processes, and the fallback without Full Access.
 //
 
 import Foundation
@@ -11,89 +11,88 @@ import Testing
 @testable import WurstfingerApp
 
 struct TouchOffsetStoreTests {
-    private func freshDefaults(_ suite: String) -> UserDefaults {
-        let d = UserDefaults(suiteName: suite)!
-        d.removePersistentDomain(forName: suite)
-        return d
-    }
-
     private let regime = TouchRegime(orientation: .portrait, posture: .twoThumb)
+    private let otherRegime = TouchRegime(orientation: .landscape, posture: .oneThumbLeft)
 
-    private func sampleSnapshot() -> TouchOffsetSnapshot {
+    private func fill(_ snapshot: TouchOffsetSnapshot, regimes: [TouchRegime]? = nil) -> TouchOffsetSnapshot {
         var model = TouchOffsetModel(regime: regime)
         for _ in 0 ..< 50 {
             model.learn(keyId: "A", posU: 0.3, posV: 0.5, sampleX: 0.1, sampleY: -0.05)
         }
-        return TouchOffsetSnapshot(
-            schemaVersion: TouchOffsetStore.currentSchemaVersion,
-            regimes: [regime.key: model.persistableKeys]
-        )
+        var filled = snapshot
+        for regime in regimes ?? [regime] {
+            filled.regimes[regime.key] = model.keys
+        }
+        return filled
     }
 
-    @Test func roundTripsSnapshot() {
-        let store = TouchOffsetStore(defaults: freshDefaults("test.touchoffset.roundtrip"))
-        let snapshot = sampleSnapshot()
-        store.save(snapshot)
+    @Test func savedSnapshotLoadsUnchanged() {
+        let store = TouchOffsetStore(defaults: InMemoryUserDefaults())
+        let snapshot = fill(store.load())
+        #expect(store.save(snapshot))
         #expect(store.load() == snapshot)
     }
 
-    @Test func emptyWhenAbsent() {
-        let store = TouchOffsetStore(defaults: freshDefaults("test.touchoffset.absent"))
-        #expect(store.load().regimes.isEmpty)
+    @Test func absentDataLoadsEmpty() {
+        #expect(TouchOffsetStore(defaults: InMemoryUserDefaults()).load() == .empty())
     }
 
-    @Test func schemaMismatchInvalidates() {
-        let defaults = freshDefaults("test.touchoffset.schema")
-        // Write a snapshot stamped with a wrong (future) schema version.
-        var snapshot = sampleSnapshot()
-        snapshot.schemaVersion = TouchOffsetStore.currentSchemaVersion + 99
-        let data = try? JSONEncoder().encode(snapshot)
-        defaults.set(data, forKey: TouchOffsetStore.storageKey)
-
-        let store = TouchOffsetStore(defaults: defaults)
-        #expect(store.load().regimes.isEmpty)
+    @Test func schemaMismatchInvalidates() throws {
+        let defaults = InMemoryUserDefaults()
+        var snapshot = fill(.empty())
+        snapshot.schemaVersion += 99
+        try defaults.set(JSONEncoder().encode(snapshot), forKey: TouchOffsetSnapshot.storageKey)
+        #expect(TouchOffsetStore(defaults: defaults).load() == .empty())
     }
 
-    @Test func resetRegimeKeepsOthers() {
-        let store = TouchOffsetStore(defaults: freshDefaults("test.touchoffset.resetregime"))
-        var snapshot = sampleSnapshot()
-        snapshot.regimes["landscape.twoThumb"] = ["B": KeyOffsetState(spreadPrior: 0.1, posU: 0.5, posV: 0.5)]
-        store.save(snapshot)
-
-        store.reset(regimeKey: regime.key)
-        let loaded = store.load()
-        #expect(loaded.regimes[regime.key] == nil)
-        #expect(loaded.regimes["landscape.twoThumb"] != nil)
+    @Test func resettingRegimesKeepsTheOthers() {
+        let store = TouchOffsetStore(defaults: InMemoryUserDefaults())
+        store.save(fill(store.load(), regimes: [regime, otherRegime]))
+        store.reset(regimeKeys: TouchRegime.keys(for: regime.posture))
+        #expect(Array(store.load().regimes.keys) == [otherRegime.key])
     }
 
-    @Test func resetAllClears() {
-        let store = TouchOffsetStore(defaults: freshDefaults("test.touchoffset.resetall"))
-        store.save(sampleSnapshot())
-        store.resetAll()
-        #expect(store.load().regimes.isEmpty)
+    /// The keyboard process may hold a copy from before the reset.
+    @Test(arguments: [true, false])
+    func aSnapshotFromBeforeAResetCannotBeSaved(resetsEverything: Bool) {
+        let defaults = InMemoryUserDefaults()
+        let keyboard = TouchOffsetStore(defaults: defaults)
+        let host = TouchOffsetStore(defaults: defaults)
+        let stale = fill(keyboard.load())
+        keyboard.save(stale)
+
+        if resetsEverything { host.resetAll() } else { host.reset(regimeKeys: [regime.key]) }
+
+        #expect(!keyboard.save(stale))
+        #expect(keyboard.load().regimes.isEmpty)
+        #expect(keyboard.save(fill(keyboard.load())))
     }
 
-    @Test func pruneDropsUnknownKeys() {
-        var snapshot = sampleSnapshot()
-        snapshot.regimes[regime.key]?["STALE"] = KeyOffsetState(spreadPrior: 0.1, posU: 0.9, posV: 0.9)
-        snapshot.pruneKeys(in: regime.key, keeping: ["A"])
-        #expect(snapshot.regimes[regime.key]?["A"] != nil)
-        #expect(snapshot.regimes[regime.key]?["STALE"] == nil)
-    }
-
-    @Test func modelBridgeReloadsState() {
-        let store = TouchOffsetStore(defaults: freshDefaults("test.touchoffset.bridge"))
-        // Learn → persist → rebuild model → state survives.
-        var model = TouchOffsetModel(regime: regime)
-        for _ in 0 ..< 100 {
-            model.learn(keyId: "A", posU: 0.3, posV: 0.5, sampleX: 0.12, sampleY: 0)
-        }
-        store.save(TouchOffsetSnapshot(
-            schemaVersion: TouchOffsetStore.currentSchemaVersion,
-            regimes: [regime.key: model.persistableKeys]
+    @Test func withoutFullAccessDataIsKeptInTheFallback() {
+        let shared = InMemoryUserDefaults(), fallback = InMemoryUserDefaults()
+        var hasFullAccess = false
+        let store = TouchOffsetStore(location: TouchDataLocation(
+            shared: shared, fallback: fallback, isSharedWritable: { hasFullAccess }
         ))
+        let snapshot = fill(store.load())
+        store.save(snapshot)
+        #expect(shared.data(forKey: TouchOffsetSnapshot.storageKey) == nil)
+        #expect(store.load() == snapshot)
 
-        let reloaded = TouchOffsetModel(regime: regime, snapshot: store.load())
-        #expect(abs(reloaded.offset(forKeyId: "A").dx - model.offset(forKeyId: "A").dx) < 1e-9)
+        // Once the app group is writable, the next save moves the data there.
+        hasFullAccess = true
+        store.save(store.load())
+        #expect(fallback.data(forKey: TouchOffsetSnapshot.storageKey) == nil)
+        #expect(TouchOffsetStore(defaults: shared).load() == snapshot)
+    }
+
+    @Test func aResetInTheHostAppReachesTheFallback() {
+        let shared = InMemoryUserDefaults()
+        let store = TouchOffsetStore(location: TouchDataLocation(
+            shared: shared, fallback: InMemoryUserDefaults(), isSharedWritable: { false }
+        ))
+        store.save(fill(store.load()))
+        TouchOffsetStore(defaults: shared).resetAll()
+        #expect(store.load().regimes.isEmpty)
     }
 }

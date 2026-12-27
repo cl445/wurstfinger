@@ -10,158 +10,192 @@ import Foundation
 import Testing
 @testable import WurstfingerApp
 
-struct FeatureStatTests {
-    @Test func welfordMeanAndStdDev() {
-        var s = FeatureStat()
-        [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0].forEach { s.add($0) }
-        #expect(s.count == 8)
-        #expect(abs(s.mean - 5.0) < 1e-9)
+struct TelemetryAggregateTests {
+    @Test func featureStatMatchesSampleStatistics() {
+        var stat = FeatureStat()
+        [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0].forEach { stat.add($0) }
+        #expect(stat.count == 8)
+        #expect(abs(stat.mean - 5.0) < 1e-9)
         // Sample std dev of that classic set is ~2.138 (variance 32/7).
-        #expect(abs(s.stdDev - (32.0 / 7.0).squareRoot()) < 1e-9)
+        #expect(abs(stat.stdDev - (32.0 / 7.0).squareRoot()) < 1e-9)
     }
 
-    @Test func classKeyMapping() {
-        #expect(TelemetryController.classKey(.tap, isReturn: false) == "tap")
-        #expect(TelemetryController.classKey(.swipeUp, isReturn: false) == "swipe.swipeUp")
-        #expect(TelemetryController.classKey(.tap, isReturn: true) == "return")
-        #expect(TelemetryController.classKey(.circularClockwise, isReturn: false) == "circle.cw")
-        #expect(TelemetryController.classKey(.circularCounterclockwise, isReturn: false) == "circle.ccw")
-    }
-}
-
-struct FlipDetectionTests {
-    @Test func centeredTapWithNoOffsetIsNotAFlip() {
-        #expect(!TelemetryController.isFlip(touchdown: CGPoint(x: 0.5, y: 0.5), offset: .zero))
+    @Test func histogramSeparatesTheSidesOfTheThreshold() {
+        var histogram = FeatureHistogram()
+        [-1, 0, 0.99, 1, 1.99, 50, .nan, .infinity].forEach { histogram.add(ratio: $0) }
+        #expect(histogram.counts == [2, 0, 0, 0, 1, 1, 0, 0, 0, 2])
     }
 
-    @Test func offsetPushingPastEdgeIsAFlip() {
-        // touchdown + offset leaves [0,1] → an unshifted neighbor owned the tap.
-        #expect(TelemetryController.isFlip(touchdown: CGPoint(x: 0.9, y: 0.5), offset: CGVector(dx: 0.2, dy: 0)))
-        #expect(TelemetryController.isFlip(touchdown: CGPoint(x: 0.1, y: 0.5), offset: CGVector(dx: -0.2, dy: 0)))
-        #expect(TelemetryController.isFlip(touchdown: CGPoint(x: 0.5, y: 0.95), offset: CGVector(dx: 0, dy: 0.1)))
+    @Test func errorRatesReflectCounterfactual() {
+        var metric = CounterfactualMetric()
+        metric.taps = 10
+        metric.deletes = 3 // observed backspaces with correction on
+        metric.caught = 2 // would-have-been errors the correction prevented
+        metric.caused = 1 // errors the correction introduced
+        #expect(abs(metric.errorRateWith - 0.3) < 1e-9) // 3 / 10
+        #expect(abs(metric.errorRateWithout - 0.4) < 1e-9) // (3 + 2 - 1) / 10
+        #expect(metric.net == 1)
     }
 
-    @Test func offsetStayingInsideIsNotAFlip() {
-        #expect(!TelemetryController.isFlip(touchdown: CGPoint(x: 0.6, y: 0.6), offset: CGVector(dx: 0.1, dy: 0.1)))
+    @Test func emptyMetricHasZeroRates() {
+        #expect(CounterfactualMetric().errorRateWith == 0)
+        #expect(CounterfactualMetric().errorRateWithout == 0)
     }
 }
 
 struct TelemetryControllerTests {
     private let regime = TouchRegime(orientation: .portrait, posture: .twoThumb)
 
-    private func make(_ suite: String, enabled: Bool, window: Int = 3) -> TelemetryController {
-        let d = UserDefaults(suiteName: suite)!
-        d.removePersistentDomain(forName: suite)
-        return TelemetryController(
-            store: GestureTelemetryStore(defaults: d),
+    private func makeController(
+        defaults: UserDefaults = InMemoryUserDefaults(), isEnabled: Bool = true, window: Int = 3
+    ) -> TelemetryController {
+        TelemetryController(
+            store: GestureTelemetryStore(defaults: defaults),
             saveEvery: 1,
             window: window,
-            isFeatureEnabled: { enabled },
+            isEnabled: { isEnabled },
             currentRegime: { regime }
         )
     }
 
-    // MARK: - Per-class feature stats (§13)
-
-    @Test func recordsClassStatsWhenEnabled() {
-        let c = make("test.telemetry.enabled", enabled: true)
-        c.recordGesture(.tap, isReturn: false, features: .empty())
-        c.recordGesture(.tap, isReturn: false, features: .empty())
-        let tap = c.snapshot.classes[regime.key]?["tap"]
-        #expect(tap?.total == 2)
-        #expect(tap?.features["maxDisplacement"]?.count == 2)
+    private func recordTap(_ controller: TelemetryController, isReassigned: Bool = false) {
+        controller.recordGesture(
+            .tap, isReturn: false, features: .empty(),
+            touchdown: KeyTouchdown(position: CGPoint(x: 0.5, y: 0.5), isReassigned: isReassigned),
+            characterCount: 1
+        )
     }
 
-    @Test func disabledSkipsClassStats() {
-        let c = make("test.telemetry.disabled", enabled: false)
-        c.recordGesture(.swipeUp, isReturn: false, features: .empty())
-        #expect(c.snapshot.classes.isEmpty)
+    private func recordSwipe(_ controller: TelemetryController, _ gesture: GestureType = .swipeUp) {
+        controller.recordGesture(gesture, isReturn: false, features: .empty(), characterCount: 1)
     }
 
-    @Test func deleteChargesLastClass() {
-        let c = make("test.telemetry.delete", enabled: true)
-        c.recordGesture(.swipeUp, isReturn: false, features: .empty())
-        c.recordUserDelete()
-        #expect(c.snapshot.classes[regime.key]?["swipe.swipeUp"]?.corrections == 1)
+    private func telemetry(_ controller: TelemetryController, _ classKey: String) -> ClassTelemetry? {
+        controller.snapshot.classes[regime.key]?[classKey]
     }
 
-    @Test func classCorrectionRateComputes() {
-        let c = make("test.telemetry.rate", enabled: true)
-        for _ in 0 ..< 10 {
-            c.recordGesture(.tap, isReturn: false, features: .empty())
+    // MARK: - Class keys and features (§13)
+
+    @Test func classKeyEmbedsTheDirection() {
+        #expect(TelemetryController.classKey(.tap, isReturn: false) == "tap")
+        #expect(TelemetryController.classKey(.swipeUp, isReturn: false) == "swipe.swipeUp")
+        #expect(TelemetryController.classKey(.swipeUp, isReturn: true) == "returnSwipe")
+        #expect(TelemetryController.classKey(.longPress, isReturn: false) == "longPress")
+        #expect(TelemetryController.classKey(.circularClockwise, isReturn: false) == "circle.clockwise")
+        #expect(TelemetryController.classKey(.circularCounterclockwise, isReturn: false) == "circle.counterclockwise")
+    }
+
+    @Test(arguments: GestureType.allCases.filter(\.isSwipe))
+    func sectorCentersAgreeWithTheClassifier(gesture: GestureType) throws {
+        let center = try #require(gesture.sectorCenter)
+        #expect(KeyGestureRecognizer.angleToGestureType(center) == gesture)
+    }
+
+    /// The angle itself jumps from +π to −π here.
+    @Test func leftSwipesOnBothSidesOfTheSeamAverageToTheirCenter() throws {
+        let residuals = try [-10.0, 10.0].map { offset in
+            let end = CGPoint(x: -100, y: 100 * tan(offset * .pi / 180))
+            let features = GestureFeatures.extract(from: [.zero, end])
+            return try #require(
+                TelemetryController.featureValues(features, gesture: .swipeLeft, isReturn: false)["sectorResidual"]
+            )
         }
-        c.recordUserDelete()
-        #expect(abs((c.snapshot.classes[regime.key]?["tap"]?.correctionRate ?? 0) - 1.0 / 10.0) < 1e-9)
+        #expect(abs(residuals[0] + residuals[1]) < 1e-6)
+        #expect(abs(abs(residuals[0]) - 10 * .pi / 180) < 1e-6)
+    }
+
+    // MARK: - Acceptance
+
+    @Test func acceptedGesturesContributeTheirFeatures() {
+        let controller = makeController(window: 1)
+        recordTap(controller)
+        #expect(telemetry(controller, "tap") == nil)
+        recordTap(controller)
+        #expect(telemetry(controller, "tap")?.total == 1)
+        #expect(telemetry(controller, "tap")?.features["pathSeparation"]?.count == 1)
+        #expect(telemetry(controller, "tap")?.primaryFeatureHistogram.counts.first == 1)
+    }
+
+    @Test func disabledRecordsNothing() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults, isEnabled: false)
+        recordSwipe(controller)
+        for _ in 0 ..< 30 {
+            controller.recordUserDelete()
+        }
+        controller.acceptPending()
+        controller.persist()
+        #expect(controller.snapshot == .empty())
+        #expect(defaults.data(forKey: TelemetrySnapshot.storageKey) == nil)
+    }
+
+    @Test func aDeleteChargesTheGestureItCorrectsButNotItsFeatures() {
+        let controller = makeController()
+        recordTap(controller)
+        recordSwipe(controller)
+        controller.recordUserDelete()
+        controller.acceptPending()
+        #expect(telemetry(controller, "swipe.swipeUp")?.corrections == 1)
+        #expect(telemetry(controller, "swipe.swipeUp")?.features.isEmpty == true)
+        #expect(telemetry(controller, "tap")?.corrections == 0)
+        #expect(controller.snapshot.counterfactual[regime.key]?.deletes == 0)
+    }
+
+    @Test func holdingDeleteNeverExceedsAHundredPercent() {
+        let controller = makeController()
+        controller.recordGesture(.circularClockwise, isReturn: false, features: .empty(), characterCount: 1)
+        for _ in 0 ..< 20 {
+            controller.recordUserDelete()
+        }
+        #expect(telemetry(controller, "circle.clockwise")?.correctionRate == 1)
     }
 
     // MARK: - Counterfactual benefit (§8)
 
-    @Test func keptFlipCountsAsCaught() {
-        let c = make("test.telemetry.caught", enabled: true, window: 1)
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: true)
-        // A later tap ages the flipped one out of the veto window (unvetoed).
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: false)
-        let m = c.snapshot.counterfactual[regime.key]
-        #expect(m?.taps == 1)
-        #expect(m?.caught == 1)
-        #expect(m?.caused == 0)
-        #expect(m?.deletes == 0)
+    @Test func keptReassignedTapCountsAsCaught() {
+        let controller = makeController()
+        recordTap(controller, isReassigned: true)
+        controller.acceptPending()
+        let metric = controller.snapshot.counterfactual[regime.key]
+        #expect(metric == CounterfactualMetric(taps: 1, deletes: 0, caught: 1, caused: 0))
     }
 
-    @Test func vetoedFlipCountsAsCaused() {
-        let c = make("test.telemetry.caused", enabled: true, window: 1)
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: true)
-        c.recordUserDelete() // vetoes the still-pending flip
-        let m = c.snapshot.counterfactual[regime.key]
-        #expect(m?.taps == 1)
-        #expect(m?.deletes == 1)
-        #expect(m?.caused == 1)
-        #expect(m?.caught == 0)
+    @Test func deletedReassignedTapCountsAsCaused() {
+        let controller = makeController()
+        recordTap(controller, isReassigned: true)
+        controller.recordUserDelete()
+        let metric = controller.snapshot.counterfactual[regime.key]
+        #expect(metric == CounterfactualMetric(taps: 1, deletes: 1, caught: 0, caused: 1))
     }
 
-    @Test func nonFlipKeptTapCountsButAddsNoError() {
-        let c = make("test.telemetry.noflip", enabled: true, window: 1)
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: false)
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: false) // ages the first out
-        let m = c.snapshot.counterfactual[regime.key]
-        #expect(m?.taps == 1)
-        #expect(m?.deletes == 0)
-        #expect(m?.caught == 0)
-        #expect(m?.caused == 0)
-    }
-
-    // MARK: - Error-rate math (§8)
-
-    @Test func errorRatesReflectCounterfactual() {
-        var m = CounterfactualMetric()
-        m.taps = 10
-        m.deletes = 3 // observed backspaces with correction on
-        m.caught = 2 // would-have-been errors the correction prevented
-        m.caused = 1 // errors the correction introduced
-        #expect(abs(m.errorRateWith - 0.3) < 1e-9) // 3 / 10
-        #expect(abs(m.errorRateWithout - 0.4) < 1e-9) // (3 + 2 - 1) / 10
-        #expect(m.net == 1)
-    }
-
-    @Test func emptyMetricHasZeroRates() {
-        let m = CounterfactualMetric()
-        #expect(m.errorRateWith == 0)
-        #expect(m.errorRateWithout == 0)
+    @Test func keptOrdinaryTapAddsNoError() {
+        let controller = makeController()
+        recordTap(controller)
+        controller.acceptPending()
+        let metric = controller.snapshot.counterfactual[regime.key]
+        #expect(metric == CounterfactualMetric(taps: 1, deletes: 0, caught: 0, caused: 0))
     }
 
     // MARK: - Persistence
 
-    @Test func persistsAcrossReload() throws {
-        let suite = "test.telemetry.persist"
-        let c = make(suite, enabled: true, window: 1)
-        c.recordGesture(.tap, isReturn: false, features: .empty())
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: true)
-        c.recordTapOutcome(regimeKey: regime.key, isFlip: false) // flush → caught
-        c.persist()
-        let d = try #require(UserDefaults(suiteName: suite))
-        let reloaded = GestureTelemetryStore(defaults: d).load()
-        #expect(reloaded.classes[regime.key]?["tap"]?.total == 1)
-        #expect(reloaded.counterfactual[regime.key]?.caught == 1)
-        #expect(reloaded.counterfactual[regime.key]?.taps == 1)
+    @Test func persistsAcrossReload() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults)
+        recordTap(controller, isReassigned: true)
+        controller.acceptPending()
+        controller.persist()
+        #expect(GestureTelemetryStore(defaults: defaults).load() == controller.snapshot)
+        #expect(controller.snapshot.classes[regime.key]?["tap"]?.total == 1)
+    }
+
+    @Test func aResetInTheHostAppIsNotUndone() {
+        let defaults = InMemoryUserDefaults()
+        let controller = makeController(defaults: defaults)
+        recordTap(controller)
+        controller.acceptPending()
+        GestureTelemetryStore(defaults: defaults).resetAll()
+        recordTap(controller)
+        controller.acceptPending()
+        #expect(controller.snapshot.classes.isEmpty)
     }
 }

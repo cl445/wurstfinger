@@ -21,6 +21,8 @@ struct KeyOffsetState: Codable, Equatable {
     var posU: Double
     /// Normalized vertical position in the keyboard `[0,1]`.
     var posV: Double
+    /// All taps ever learned, for display. Unlike `count` it is not capped.
+    var tapCount = 0
 
     init(spreadPrior: Double, posU: Double, posV: Double) {
         x = RunningOffset(spreadPrior: spreadPrior)
@@ -48,12 +50,14 @@ struct TouchOffsetModel {
 
     // MARK: - Learning (§4.2 Step 1)
 
-    /// Folds one accepted, interior, plausibility-gated tap into the model.
+    /// Folds one accepted tap into the model; the plausibility gates are the
+    /// caller's (`TouchLearningController`).
     /// `sampleX/Y` = `rawTouchdown − trueCenter(key)` in pitch fractions (§4.1).
     mutating func learn(keyId: String, posU: Double, posV: Double, sampleX: Double, sampleY: Double) {
         var state = keys[keyId] ?? KeyOffsetState(spreadPrior: config.spreadPrior, posU: posU, posV: posV)
         state.posU = posU
         state.posV = posV
+        state.tapCount += 1
         state.x.update(sample: sampleX, config: config)
         state.y.update(sample: sampleY, config: config)
         keys[keyId] = state
@@ -66,35 +70,39 @@ struct TouchOffsetModel {
 
     // MARK: - Application (§4.2 Step 2 + 3)
 
-    /// Computes the clamped offset for **every** key in one pass (fits the
-    /// surface(s) once). P7 calls this per layout pass to drive cell-frame
-    /// resizing. Returned vectors are in pitch fractions.
+    /// The clamped offset of every learned key, in pitch fractions.
     func allOffsets() -> [String: CGVector] {
-        let priorX = fitSurface { $0.x.mean } weight: { $0.x.count }
-        let priorY = fitSurface { $0.y.mean } weight: { $0.y.count }
-        var result: [String: CGVector] = [:]
-        result.reserveCapacity(keys.count)
-        for (id, state) in keys {
-            let px = priorX(state.posU, state.posV)
-            let py = priorY(state.posU, state.posV)
-            let nx = Double(state.x.count), ny = Double(state.y.count)
-            let rx = px + (state.x.mean - px) * nx / (nx + config.kappa)
-            let ry = py + (state.y.mean - py) * ny / (ny + config.kappa)
-            result[id] = Self.clampMagnitude(CGVector(dx: rx, dy: ry), maxMagnitude: config.clampFraction)
-        }
-        return result
+        offsets(at: keys.mapValues { CGPoint(x: $0.posU, y: $0.posV) })
     }
 
-    /// Offset for a single key (convenience; refits the surface). Returns `.zero`
-    /// for unknown keys.
+    /// The clamped offset for each of the given keys, in pitch fractions. A key
+    /// without samples of its own gets the reach surface's value at its place.
+    /// Fits the surface(s) once per call.
+    func offsets(at positions: [String: CGPoint]) -> [String: CGVector] {
+        let priorX = fitSurface { $0.x.mean } weight: { $0.x.count }
+        let priorY = fitSurface { $0.y.mean } weight: { $0.y.count }
+        return positions.reduce(into: [:]) { result, entry in
+            let (keyId, position) = entry
+            let state = keys[keyId]
+            let offset = CGVector(
+                dx: shrink(state?.x, toward: priorX(position.x, position.y)),
+                dy: shrink(state?.y, toward: priorY(position.x, position.y))
+            )
+            result[keyId] = Self.clampMagnitude(offset, maxMagnitude: config.clampFraction)
+        }
+    }
+
+    /// Offset for a single learned key (convenience; refits the surface).
+    /// Returns `.zero` for unknown keys.
     func offset(forKeyId id: String) -> CGVector {
         allOffsets()[id] ?? .zero
     }
 
-    // MARK: - Reset
-
-    mutating func reset() {
-        keys.removeAll()
+    /// Partial pooling: the more samples, the closer to the key's own mean.
+    private func shrink(_ estimate: RunningOffset?, toward prior: Double) -> Double {
+        guard let estimate else { return prior }
+        let count = Double(estimate.count)
+        return prior + (estimate.mean - prior) * count / (count + config.kappa)
     }
 
     // MARK: - Surface fitting

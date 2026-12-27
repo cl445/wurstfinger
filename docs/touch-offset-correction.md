@@ -75,12 +75,13 @@ das hierarchische Shrinkage lebt.
 
 ### 3.1 Diskrete Regime (separate Modelle)
 
-Nur dort getrennt lernen, wo sich die *Biomechanik* sprunghaft ändert. Beide Achsen sind zur
+Nur dort getrennt lernen, wo sich die *Biomechanik* sprunghaft ändert. Alle Achsen sind zur
 Laufzeit **ohne Detektion** bekannt (siehe geklärtes Risiko 11.1):
 
-- **Orientierung:** Portrait / Landscape — zuverlässig vom Controller geliefert
-  (`detectIsLandscape()` via `windowScene.interfaceOrientation` → `viewModel.isLandscape`; die
-  Keyboard-Bounds selbst taugen dafür *nicht*, da immer höher als breit).
+- **Orientierung:** Portrait / Landscape — aus der Breite der Tastatur-View, die der Controller meldet:
+  breiter als die kurze Bildschirmkante heißt quer.
+- **Seite der Utility-Tasten:** links oder rechts, aus der Einstellung. Links rückt jede Buchstabentaste
+  eine Spalte nach rechts, gelernte Versätze passen dann nicht mehr.
 - **Posture-Klasse:** **explizit vom Nutzer gewählt** (Einstellung `touchOffsetPosture`), nicht
   detektiert. iOS bietet Dritt-Tastaturen keinen Einhand-/Floating-State. Eine frühere Ableitung
   aus `keyboardScale`/`keyboardHorizontalPosition` war unzuverlässig: ein rechts-einhändiger
@@ -245,11 +246,15 @@ Uhr — die Literatur parametrisiert Korrektur durchweg über Edit-Struktur, nic
   Nutzer **durch korrekte Zeichen hindurch** bis zum Fehler (`peeple<<<<ople`). Nur den jüngsten Tap
   zu vetoen träfe oft einen korrekten statt des Mis-Hits → **alle vom Burst gelöschten Taps**
   ausschließen. Ausschluss schadet nie (kostet nur Recall), Relabeln wäre riskant (→ v3).
-- **Tap↔Zeichen-Alignment (nicht 1:1!):** Compose/Telex committen/ersetzen mehrere Zeichen pro Tap,
-  also gilt **nicht** „k Backspaces = k Taps". Lösung: der Ring-Puffer merkt pro Tap die **netto
-  erzeugte Zeichen-Spanne** (Länge des `insertText` minus etwaiger interner Ersetzungen). Ein
-  Nutzer-Burst entfernt L Zeichen vom Dokumentende → **vetoe jeden Tap, dessen Spanne (ganz oder
-  teilweise) in diesen L Zeichen liegt**. Über-Ausschluss (teilweise getroffene Taps) ist sicher.
+- **Tap↔Zeichen-Alignment (nicht 1:1!):** Eine Eingabe kann mehrere Zeichen erzeugen oder keines,
+  also gilt **nicht** „k Backspaces = k Taps". Der Ring-Puffer führt deshalb **jede** Eingabe mit ihrer
+  Zeichenzahl, auch Swipes und Leerzeichen, aus denen nicht gelernt wird: sonst träfe das Löschen den
+  Tap davor. Eine Eingabe ohne Zeichen (Shift, Moduswechsel) kann nicht gelöscht werden und gilt sofort
+  als akzeptiert. Gezählt wird pro `KeyAction`, nicht im Dokument (dessen Kontext auf dem Gerät
+  verspätet ankommt); eine Aktion, die ein Zeichen *ersetzt* (Compose, Telex), zählt als eins. Das kann
+  ein Veto um eine Eingabe verschieben, kostet dann ein Sample und relabelt nie.
+- **Verlassener Text:** Nach Cursorbewegung, Einfügen oder Ausschneiden sagt ein Löschen nichts mehr über
+  die wartenden Eingaben aus → verwerfen. Beim Wechsel des Textfelds gelten sie als akzeptiert.
 - **Edit ≠ Fehlerkorrektur:** lange Bursts, die ganze Wörter/Sätze entfernen, sind Umformulierungen
   (Baldwin: 43,1 % der Edits sind so) → kein Mis-Hit-Signal; Burst-Länge deckeln, darüber ignorieren.
 - **Fallstrick (wichtig):** Es muss auf die **`.deleteBackward`-`KeyAction` in der `ActionPipeline`**
@@ -310,6 +315,11 @@ n_k = min(n_k + 1, n_max)
 m_k = m_k + δ / n_k                                        # Running-Mean (unverzerrt)
 s_k = s_k + β · (|e − m_k| − s_k)                          # robuste Streuung
 ```
+
+**Neustart statt Sperre:** Verworfene Samples ändern `s_k` nicht. Verschiebt sich der Versatz eines
+präzisen Tippers dauerhaft (Tastatur verschoben, andere Größe), würde das Gate deshalb für immer
+schließen. Nach 5 Verwerfungen **in Folge auf derselben Seite** beginnt die Schätzung neu; Ausreißer
+streuen und lösen das nicht aus. Zusätzlich rechnet das Gate mit einer Mindest-Streuung von 0,03.
 
 Der **Huber-Clip** ist der zentrale Ausreißer-/Wasser-Schutz: ein einzelnes Sample bewegt `m_k`
 nie um mehr als `c · s_k / n_k` (bounded influence), bleibt für saubere Daten aber unverzerrt —
@@ -406,10 +416,10 @@ Gestaffelte Verteidigungslinien:
 - Die Korrektur wirkt als **Verschiebung der Hit-Zellgrenzen** (Key-Target-Resizing, §5), nicht als
   Punkt-Translation. Sie ändert damit ausschließlich die **Tastenauswahl** an Grenzen; die
   Innerhalb-Tasten-Klassifikation (Tap/Swipe-Richtung/Return) bleibt unberührt.
-- **Apply-Gate mit Hysterese (auf Regime-Ebene, 11.5):** die Korrektur eines Regimes wird erst
-  angewandt, wenn **Flächen-Rang erfüllt UND `Σ n_k ≥ apply_on`**; sie wird erst wieder ausgesetzt,
-  wenn `Σ n_k < apply_off` (`< apply_on`). Per-Taste ist kein hartes Gate nötig — niedriges `n_k`
-  regelt das Shrinkage (4.2) bereits stufenlos. Hysterese verhindert Flackern.
+- **Apply-Gate (auf Regime-Ebene, 11.5):** die Korrektur eines Regimes wird erst angewandt, wenn
+  **Flächen-Rang erfüllt UND `Σ n_k ≥ apply_on`**. Per-Taste ist kein hartes Gate nötig — niedriges
+  `n_k` regelt das Shrinkage (4.2) bereits stufenlos. Eine Hysterese braucht es nicht: `Σ n_k` sinkt
+  nur, wenn eine Taste neu anfängt.
 
 ### 4.5 Wasser-Szenario (explizit)
 
@@ -501,6 +511,9 @@ Korrektes Verfahren — **separable Perturbation der Gitterlinien**:
 - Eine Linie ist von *allen* Zellen entlang ihr geteilt → die per-Tasten-Offsets links/rechts (bzw.
   oben/unten) der Linie werden **auf die Linie gemittelt**:
   `δ_x[c] = mittel_r ( (ox(r,c−1) + ox(r,c)) / 2 ) · Spaltenbreite`.
+  Tasten **ohne Offset** (die Slide-Tasten haben nie einen) zählen dabei **nicht** mit: Als 0 gerechnet
+  hielten sie die Linie fest, die Korrektur fiele neben Leertaste und Delete zu klein aus.
+  Lernbare Tasten ohne eigene Samples gehen mit dem Wert der Reach-Fläche ein.
 - Jede Zelle = `[xLinie[col], xLinie[col+span]] × [yLinie[row], yLinie[row+span]]` → **immer** eine
   disjunkte, lückenlose Partition (Teleskopsumme der Intervalle = feste Außenbreite), auch in 2D.
 - **Konsequenz/Trade-off:** Der **glatte Reach-Bias** (Hauptsignal, §3.2) wird voll abgebildet; reine
@@ -546,10 +559,13 @@ Tippen passiert *null* Zusatzarbeit; SwiftUI routet gegen die ohnehin platzierte
 nur bei (seltener) Offset-Änderung. Die Offsets fließen pro **aktivem Regime** (3.1) aus dem
 `TouchOffsetModel` in den `KeyboardGridLayout`-Konstruktor.
 
-**Lern-Koordinate (getrennt von der Zuordnung):** `value.startLocation` ist **lokal zum
-(verschobenen) KeyView-Frame** → plus Frame-Origin ergibt den **absoluten** Touchdown im
-Tastatur-Raum; dann `e = absoluter Touchdown − wahres center(K)` (5.2). So wird gegen die *feste*
-Geometrie gemessen, obwohl das Routing über verschobene Frames lief — die §4.1-Entkopplung konkret.
+**Lern-Koordinate (getrennt von der Zuordnung):** `value.startLocation` und der Frame der
+(verschobenen) Zelle liegen im selben Raum. `KeyTouchGeometry` rechnet die Linienverschiebung und die
+halben Zwischenräume aus dem Frame heraus und normalisiert den Touchdown auf die **unverschobene
+Gitterzelle**; dann `e = Touchdown − 0,5` (5.2). So wird gegen die *feste* Geometrie gemessen, obwohl
+das Routing über verschobene Frames lief — die §4.1-Entkopplung konkret. Ohne diesen Schritt lernt das
+Modell seine eigene Korrektur wieder ab und bleibt bei etwa der Hälfte des Versatzes stehen
+(`TouchCorrectionLoopTests` prüft den ganzen Regelkreis).
 
 **Verworfene Alternative:** Eine **einzelne** keyboard-weite Geste, die selbst „korrigierter Punkt →
 nächstes effektives Zentrum" rechnet. Funktional äquivalent, aber größerer Architektureingriff und
@@ -593,7 +609,8 @@ Segmented-Filter:
 ### 6.4 Reset
 
 - **„Gelernte Korrektur zurücksetzen"** — Pflicht (Wasser-Notausgang).
-- Zwei Stufen: **alles** *und* **nur das aktuell angezeigte Regime**.
+- Zwei Stufen: **alles** *und* **nur die gewählte Haltung** (in beiden Orientierungen), jeweils
+  einschließlich der Statistik.
 
 ### 6.5 User-View vs. Debug-View
 
@@ -611,16 +628,23 @@ Echtes Live nur in der Extension möglich. Hinter Debug-Flag. **Speicher-Vorsich
 
 ## 7. Datenmodell / Persistenz
 
-- `SharedDefaults` (App-Group), versioniertes Schema.
+- `SharedDefaults` (App-Group), versioniertes Schema. **Ohne Vollzugriff** ist die App-Group für die
+  Extension nur lesbar; dann speichert sie in ihren eigenen Defaults und lernt weiter. Die App kann
+  diese Daten nicht anzeigen und sagt das auf der Seite.
+- **Reset-Zähler:** Die App kann zurücksetzen, während ein Tastatur-Prozess noch eine Kopie im Speicher
+  hält. Jeder Reset erhöht einen Zähler in der App-Group; ein Snapshot mit älterem Zählerstand wird
+  weder geladen noch gespeichert.
 - Pro Regime: Per-Taste `{m_k, n_k, s_k}` (Gesamt-Offset-Mittel, Sample-Zahl, Streuung; je Achse).
   Die Reach-Flächen-Koeffizienten sind **abgeleitet** (Cache, kein Pflicht-Persist — beim Laden aus
   den `m_k` rekonstruierbar). **Keine** separate `keyResidual`-Map (3.3).
 - `m_k` in **Tastenpitch-Anteilen**; Reach-Eingabe in `[0,1]²` (5.2).
-- Schema-Version + stabile `keyId`s → partielle Invalidierung bei Layout-Änderung.
+- Schema-Version → Invalidierung bei Formatänderung. Liegen die Utility-Tasten links, gilt ein eigenes
+  Profil, weil dann jede Buchstabentaste eine Spalte weiter rechts liegt.
 - **Footprint:** ~12 Tasten × ~5 Floats + Flächenkoeff., × ~6 reale Regime ≈ **wenige KB** — im
   jetsam-kritischen Extension-Prozess unkritisch.
 - **Schreib-Kadenz:** **nicht pro Tap** (Perf). Debounced/periodisch — z. B. alle N Taps und bei
-  `viewWillDisappear`/Background — damit der Settings-Snapshot (5.1) hinreichend frisch bleibt.
+  `viewDidDisappear`/Background — damit der Settings-Snapshot (5.1) hinreichend frisch bleibt. Beim
+  Schließen gelten die noch wartenden Taps als akzeptiert.
 - **Datenschutz:** Rohpunkte werden **nicht** dauerhaft gespeichert — nur aggregierte Schätzer.
   `PRIVACY.md` ist entsprechend zu ergänzen (Feature zeichnet Touch-Positionen lokal aus,
   verlässt das Gerät nie).
@@ -634,8 +658,9 @@ Echtes Live nur in der Extension möglich. Hinter Debug-Flag. **Speicher-Vorsich
   schaltet die Korrektur freiwillig ab. Stattdessen wird der Nutzen **kontrafaktisch** aus der
   Geometrie bestimmt: Bei eingeschaltetem Feature kennen wir pro Tap sowohl die zugewiesene
   Taste (`K_on`) als auch die, die der rohe Touchdown **unverschoben** getroffen hätte (`K_off`).
-  Der unkorrigierte Punkt ist `p = touchdown + offset` (Touchdown normalisiert in der verschobenen
-  Zelle); verlässt `p` je Achse `[0,1]`, hat die Korrektur die Taste **umgebogen** (ein „Flip").
+  Liegt der Touchdown außerhalb der unverschobenen Touch-Zelle, jenseits einer tatsächlich
+  verschobenen Linie, hat die Korrektur die Taste **umgebogen** (ein „Flip"). Gerechnet wird mit der
+  angewandten Linienverschiebung, nicht mit dem Tasten-Offset; Außenkanten können nichts umbiegen.
   Über dasselbe Akzeptanz-Veto-Fenster wie das Lernen (§4.1):
   - Flip akzeptiert (kein Backspace) → **caught** (wahrscheinlich abgefangener Fehler),
   - Flip verworfen (Backspace) → **caused** (wahrscheinlich verursachter Fehler),
@@ -646,8 +671,7 @@ Echtes Live nur in der Extension möglich. Hinter Debug-Flag. **Speicher-Vorsich
   - **ohne** Korrektur (kontrafaktisch): `(d + caught − caused) / n` — caught-Flips wären Fehler
     gewesen, caused-Flips nicht. Beide Raten ∈ [0,1] (caught/Löschungen disjunkt).
   „Net = caught − caused" = absolute Fehler-Differenz. Selbst-etikettiert (Akzeptanz ≠ Ground
-  Truth, gleiche Annahme wie das Lernen); Näherung: eigener Tasten-Offset für beide Zellkanten
-  (glattes Reach-Feld dominiert).
+  Truth, gleiche Annahme wie das Lernen).
 - **Abnahmekriterium v1:** Rate **mit** < Rate **ohne** deutlich über die Regime, **ohne** dass die
   per-Klasse-Korrekturrate (§13) in irgendeinem Regime steigt. Solange nicht belegt: Default-aus.
 - Debug-View zeigt Samples/Regime, max. Korrektur, `s_k` zur Plausibilisierung.
@@ -663,7 +687,7 @@ Echtes Live nur in der Extension möglich. Hinter Debug-Flag. **Speicher-Vorsich
 - Lernsignal: Self-Labeling auf konfidenten Taps (LM-frei, Interior-Margin `m_interior`), **nur Taps**.
 - Update (4.2): Empirical-Bayes-Shrinkage — bounded-influence Running-Mean pro Taste (Huber-Clip),
   Closed-Form-WLS-Refit der bilinearen Reach-Fläche, count-gewichtetes Shrinkage zum Flächen-Prior;
-  Outlier-Gate nach Warm-up, absolute Gates + Clamp + Apply-Hysterese.
+  Outlier-Gate nach Warm-up, absolute Gates + Clamp + Apply-Gate.
 - Persistenz pro Regime; partielle Invalidierung.
 - **Gestenparameter-Telemetrie (nur Erhebung + Debug-Diagnose, KEINE Adaption, §13):** akzeptierte
   Gesten → Feature-Aggregate je Klasse + Korrektur-Zähler. Bewusst mitgenommen, da die Stats-Infra
@@ -704,11 +728,12 @@ Alle Symbole referenzieren den Algorithmus in 4.2:
 - `k_gate`, `β`, `warmup` — Outlier-Gate-Schwelle, EW-MAD-Rate der Streuung, Warm-up vor Gate-Start.
 - `m_interior` — Interior-Margin fürs Lernen (Bias-Varianz-Knopf, 4.1); groß = streng = mehr
   Unterkorrektur.
-- `apply_on` / `apply_off` — Apply-Gate mit Hysterese auf **Regime-Reife** (4.4, 11.5).
+- `apply_on` — Apply-Gate auf **Regime-Reife** (4.4, 11.5). Ohne Hysterese: die Reife sinkt nur, wenn
+  eine Taste neu anfängt (4.2), pendelt also nicht um die Schwelle.
 - `λ_ridge` — Ridge-Regularisierung der Reach-Fläche (Schritt 2).
 - Clamp-Grenze (% Pitch) — max. Betrag des Korrekturvektors (Default ≤ 0,35).
-- Dwell-Max — einziger absoluter Plausibilitäts-Filter (Kontaktradius entfällt, 11.4); am Gerät
-  messen (Tap-Dauer-Verteilung, ~150–200 ms).
+- Dwell-Max — einziger absoluter Plausibilitäts-Filter (Kontaktradius entfällt, 11.4). Vorläufig
+  großzügige 0,5 s; am Gerät messen (Tap-Dauer-Verteilung, erwartet ~150–200 ms).
   (Posture-Schwellen/Hysterese entfallen — Posture wird gewählt, nicht klassifiziert, 3.1/11.1.)
 
 Am Gerät kalibrieren.
@@ -723,8 +748,8 @@ nicht. Befunde:
 - **Es gibt keinen zu *erratenden* Handhaltungs-State.** iOS bietet Dritt-Tastaturen keinen
   Einhand-Modus (System-Keyboard-only) und meldet einer Custom-Extension keine Floating-/
   Posture-Info. Die ursprüngliche Annahme zielte auf einen nicht existenten Sensor.
-- **Orientierung** kommt zuverlässig vom Controller (`detectIsLandscape()` →
-  `viewModel.isLandscape`); aus den Keyboard-Bounds allein ginge es nicht (dokumentiert im Code).
+- **Orientierung** folgt aus der Breite der Tastatur-View, die der Controller bei jeder Drehung meldet
+  (`viewModel.viewWidth`): Ist sie größer als die kurze Bildschirmkante, liegt das Gerät quer.
 - **Die Posture wird nicht abgeleitet, sondern vom Nutzer gewählt.** Ein früher Ansatz leitete sie
   aus `keyboardScale`/`keyboardHorizontalPosition` ab; ein Praxistest zeigte die Fehlklassifikation
   (rechts-einhändig → fälschlich `twoThumb`), und weil ein falsches Split-Modell **aktiv falsch**
@@ -776,7 +801,7 @@ keine Touch-Anzahl**.
 
 - **Apply-Gate-Ebene (entschieden):** **Regime-/Flächen-Reife-Gate** statt hartem Per-Tasten-Gate —
   konsistent mit dem submodell-Reife-Backoff (Yin & Partridge); per-Taste regelt ohnehin schon das
-  Shrinkage. `apply_on/off` gaten damit die *Regime*-Reife.
+  Shrinkage. `apply_on` gatet damit die *Regime*-Reife.
 - **Acceptance-Fenster (#4) — GEKLÄRT (Code):** Detektion über die `.deleteBackward`-`KeyAction` in
   der `ActionPipeline` (= Nutzer-Löschung); Ring-Puffer zuletzt committeter Taps, Veto des jüngsten
   bei Folge-Löschung, Fenster über Aktions-Zählung (Mechanismus in 4.1). **Fallstrick:** *nicht*
@@ -856,7 +881,9 @@ Pro `(Regime, Gestenklasse[, Richtung])` Running-Stats `{n, mean, M2→Streuung}
 - `maxDisplacement` (Tap ↔ Swipe)
 - `returnRatio` (Swipe ↔ Swipe-Return)
 - `circularity`, `angularSpan`, `turnConsistency`, `orientedCompactness`, `pathSeparation` (Circle)
-- `dominantAngle` **pro Richtung** (für den späteren Winkel-Offset)
+- `sectorResidual` **pro Richtung** (für den späteren Winkel-Offset): Abweichung des Winkels von der
+  Sektormitte, nicht der Winkel selbst. Der springt mitten im Links-Sektor von +π auf −π, sein
+  Mittelwert wäre dort wertlos.
 
 **Erfassungs-Scope (≠ Offset-Lernen):** Die Telemetrie ist ein **separater Konsument** derselben
 Lern-Middleware. Anders als das Offset-Lernen (**nur Taps**, §4.1) erfasst sie **alle 4 Klassen**
@@ -877,8 +904,8 @@ vergleichbar. Die Partition nach **Regime** hält die Geometrie ohnehin konstant
 Zusätzlich:
 
 - **grobe Histogramme** des Primärfeatures je Klasse (wenige feste Bins) — für die Randdichte-
-  Diagnose („schneidet die Schwelle ins Cluster?"). *Bin-Range/-Anzahl: bei Implementierung
-  festlegen* (z. B. um die jeweilige Default-Schwelle zentriert).
+  Diagnose („schneidet die Schwelle ins Cluster?"): 10 Bins über dem Verhältnis Feature/Schwelle von
+  0 bis 2, die Schwelle liegt also genau in der Mitte.
 - **Pro-Klasse-Korrektur-Zähler** (wie oft jede Klasse korrigiert wird) — sehr billig, macht die
   **Klassen-Zensur** sichtbar (versagende Klasse = hohe Korrekturrate + wenig Positive).
 

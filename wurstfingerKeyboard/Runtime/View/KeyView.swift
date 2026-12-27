@@ -63,10 +63,11 @@ struct KeyView: View {
     /// `KeyboardGridLayout.keyInsets`. Defaults to zero.
     var visualInset: EdgeInsets = .init()
 
-    /// Moves the drawn key back to its nominal place when Key-Target-Resizing
-    /// shifted the cell. Separate from `visualInset` because the touch target
-    /// follows that one and must not follow this. Defaults to zero.
-    var resizingCompensation: EdgeInsets = .init()
+    /// Relates the touch cell to the key's nominal place. Its compensation
+    /// moves the drawn key back when Key-Target-Resizing shifted the cell. It
+    /// is separate from `visualInset` because the touch target follows that one
+    /// and must not follow this.
+    var touchGeometry = KeyTouchGeometry()
 
     @State private var isActive = false
 
@@ -126,7 +127,7 @@ struct KeyView: View {
             // itself extends into the inter-key gaps (see
             // KeyboardGridLayout.keyInsets).
             .padding(visualInset)
-            .padding(resizingCompensation)
+            .padding(touchGeometry.resizingCompensation)
             // Fill the cell frame imposed by KeyboardGridLayout. The layout sizes
             // rows from the same effective key height, so single-row keys are
             // unchanged while a spanning key (e.g. landscape return) grows to cover
@@ -173,6 +174,7 @@ struct KeyView: View {
                 // metrics that size the cell) by columnSpan/rowSpan (spanRatio)
                 // to classify swipes against the real geometry.
                 aspectRatio: metrics.cellAspectRatio * spanRatio,
+                touchGeometry: touchGeometry,
                 onLongPress: longPressHandler,
                 trail: gestureTrail,
                 isActive: $isActive

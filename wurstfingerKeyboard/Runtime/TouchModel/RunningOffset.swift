@@ -18,6 +18,9 @@ struct RunningOffset: Codable, Equatable {
     private(set) var count: Int
     /// Robust online spread, EW-MAD (`s_k`).
     private(set) var spread: Double
+    /// Length of the current run of rejected samples, negative for samples
+    /// below the mean.
+    private(set) var rejectionRun = 0
 
     init(spreadPrior: Double) {
         mean = 0
@@ -30,25 +33,26 @@ struct RunningOffset: Codable, Equatable {
     /// - Returns: `true` if the sample was used, `false` if rejected by the
     ///   variance outlier gate (only active after `warmup`).
     @discardableResult
-    mutating func update(sample s: Double, config: TouchOffsetConfiguration) -> Bool {
+    mutating func update(sample: Double, config: TouchOffsetConfiguration) -> Bool {
         // Variance outlier gate — only after enough samples for a stable spread.
-        if count >= config.warmup, abs(s - mean) > config.kGate * spread {
-            return false
+        // The floor keeps a run of near-identical taps from closing the gate.
+        let deviation = sample - mean
+        if count >= config.warmup, abs(deviation) > config.kGate * max(spread, config.spreadFloor) {
+            let direction = deviation > 0 ? 1 : -1
+            rejectionRun = rejectionRun.signum() == direction ? rejectionRun + direction : direction
+            guard abs(rejectionRun) >= config.restartAfterRejections else { return false }
+            // Outliers scatter. A run on one side means the user's offset has
+            // changed, and nothing else would ever move the mean there.
+            self = RunningOffset(spreadPrior: config.spreadPrior)
         }
+        rejectionRun = 0
         // Huber clip: a single sample moves `mean` by at most c·spread/count.
         let bound = config.huberC * spread
-        let delta = clamp(s - mean, -bound, bound)
+        let delta = clamp(sample - mean, -bound, bound)
         count = min(count + 1, config.nMax)
         mean += delta / Double(count)
         // Robust spread (EW-MAD) on the post-update deviation.
-        spread += config.betaMad * (abs(s - mean) - spread)
+        spread += config.betaMad * (abs(sample - mean) - spread)
         return true
-    }
-
-    /// Resets to the cold-start state.
-    mutating func reset(spreadPrior: Double) {
-        mean = 0
-        count = 0
-        spread = spreadPrior
     }
 }

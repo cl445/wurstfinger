@@ -132,6 +132,13 @@ extension KeyboardViewModel {
         }
         var middlewares: [ActionMiddleware] = []
 
+        // 0. Touch-offset learning: what the user typed and deleted decides
+        //    which touches count as right (§4.1). First, so it sees the action
+        //    as the user triggered it. Inert unless the feature is on.
+        middlewares.append(TouchLearningMiddleware(onAction: { [weak self] action in
+            self?.recordTouchData(for: action)
+        }))
+
         // 1. Haptic feedback — confirmation ticks for state-changing actions
         //    only. The per-keystroke tap haptic fires once at touch-down in
         //    the view layer (`feedbackTap`) and slide steps trigger their own
@@ -253,15 +260,6 @@ extension KeyboardViewModel {
             }
         ))
 
-        // Touch-offset learning: observe user `.deleteBackward` for the
-        // acceptance-filter veto (§4.1) and the telemetry/A/B correction
-        // counters (§13/§8). Inert unless the feature is on (telemetry A/B
-        // counts always).
-        middlewares.append(TouchLearningMiddleware(onUserDelete: { [weak self] in
-            self?.touchLearning.recordUserDelete()
-            self?.telemetry.recordUserDelete()
-        }))
-
         pipeline = ActionPipeline(middlewares: middlewares)
     }
 
@@ -335,52 +333,6 @@ extension KeyboardViewModel {
         switchToMode(ModeNames.main)
     }
 
-    // MARK: - Touch-Offset Learning Context
-
-    /// Whether the learned touch-offset correction is enabled (§6.1).
-    var isTouchOffsetEnabled: Bool {
-        sharedDefaults.bool(forKey: SettingsKey.touchOffsetEnabled.rawValue)
-    }
-
-    /// The active learning regime: orientation × the user's declared posture
-    /// (§3.1/§6.3). Posture is read fresh from `SharedDefaults` so a change in
-    /// the host app takes effect on the next gesture without a keyboard restart.
-    ///
-    /// On this branch the keyboard renders a portrait arrangement in all
-    /// orientations and the view model does not expose the physical orientation,
-    /// so orientation is fixed to `.portrait` for v1. Add the orientation axis
-    /// once the controller plumbs physical orientation through.
-    var currentTouchRegime: TouchRegime {
-        let posture = PostureClass(
-            settingValue: sharedDefaults.string(forKey: SettingsKey.touchOffsetPosture.rawValue)
-        )
-        return TouchRegime(orientation: .portrait, posture: posture)
-    }
-
-    /// The per-key offsets to apply right now (§4.4, §5.4): the learned model's
-    /// offsets for the current regime, gated by the toggle and the regime's
-    /// maturity. Empty when off or not yet mature → no correction.
-    func currentTouchCorrectionOffsets() -> [String: CGVector] {
-        guard isTouchOffsetEnabled else { return [:] }
-        let model = touchLearning.model(for: currentTouchRegime)
-        guard model.maturity >= TouchOffsetConfiguration.default.applyOn else { return [:] }
-        return model.allOffsets()
-    }
-
-    /// Normalized center position of a key in the current arrangement (`[0,1]²`),
-    /// used as the reach-surface input (§5.2). `nil` if the key is not placed.
-    func normalizedKeyPosition(_ keyId: String) -> CGPoint? {
-        guard let arrangement = currentArrangement else { return nil }
-        let cells = GridLayoutSolver.solve(arrangement)
-        guard let cell = cells.first(where: { $0.keyId == keyId }) else { return nil }
-        let columns = max(arrangement.columns, 1)
-        let rows = max(GridLayoutSolver.rowCount(arrangement), 1)
-        return CGPoint(
-            x: (Double(cell.column) + Double(cell.columnSpan) / 2) / Double(columns),
-            y: (Double(cell.row) + Double(cell.rowSpan) / 2) / Double(rows)
-        )
-    }
-
     // MARK: - Gesture Dispatch
 
     /// Central entry point for the data-driven gesture path.
@@ -391,23 +343,27 @@ extension KeyboardViewModel {
     /// normal tap on release instead of being swallowed by the failed hold.
     ///
     /// - Parameters:
-    ///   - touchdown: the touchdown normalized to the key's frame (`[0,1]²`),
-    ///     plumbed for offset learning (§4.1). `nil` from callers that don't
-    ///     supply it (tests, internal slide-driven taps). Consumed in P5.
+    ///   - touchdown: where the finger landed, for offset learning (§4.1).
+    ///     `nil` from callers without a real one (accessibility actions, tests,
+    ///     internal slide-driven taps).
     ///   - features: discriminating gesture features for telemetry (§13).
     @discardableResult
     func handleGesture(
         _ gesture: GestureType,
         keyId: String,
         isReturn: Bool,
-        touchdown: CGPoint? = nil,
+        touchdown: KeyTouchdown? = nil,
         features: GestureFeatures? = nil
     ) -> Bool {
-        guard let mode = activeModeFromDefinition else { return false }
+        collectingTouchData(
+            gesture, keyId: keyId, isReturn: isReturn, touchdown: touchdown, features: features
+        ) {
+            dispatchGesture(gesture, keyId: keyId, isReturn: isReturn)
+        }
+    }
 
-        // Telemetry (§13) + A/B proxy metric (§8): record every classified
-        // gesture (all classes, incl. circular below).
-        telemetry.recordGesture(gesture, isReturn: isReturn, features: features)
+    private func dispatchGesture(_ gesture: GestureType, keyId: String, isReturn: Bool) -> Bool {
+        guard let mode = activeModeFromDefinition else { return false }
 
         // Circular gestures: try requested direction, fall back to opposite.
         if gesture == .circularClockwise || gesture == .circularCounterclockwise {
@@ -417,22 +373,6 @@ extension KeyboardViewModel {
 
         let chain = isReturn ? returnSwipeResolverChain : resolverChain
         guard let binding = chain?.resolve(keyId: keyId, gesture: gesture, in: mode) else { return false }
-
-        // Touch-offset learning (§4.1): record real taps (with a touchdown) for
-        // the acceptance filter. Swipes/returns are excluded; user deletes are
-        // observed by TouchLearningMiddleware. Inert unless the feature is on.
-        if gesture == .tap, !isReturn, let touchdown {
-            touchLearning.recordTap(keyId: keyId, touchdown: touchdown)
-            // Counterfactual benefit (§8): did the applied correction change which
-            // key this tap hit? Uses the same offset that drove the assignment.
-            if isTouchOffsetEnabled {
-                let offset = currentTouchCorrectionOffsets()[keyId] ?? .zero
-                telemetry.recordTapOutcome(
-                    regimeKey: currentTouchRegime.key,
-                    isFlip: TelemetryController.isFlip(touchdown: touchdown, offset: offset)
-                )
-            }
-        }
 
         // Mode and language switches bypass the pipeline, so their
         // confirmation tick fires here instead of in the haptic middleware —
@@ -481,7 +421,8 @@ extension KeyboardViewModel {
         switch type {
         case .off: false
         case .digit: handleGesture(.longPress, keyId: key.id, isReturn: false)
-        case .uppercase: typeCapitalByHolding(keyId: key.id)
+        case .uppercase:
+            collectingTouchData(.longPress, keyId: key.id) { typeCapitalByHolding(keyId: key.id) }
         }
     }
 

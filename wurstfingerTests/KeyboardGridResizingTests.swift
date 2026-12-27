@@ -78,4 +78,24 @@ struct KeyboardGridResizingTests {
             #expect(abs(a.minX - b.minX) < 1e-9 && abs(a.width - b.width) < 1e-9)
         }
     }
+
+    /// Slide keys have no offset. They must not hold back a line they touch.
+    @Test func aUniformOffsetMovesEveryInteriorLineInFull() throws {
+        let arrangement = try #require(StandardArrangements.grid3x3[.portrait])
+        let slideKeys = [UtilitySlot.space, UtilitySlot.delete]
+        let cells = GridLayoutSolver.solve(arrangement)
+        let offsets = Dictionary(uniqueKeysWithValues: cells.map(\.keyId).filter { !slideKeys.contains($0) }.map {
+            ($0, CGVector(dx: 0.2, dy: -0.1))
+        })
+        let lines = KeyboardGridLayout.lineShifts(
+            cells: cells, columns: 4, totalRows: 4, offsets: offsets,
+            clamp: 0.35, columnWidth: 100, rowHeight: 50
+        )
+        for (shift, expected) in zip(lines.vertical, [CGFloat](arrayLiteral: 0, 20, 20, 20, 0)) {
+            #expect(abs(shift - expected) < 1e-9)
+        }
+        for (shift, expected) in zip(lines.horizontal, [CGFloat](arrayLiteral: 0, -5, -5, -5, 0)) {
+            #expect(abs(shift - expected) < 1e-9)
+        }
+    }
 }

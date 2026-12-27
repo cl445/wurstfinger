@@ -30,10 +30,9 @@ struct KeyAccessibilityActions: ViewModifier {
             }
     }
 
-    /// A synthesized activation carries no real touch, so it reports the
-    /// centre of the key as its touchdown and no feature vector — it must not
-    /// feed the touch-offset learner a made-up sample (a centred touchdown
-    /// carries zero error and moves no offset).
+    /// A synthesized activation carries no real touch, so it reports neither a
+    /// touchdown nor a feature vector: a made-up one would feed the touch-offset
+    /// learner a sample nobody typed.
     static func classification(_ gesture: GestureType) -> GestureClassification {
         GestureClassification(gesture: gesture, isReturn: false)
     }
