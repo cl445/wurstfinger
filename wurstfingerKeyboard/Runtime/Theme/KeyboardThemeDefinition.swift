@@ -239,6 +239,13 @@ extension ThemeColor {
         return frozen(in: colorScheme)
     }
 
+    /// Undoes `merged(in:)` unless the color was changed since: `original` is
+    /// the color the merge started from.
+    func restored(to original: ThemeColor?, mergedIn colorScheme: ColorScheme) -> ThemeColor {
+        guard let original, self == original.merged(in: colorScheme) else { return self }
+        return original
+    }
+
     /// `merged(in:)` for an optional appearance; nil leaves the color as it is.
     fileprivate func merged(ifIn colorScheme: ColorScheme?) -> ThemeColor {
         colorScheme.map(merged(in:)) ?? self
@@ -288,9 +295,9 @@ extension KeyboardThemeDefinition: Codable {
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
         utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
-        // Without a first color there is nothing to alternate with, and the
+        // Without a readable first color there is nothing to alternate with, and the
         // editor would show a second color it offers no switch for.
-        utilityKeyColorAlternate = utilityKeyColor == nil
+        utilityKeyColorAlternate = utilityKeyColor?.resolvedColor() == nil
             ? nil
             : container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
         keyBorder = container.decodeIfReadable(ThemeColor.self, forKey: .keyBorder)
