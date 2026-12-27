@@ -535,8 +535,9 @@ Taste"-Einwands:
 Quelle ab und spiegeln sich. Key-Target-Resizing erweitert genau diese geteilte Rechnung:
 
 - Touch-Frame-Grenze verschiebt sich nach §5.4.
-- `visualInset` kompensiert um **denselben Betrag pro Kante** (jetzt **asymmetrisch**) → der
-  gezeichnete Key bleibt **exakt** an seiner Stelle.
+- `resizingCompensation` kompensiert um **denselben Betrag pro Kante** (**asymmetrisch**) → der
+  gezeichnete Key bleibt **exakt** an seiner Stelle. Getrennt von `visualInset`, weil die
+  Trefferfläche (`TouchTarget`) `visualInset` folgt und die Verschiebung sonst aufheben würde.
 - Da „eine Kante = ein Wert", bleibt die Kachelung **disjunkt** → genau eine Taste pro Punkt, kein
   Overlap/Z-Order-Problem.
 
