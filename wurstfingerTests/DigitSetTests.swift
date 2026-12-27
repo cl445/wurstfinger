@@ -136,7 +136,9 @@ struct DigitSetTests {
 
     // MARK: - Field detection
 
-    @Test(arguments: [
+    /// On the main actor, because UIKit registers every input controller in a
+    /// shared list that parallel test cases would mutate at the same time.
+    @MainActor @Test(arguments: [
         (UIKeyboardType.numberPad, true), (.decimalPad, true), (.numbersAndPunctuation, true),
         (.asciiCapableNumberPad, true), (.phonePad, true), (.default, false), (.asciiCapable, false),
         (.URL, false), (.emailAddress, false), (.namePhonePad, false), (.twitter, false), (.webSearch, false),

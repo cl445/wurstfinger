@@ -18213,278 +18213,278 @@
       },
       "comment": "ACCESSIBILITY action name for the question-mark swipe; the Arabic script substitutes ؟ (VoiceOver)"
     },
-    "Dark Gold": {
-      "comment": "Keyboard theme name: dark keys with golden letters",
+    "Gold": {
+      "comment": "Keyboard theme name: golden letters, with a light and a dark palette",
       "extractionState": "manual",
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ذهبي داكن"
+            "value": "ذهبي"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dark Gold"
+            "value": "Gold"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σκούρο χρυσό"
+            "value": "Χρυσό"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oro oscuro"
+            "value": "Oro"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "طلایی تیره"
+            "value": "طلایی"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dark Gold"
+            "value": "Kulta"
           }
         },
         "fil": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dark Gold"
+            "value": "Ginto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Or sombre"
+            "value": "Or"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זהב כהה"
+            "value": "זהב"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "डार्क गोल्ड"
+            "value": "गोल्ड"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamno zlatno"
+            "value": "Zlatno"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oro scuro"
+            "value": "Oro"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダークゴールド"
+            "value": "ゴールド"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다크 골드"
+            "value": "골드"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciemne złoto"
+            "value": "Złoto"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouro escuro"
+            "value": "Ouro"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тёмное золото"
+            "value": "Золото"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dark Gold"
+            "value": "Guld"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ทองเข้ม"
+            "value": "ทอง"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Темне золото"
+            "value": "Золото"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "ڈارک گولڈ"
+            "value": "گولڈ"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vàng sẫm"
+            "value": "Vàng"
           }
         }
       }
     },
-    "Dark keys with golden letters": {
-      "comment": "Keyboard theme description: dark-gold",
+    "Golden letters": {
+      "comment": "Keyboard theme description: the Gold theme",
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dunkle Tasten mit goldenen Buchstaben"
+            "value": "Goldene Buchstaben"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touches sombres aux lettres dorées"
+            "value": "Lettres dorées"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teclas oscuras con letras doradas"
+            "value": "Letras doradas"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasti scuri con lettere dorate"
+            "value": "Lettere dorate"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тёмные клавиши с золотыми буквами"
+            "value": "Золотые буквы"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciemne klawisze ze złotymi literami"
+            "value": "Złote litery"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mörka tangenter med gyllene bokstäver"
+            "value": "Gyllene bokstäver"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tummat näppäimet ja kultaiset kirjaimet"
+            "value": "Kultaiset kirjaimet"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tamne tipke sa zlatnim slovima"
+            "value": "Zlatna slova"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקשים כהים עם אותיות זהובות"
+            "value": "אותיות זהובות"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phím tối với chữ vàng"
+            "value": "Chữ vàng"
           }
         },
         "fil": {
           "stringUnit": {
             "state": "translated",
-            "value": "Madilim na mga key na may gintong mga titik"
+            "value": "Gintong mga titik"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "مفاتيح داكنة بحروف ذهبية"
+            "value": "حروف ذهبية"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Σκούρα πλήκτρα με χρυσά γράμματα"
+            "value": "Χρυσά γράμματα"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "کلیدهای تیره با حروف طلایی"
+            "value": "حروف طلایی"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सुनहरे अक्षरों वाली गहरी कीज़"
+            "value": "सुनहरे अक्षर"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "暗いキーに金色の文字"
+            "value": "金色の文字"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "어두운 키에 금색 글자"
+            "value": "금색 글자"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teclas escuras com letras douradas"
+            "value": "Letras douradas"
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "ปุ่มสีเข้มพร้อมตัวอักษรสีทอง"
+            "value": "ตัวอักษรสีทอง"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Темні клавіші із золотими літерами"
+            "value": "Золоті літери"
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "سنہری حروف کے ساتھ گہری کیز"
+            "value": "سنہری حروف"
           }
         }
       }

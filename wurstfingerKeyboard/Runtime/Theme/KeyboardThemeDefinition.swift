@@ -3,7 +3,7 @@
 //  Wurstfinger
 //
 //  The persisted description of a keyboard theme. A theme is data, not a
-//  code path: built-ins (Classic, Liquid Glass, Dark Gold) and user themes
+//  code path: built-ins (Classic, Liquid Glass, Gold) and user themes
 //  all render through the same resolver.
 //
 
@@ -275,7 +275,7 @@ extension KeyedDecodingContainer {
 /// `{"type": "material"}`.
 ///
 /// Read as a last-resort fallback before Classic. Ignoring these keys is not a
-/// clean degradation: the label roles decode fine, so an old Dark Gold copy
+/// clean degradation: the label roles decode fine, so an old copy of Gold
 /// would come back as gold labels on Classic's near-white key — about 2.2:1 —
 /// and the next save would persist that. Deliberately absent from
 /// `KeyboardThemeDefinition.CodingKeys`, so nothing ever writes the shape back.

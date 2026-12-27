@@ -49,6 +49,9 @@ enum SettingsKey: String, CaseIterable {
     case keyboardStyle
     case selectedThemeLight
     case selectedThemeDark
+    /// The theme the extension settled on while none was assigned, see
+    /// `ThemeStore.recordUnassignedTheme(defaults:)`.
+    case unassignedTheme
     /// Raw archive bytes `ThemeStore` set aside because it could not decode
     /// them, so a save never destroys the only copy.
     case userThemesBackup
