@@ -285,7 +285,7 @@ struct ThemeCodableTests {
             ##""keyBorder":{"dark":"#FFFFFF1F","light":"#0000001F","type":"adaptive"},"keyBorderWidth":0.5"##,
             ##""keyColor":{"dark":"#000000","light":"#FFFFFF","type":"adaptive"}"##,
             ##""keyColorActive":{"dark":"#4A5468","light":"#E8DFC4","type":"adaptive"}"##,
-            ##""keySurface":"color""##,
+            ##""keySpacing":5,"keySurface":"color""##,
             ##""mainLabel":{"hex":"#D1AA05","type":"fixed"}"##,
             ##""name":"Gold""##,
             ##""utilityLabel":{"dark":"#FFFFFF","light":"#333A48","type":"adaptive"}}]}"##,
@@ -470,6 +470,24 @@ struct ThemeResolverTests {
             #expect(resolved.keyColor(forKeyId: keyId) == HexColor.color(from: "#EEEEEE"))
         }
         #expect(resolved.keyColor(forKeyId: GridSlot.center) == resolved.keyColor)
+    }
+
+    @Test func keySpacingSurvivesStorageAndReachesTheResolvedTheme() throws {
+        var theme = BuiltInThemes.classic
+        theme.keySpacing = 1
+        let decoded = try JSONDecoder().decode(
+            KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme)
+        )
+        #expect(decoded == theme)
+        #expect(decoded.resolved().keySpacing == 1)
+    }
+
+    /// Themes saved before the spacing became part of them keep the old gap.
+    @Test(arguments: ["", #", "keySpacing": "wide""#])
+    func aThemeWithoutAReadableSpacingGetsTheDefault(field: String) throws {
+        let json = Data(#"{"id": "user-1", "name": "Mine"\#(field)}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.keySpacing == DeviceLayout.defaultKeySpacing)
     }
 
     @Test func utilityKeyColorsSurviveStorageAndMerging() throws {

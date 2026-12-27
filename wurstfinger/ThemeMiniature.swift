@@ -96,6 +96,8 @@ struct ThemeMiniature: View {
         let inset = width * Self.boardInsetFraction
         let gap = width * Self.keyGapFraction
         let side = Self.keySide(forBoardWidth: width)
+        // As on the keyboard, the grid stays and only the drawn keys grow.
+        let growth = gap * (1 - resolved.keySpacing / KeyboardConstants.Layout.gridHorizontalSpacing)
 
         ZStack {
             // The system's keyboard background, stood in for. A glass board is
@@ -108,8 +110,8 @@ struct ThemeMiniature: View {
             // surface to pick up, the way it would on a device.
             Color.keyboardBackdropStandIn
             resolved.boardBackground
-            grid(resolved, width: width, side: side, gap: gap)
-                .padding(inset)
+            grid(resolved, width: width, side: side + growth, gap: gap - growth)
+                .padding(inset - growth / 2)
         }
         .frame(width: width, height: width)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.08))

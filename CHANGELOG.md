@@ -7,6 +7,10 @@
 - The theme editor can color the function keys and the space bar separately from the letter keys, in one color or two alternating ones
 - The included themes can be customized directly, and restored to their default
 
+### Changed
+
+- The key spacing is now part of the theme and set in the theme editor. The setting under Settings › Key Spacing is gone, and a spacing chosen there has to be set again in the theme
+
 ### Fixed
 
 - A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value

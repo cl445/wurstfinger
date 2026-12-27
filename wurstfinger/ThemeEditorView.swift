@@ -333,29 +333,35 @@ struct ThemeEditorView: View {
             // glass too, and the border is drawn on the pre-iOS-26 fallback.
             borderRows
             cornerRadiusRow
+            keySpacingRow
         } header: {
             Text("Keys")
         } footer: {
-            if theme.keySurface == .glass {
-                // Split per OS: the border controls stay live on both, but only
-                // the pre-iOS-26 fallback actually draws the border. Stating
-                // that unconditionally told an iOS 26 user — a VoiceOver one in
-                // particular — that three controls do something they do not.
-                // The literals have to stay on one line each: a comment between
-                // `Text(` and the string would hide the key from the
-                // localization coverage test.
-                // swiftlint:disable line_length
-                if #available(iOS 26.0, *) {
-                    Text(
-                        "Glass keys take their color from what is behind the keyboard, so the key colors do not apply. Corner radius still shapes them. Liquid Glass draws no border, so the border settings only take effect if this theme is used on a device before iOS 26."
-                    )
-                } else {
-                    Text(
-                        "Glass keys take their color from what is behind the keyboard, so the key colors do not apply. Corner radius and border still apply: this system renders a simplified translucent style instead of Liquid Glass."
-                    )
+            // swiftlint:disable line_length
+            VStack(alignment: .leading, spacing: 8) {
+                if theme.keySurface == .glass {
+                    // Split per OS: the border controls stay live on both, but only
+                    // the pre-iOS-26 fallback actually draws the border. Stating
+                    // that unconditionally told an iOS 26 user — a VoiceOver one in
+                    // particular — that three controls do something they do not.
+                    // The literals have to stay on one line each: a comment between
+                    // `Text(` and the string would hide the key from the
+                    // localization coverage test.
+                    if #available(iOS 26.0, *) {
+                        Text(
+                            "Glass keys take their color from what is behind the keyboard, so the key colors do not apply. Corner radius still shapes them. Liquid Glass draws no border, so the border settings only take effect if this theme is used on a device before iOS 26."
+                        )
+                    } else {
+                        Text(
+                            "Glass keys take their color from what is behind the keyboard, so the key colors do not apply. Corner radius and border still apply: this system renders a simplified translucent style instead of Liquid Glass."
+                        )
+                    }
                 }
-                // swiftlint:enable line_length
+                Text(
+                    "Key spacing changes only how large the keys are drawn. Every key stays in its place, and a tap in a gap still counts for the nearest key. For a surface without any gaps, also set the corner radius to 0."
+                )
             }
+            // swiftlint:enable line_length
         }
     }
 
@@ -588,6 +594,27 @@ struct ThemeEditorView: View {
             Slider(value: $theme.cornerRadius, in: 0 ... 24, step: 1)
                 .accessibilityLabel("Corner radius")
                 .accessibilityValue(Text(theme.cornerRadius, format: .number.precision(.fractionLength(0))))
+        }
+    }
+
+    /// The slider ends at what this keyboard size allows, so no part of it is
+    /// without effect; a larger stored value is kept until it is moved.
+    private var keySpacingRow: some View {
+        let limit = Double(SettingsLayoutMetrics.maxKeySpacing(width: previewWidth, aspectRatio: previewAspectRatio))
+        let spacing = Binding(get: { min(theme.keySpacing, limit) }, set: { theme.keySpacing = $0 })
+        let label = "\(Int(spacing.wrappedValue.rounded())) pt"
+        return VStack {
+            HStack {
+                Text("Key Spacing")
+                Spacer()
+                Text(verbatim: label)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .accessibilityHidden(true)
+            Slider(value: spacing, in: 0 ... limit, step: 1)
+                .accessibilityLabel("Key Spacing")
+                .accessibilityValue(Text(verbatim: label))
         }
     }
 }

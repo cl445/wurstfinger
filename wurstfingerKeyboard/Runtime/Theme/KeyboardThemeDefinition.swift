@@ -47,6 +47,10 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
     var keyBorder: ThemeColor?
     var keyBorderWidth: Double
     var cornerRadius: Double
+    /// Gap between the drawn keys in points, 0 to 10. It changes neither the
+    /// keyboard's size nor the touch areas, and a small keyboard draws less, see
+    /// `KeyboardLayoutMetrics.maxKeySpacing`.
+    var keySpacing = DeviceLayout.defaultKeySpacing
 
     // MARK: Labels
 
@@ -259,7 +263,7 @@ extension KeyboardThemeDefinition: Codable {
         case boardSurface, boardColor
         case keySurface, keyColor, keyColorActive
         case utilityKeyColor, utilityKeyColorAlternate
-        case keyBorder, keyBorderWidth, cornerRadius
+        case keyBorder, keyBorderWidth, cornerRadius, keySpacing
         case mainLabel, utilityLabel
         case hintLetter, hintSymbol, hintIconProminent, hintIconSubtle
         case gestureTrail
@@ -303,6 +307,7 @@ extension KeyboardThemeDefinition: Codable {
             ? storedBorderWidth
             : max(storedBorderWidth, Self.minimumKeyBorderWidth)
         cornerRadius = container.decodeIfReadable(Double.self, forKey: .cornerRadius) ?? fallback.cornerRadius
+        keySpacing = container.decodeIfReadable(Double.self, forKey: .keySpacing) ?? fallback.keySpacing
         mainLabel = container.decodeIfReadable(ThemeColor.self, forKey: .mainLabel) ?? fallback.mainLabel
         utilityLabel = container.decodeIfReadable(ThemeColor.self, forKey: .utilityLabel) ?? fallback.utilityLabel
         hintLetter = container.decodeIfReadable(ThemeColor.self, forKey: .hintLetter) ?? fallback.hintLetter
