@@ -130,6 +130,27 @@ struct HapticSettingsTests {
         #expect(abs(settings.tapIntensity - 0.2) < 0.01)
     }
 
+    @Test func reloadLeavesTheStoreUntouched() {
+        let defaults = makeTestDefaults()
+        let settings = HapticSettings(defaults: defaults, shouldPersist: true)
+        settings.tapIntensity = 0.3
+        settings.dragIntensity = 0.3
+
+        // One value out of range, one missing: the reload changes both
+        // properties, and writing either back would show up in the store.
+        defaults.set(5.0, forKey: SettingsKey.hapticIntensityTap.rawValue)
+        defaults.removeObject(forKey: SettingsKey.hapticIntensityDrag.rawValue)
+        settings.reload()
+
+        #expect(settings.tapIntensity == 1)
+        #expect(settings.dragIntensity == HapticSettings.defaultDragIntensity)
+        #expect(defaults.object(forKey: SettingsKey.hapticIntensityTap.rawValue) as? Double == 5)
+        #expect(defaults.object(forKey: SettingsKey.hapticIntensityDrag.rawValue) == nil)
+
+        settings.tapIntensity = 0.4
+        #expect(defaults.object(forKey: SettingsKey.hapticIntensityTap.rawValue) as? Double == 0.4)
+    }
+
     // MARK: - Non-numeric Defaults Safety Tests
 
     @Test func nonNumericDefaultsFallBackToDefaults() {
@@ -294,6 +315,39 @@ struct LayoutSettingsTests {
 
         #expect(settings.utilityColumnLeading == true)
         #expect(abs(settings.keyAspectRatio - 1.5) < 0.01)
+    }
+
+    @Test func reloadLeavesTheStoreUntouched() {
+        let defaults = makeTestDefaults()
+        let settings = LayoutSettings(defaults: defaults, shouldPersist: true)
+        settings.utilityColumnLeading = true
+        settings.keyAspectRatio = 1.4
+        settings.keySpacing = 7
+        settings.keyboardWidth = 300
+        settings.keyboardHorizontalPosition = 0.2
+
+        // Out-of-range or missing values: the reload changes every property,
+        // and writing any of them back would show up in the store.
+        defaults.removeObject(forKey: SettingsKey.utilityColumnLeading.rawValue)
+        defaults.set(9.0, forKey: SettingsKey.keyAspectRatio.rawValue)
+        defaults.set(40.0, forKey: SettingsKey.keySpacing.rawValue)
+        defaults.set(5000.0, forKey: SettingsKey.keyboardWidthPoints.rawValue)
+        defaults.set(3.0, forKey: SettingsKey.keyboardHorizontalPosition.rawValue)
+        settings.reload()
+
+        #expect(settings.utilityColumnLeading == false)
+        #expect(settings.keyAspectRatio == 1.62)
+        #expect(settings.keySpacing == 10)
+        #expect(settings.keyboardWidth == 600)
+        #expect(settings.keyboardHorizontalPosition == 1)
+        #expect(defaults.object(forKey: SettingsKey.utilityColumnLeading.rawValue) == nil)
+        #expect(defaults.object(forKey: SettingsKey.keyAspectRatio.rawValue) as? Double == 9)
+        #expect(defaults.object(forKey: SettingsKey.keySpacing.rawValue) as? Double == 40)
+        #expect(defaults.object(forKey: SettingsKey.keyboardWidthPoints.rawValue) as? Double == 5000)
+        #expect(defaults.object(forKey: SettingsKey.keyboardHorizontalPosition.rawValue) as? Double == 3)
+
+        settings.keySpacing = 6
+        #expect(defaults.object(forKey: SettingsKey.keySpacing.rawValue) as? Double == 6)
     }
 }
 
