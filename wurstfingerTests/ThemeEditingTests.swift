@@ -700,6 +700,31 @@ struct ThemeColorReplacementTests {
         #expect(restored.mainLabel == original.mainLabel)
     }
 
+    /// The editor keeps a switched-off color aside. It gets its other side back
+    /// as well, while the role itself stays off.
+    @Test func aColorSwitchedOffWhileMergedGetsBothSidesBack() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var original = BuiltInThemes.classic
+        original.utilityKeyColor = pair
+        original.utilityKeyColorAlternate = pair
+
+        var merged = original.mergingAppearanceColors(in: .dark)
+        let switchedOff = merged.utilityKeyColor
+        merged.setUtilityKeyColor(false)
+        #expect(switchedOff?.restored(to: pair, mergedIn: .dark) == pair)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.utilityKeyColor == nil)
+        #expect(restored.utilityKeyColorAlternate == nil)
+    }
+
+    @Test func aColorPickedWhileMergedStaysAsPicked() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        let picked = ThemeColor.fixed(hex: "#777777")
+        #expect(picked.restored(to: pair, mergedIn: .dark) == picked)
+        #expect(picked.restored(to: nil, mergedIn: .dark) == picked)
+    }
+
     @Test func freezingPinsEveryRoleToOneAppearance() {
         let theme = BuiltInThemes.liquidGlass
         let frozen = theme.frozen(in: .dark)
