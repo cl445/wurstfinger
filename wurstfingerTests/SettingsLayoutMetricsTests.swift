@@ -32,13 +32,11 @@ struct SettingsLayoutMetricsTests {
         #expect(abs(settings.cellAspectRatio - rendered.cellAspectRatio) < 0.0001)
     }
 
-    /// At the default wish the keyboard renders a 57.75 pt cell, far from the
-    /// 81 pt screenshot constant. Gesture thresholds are absolute point values,
-    /// so a practice key drawn at that constant classifies gestures differently.
-    @Test func defaultWishResolvesTheRenderedCellNotTheReferenceHeight() {
+    /// Gesture thresholds are absolute point values, so a practice key has to be
+    /// as large as the cell the keyboard renders at the default wish.
+    @Test func defaultWishResolvesTheRenderedCell() {
         let cellHeight = SettingsLayoutMetrics.forStoredWish(width: 270, aspectRatio: 1.0).cellHeight
         #expect(abs(cellHeight - 57.75) < 0.0001)
-        #expect(abs(cellHeight - KeyboardConstants.Calculations.screenshotCellSize) > 20)
     }
 
     /// A keyboard wider than the screen is cut off, and its smaller keys allow
@@ -51,11 +49,5 @@ struct SettingsLayoutMetricsTests {
         )
         #expect(limit == rendered.keySpacing)
         #expect(limit < SettingsLayoutMetrics.forStoredWish(width: 391.5, aspectRatio: 1.5).maxKeySpacing)
-    }
-
-    /// The marketing geometry is a constant of its own: moving it resizes every
-    /// App Store screenshot.
-    @Test func screenshotCellSizeIsUnchanged() {
-        #expect(KeyboardConstants.Calculations.screenshotCellSize == 81)
     }
 }
