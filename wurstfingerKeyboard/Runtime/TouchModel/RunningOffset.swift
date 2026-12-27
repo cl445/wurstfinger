@@ -10,7 +10,30 @@
 
 import Foundation
 
-/// One axis (x or y) of a key's offset estimate, in key-pitch fractions.
+/// The estimator hyperparameters `RunningOffset` needs. Shared by the 2D
+/// touch-offset model (samples in pitch fractions) and the swipe-bias model
+/// (samples in radians) — the estimator itself is unit-agnostic.
+protocol RunningEstimatorConfiguration {
+    /// Plasticity cap: above this the running mean behaves like an EMA.
+    var nMax: Int { get }
+    /// Huber clip factor (× spread): bounds a single sample's influence.
+    var huberC: Double { get }
+    /// Outlier-gate threshold (× spread); rejects samples beyond it after warmup.
+    var kGate: Double { get }
+    /// EW-MAD rate for the robust spread estimate.
+    var betaMad: Double { get }
+    /// Samples before the variance-based outlier gate becomes active.
+    var warmup: Int { get }
+    /// Initial robust spread.
+    var spreadPrior: Double { get }
+    /// Smallest spread the outlier gate works with.
+    var spreadFloor: Double { get }
+    /// Consecutive rejections on one side after which the estimate restarts.
+    var restartAfterRejections: Int { get }
+}
+
+/// One estimated quantity: an axis (x or y) of a key's offset in key-pitch
+/// fractions, or the angular bias of a swipe sector in radians (§14).
 struct RunningOffset: Codable, Equatable {
     /// Bounded-influence running mean of the offset (`m_k`).
     private(set) var mean: Double
@@ -33,7 +56,7 @@ struct RunningOffset: Codable, Equatable {
     /// - Returns: `true` if the sample was used, `false` if rejected by the
     ///   variance outlier gate (only active after `warmup`).
     @discardableResult
-    mutating func update(sample: Double, config: TouchOffsetConfiguration) -> Bool {
+    mutating func update(sample: Double, config: some RunningEstimatorConfiguration) -> Bool {
         // Variance outlier gate — only after enough samples for a stable spread.
         // The floor keeps a run of near-identical taps from closing the gate.
         let deviation = sample - mean
