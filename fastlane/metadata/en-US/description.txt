@@ -16,7 +16,7 @@ MAKE IT YOURS
 
 • Themes: Gold, Classic and Liquid Glass, or your own with your colors
 • Size, position, key shape and key spacing
-• Hold a key for numbers or capital letters
+• Optional: hold a key for numbers or capital letters
 • Haptic feedback you can adjust or turn off
 
 KEYBOARD LAYOUTS

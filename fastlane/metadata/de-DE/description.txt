@@ -16,7 +16,7 @@ ANPASSEN
 
 • Themes: Gold, Klassisch und Liquid Glass, oder ein eigenes mit deinen Farben
 • Größe, Position, Tastenform und Tastenabstand
-• Taste halten für Zahlen oder Großbuchstaben
+• Auf Wunsch: Taste halten für Zahlen oder Großbuchstaben
 • Vibration einstellbar oder aus
 
 TASTATURLAYOUTS
