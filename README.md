@@ -73,7 +73,7 @@ Expect to be slow at first. It takes practice before your thumbs know where the 
 
 Wurstfinger does not connect to the internet and does not collect what you type.
 
-"Allow Full Access" is optional. Typing, moving the cursor and deleting work without it. The keyboard needs it for haptic feedback, for copy, cut and paste, and for saving things like the last language you used. The [privacy policy](PRIVACY.md) has the details.
+"Allow Full Access" is optional. Typing, moving the cursor and deleting work without it. The keyboard needs it for haptic feedback, for copy, cut and paste, and for sharing changes made on the keyboard, such as switching the language, with the app. The [privacy policy](PRIVACY.md) has the details.
 
 ## Help and Feedback
 

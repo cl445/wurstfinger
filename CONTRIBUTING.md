@@ -32,7 +32,7 @@ xcodebuild test -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iP
 
 These are the unit tests CI runs. The UI tests are in the `WurstfingerUITests` target and do not run in CI, so run them yourself when you change something they cover.
 
-The UI tests that only take screenshots skip themselves. `scripts/generate-screenshots.sh` runs them; [`scripts/README.md`](scripts/README.md) has the details.
+The UI tests that only take screenshots skip themselves unless `TEST_RUNNER_GENERATE_SCREENSHOTS=1` is set in the environment of `xcodebuild`. `scripts/generate-screenshots.sh` takes the screenshots for the README this way, and `scripts/generate-appstore-screenshots.sh` those for the App Store. [`scripts/README.md`](scripts/README.md) has the details.
 
 ## Linting
 
