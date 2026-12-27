@@ -81,6 +81,11 @@ struct ThemeEditorView: View {
     @State private var previousUtilityKeyColor: ThemeColor?
     @State private var previousUtilityKeyColorAlternate: ThemeColor?
 
+    /// Whether the utility keys alternated when their own color was switched
+    /// off. The kept second color alone does not tell: it may have been
+    /// switched off earlier.
+    @State private var wereUtilityKeysAlternating = false
+
     /// Whether the rarely-touched label roles are unfolded.
     @State private var areMoreColorsShown = false
 
@@ -378,8 +383,16 @@ struct ThemeEditorView: View {
                         // Keeps a second color that was switched off before.
                         previousUtilityKeyColorAlternate = theme.utilityKeyColorAlternate
                             ?? previousUtilityKeyColorAlternate
+                        wereUtilityKeysAlternating = theme.utilityKeyColorAlternate != nil
                     }
                     theme.setUtilityKeyColor(isOn, previousColor: previousUtilityKeyColor, mergedIn: mergedAppearance)
+                    if isOn, wereUtilityKeysAlternating {
+                        theme.setUtilityKeyColorAlternate(
+                            true,
+                            previousColor: previousUtilityKeyColorAlternate,
+                            mergedIn: mergedAppearance
+                        )
+                    }
                 }
             ))
 
@@ -478,8 +491,6 @@ struct ThemeEditorView: View {
         }
     }
 
-    /// Absent while the theme is new — there is nothing persisted to delete,
-    /// and Cancel already discards it.
     /// Puts the built-in's original into the working copy, so the preview shows
     /// it and Cancel still brings the customized version back. That is why it
     /// asks no question, unlike the gallery's entry.
@@ -503,8 +514,11 @@ struct ThemeEditorView: View {
         previousKeyBorder = nil
         previousUtilityKeyColor = nil
         previousUtilityKeyColorAlternate = nil
+        wereUtilityKeysAlternating = false
     }
 
+    /// Absent while the theme is new — there is nothing persisted to delete,
+    /// and Cancel already discards it.
     @ViewBuilder private var deleteSection: some View {
         if !isNewTheme {
             Section {
@@ -604,7 +618,7 @@ struct ThemeEditorView: View {
         let label = "\(Int(spacing.wrappedValue.rounded())) pt"
         return VStack {
             HStack {
-                Text("Key Spacing")
+                Text("Key spacing")
                 Spacer()
                 Text(verbatim: label)
                     .foregroundStyle(.secondary)
@@ -612,7 +626,7 @@ struct ThemeEditorView: View {
             }
             .accessibilityHidden(true)
             Slider(value: spacing, in: 0 ... limit, step: 1)
-                .accessibilityLabel("Key Spacing")
+                .accessibilityLabel("Key spacing")
                 .accessibilityValue(Text(verbatim: label))
         }
     }

@@ -456,7 +456,7 @@ struct StyleSettingsView: View {
     }
 
     /// The dashed tile that starts a new theme. It opens the same chooser as
-    /// the toolbar's "+", so the discoverable route to an editable theme is a
+    /// the toolbar's "+", so the discoverable route to a new theme is a
     /// labelled control rather than a duplicate glyph on somebody else's card
     /// plus a footnote.
     private var newThemeCard: some View {

@@ -20686,7 +20686,7 @@
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "ڈیفالٹ بحال کریں"
+            "value": "طے شدہ بحال کریں"
           }
         },
         "vi": {
@@ -20758,7 +20758,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस थीम में किए गए आपके बदलाव छोड़ें?"
+            "value": "इस थीम में किए गए आपके बदलाव खारिज करें?"
           }
         },
         "hr": {
@@ -21352,7 +21352,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функциональные клавиши"
+            "value": "Служебные клавиши"
           }
         },
         "sv": {
@@ -21370,7 +21370,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функціональні клавіші"
+            "value": "Службові клавіші"
           }
         },
         "ur": {
@@ -21628,7 +21628,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функциональная клавиша"
+            "value": "Служебная клавиша"
           }
         },
         "sv": {
@@ -21646,7 +21646,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функціональна клавіша"
+            "value": "Службова клавіша"
           }
         },
         "ur": {
@@ -22132,7 +22132,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כולל את מקש הרווח. הצבע השני חל על מקש 123 ועל מקש Return."
+            "value": "כולל את מקש הרווח. הצבע השני חל על מקש 123 ועל מקש השורה החדשה."
           }
         },
         "hi": {
@@ -22168,13 +22168,13 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obejmuje też spację. Drugi kolor otrzymują klawisz 123 i klawisz Return."
+            "value": "Obejmuje też spację. Drugi kolor otrzymują klawisz 123 i klawisz Enter."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inclui a barra de espaço. A segunda cor aplica-se à tecla 123 e à tecla Return."
+            "value": "Inclui a barra de espaço. A segunda cor aplica-se à tecla 123 e à tecla de retorno."
           }
         },
         "ru": {
@@ -22192,13 +22192,13 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "รวมถึงแป้นเว้นวรรค สีที่สองใช้กับปุ่ม 123 และปุ่ม Return"
+            "value": "รวมถึงแป้นเว้นวรรค สีที่สองใช้กับปุ่ม 123 และปุ่มขึ้นบรรทัดใหม่"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стосується й пробілу. Другий колір отримують клавіша 123 і клавіша введення."
+            "value": "Стосується й пробілу. Другий колір отримують клавіша 123 і клавіша Enter."
           }
         },
         "ur": {
@@ -22210,7 +22210,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Áp dụng cho cả phím cách. Màu thứ hai dùng cho phím 123 và phím Return."
+            "value": "Áp dụng cho cả phím cách. Màu thứ hai dùng cho phím 123 và phím xuống dòng."
           }
         }
       }
@@ -29902,7 +29902,7 @@
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "فاصلهٔ کلیدها فقط اندازهٔ نمایش کلیدها را تغییر می‌دهد. هر کلید سر جای خود می‌ماند و ضربه روی فاصله همچنان برای نزدیک‌ترین کلید حساب می‌شود. برای سطحی کاملاً بدون فاصله، شعاع گوشهٔ را هم روی ۰ بگذارید."
+            "value": "فاصلهٔ کلیدها فقط اندازهٔ نمایش کلیدها را تغییر می‌دهد. هر کلید سر جای خود می‌ماند و ضربه روی فاصله همچنان برای نزدیک‌ترین کلید حساب می‌شود. برای سطحی کاملاً بدون فاصله، شعاع گوشه را هم روی ۰ بگذارید."
           }
         },
         "ur": {
@@ -29933,6 +29933,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "키 간격은 키가 그려지는 크기만 바꿉니다. 모든 키는 제자리에 있으며, 틈을 탭해도 가장 가까운 키로 입력됩니다. 틈이 전혀 없는 표면을 원하면 모서리 둥글기도 0으로 설정하세요."
+          }
+        }
+      }
+    },
+    "Key spacing": {
+      "comment": "Theme editor: slider for the gap between the drawn keys",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastenabstand"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacement des touches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre teclas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spazio tra i tasti"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расстояние между клавишами"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstęp między klawiszami"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avstånd mellan tangenter"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Näppäinten väli"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razmak između tipki"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ריווח בין המקשים"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoảng cách phím"
+          }
+        },
+        "fil": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagitan ng mga Key"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Απόσταση πλήκτρων"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espaço entre teclas"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань між клавішами"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة بين المفاتيح"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فاصلهٔ کلیدها"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیز کا درمیانی فاصلہ"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ระยะห่างระหว่างปุ่ม"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंजियों के बीच की दूरी"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの間隔"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 간격"
           }
         }
       }

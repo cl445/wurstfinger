@@ -145,6 +145,16 @@ struct ThemeCodableTests {
         #expect(decoded.keyBorderWidth == 2)
     }
 
+    @Test func aSecondUtilityKeyColorNeedsAReadableFirstOne() throws {
+        let json = Data(#"""
+        {"id": "abc", "name": "Mine", "utilityKeyColor": {"type": "fixed"},
+         "utilityKeyColorAlternate": {"type": "fixed", "hex": "#8A8D91"}}
+        """#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.utilityKeyColor == nil)
+        #expect(decoded.utilityKeyColorAlternate == nil)
+    }
+
     @Test func aBorderedThemeNeverDecodesToAnInvisibleWidth() throws {
         // `KeyView.filled` only strokes for a positive width, so a stored zero
         // next to a border color would show an enabled control that draws
@@ -270,6 +280,8 @@ struct ThemeCodableTests {
         theme.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
         theme.boardSurface = .color
         theme.mainLabel = .fixed(hex: "#D1AA05")
+        theme.utilityKeyColor = .fixed(hex: "#B4B7BB")
+        theme.utilityKeyColorAlternate = .fixed(hex: "#8A8D91")
         #expect(ThemeStore.writeThemes([theme], defaults: defaults))
 
         let stored = try #require(defaults.data(forKey: SettingsKey.userThemes.rawValue))
@@ -288,6 +300,8 @@ struct ThemeCodableTests {
             ##""keySpacing":5,"keySurface":"color""##,
             ##""mainLabel":{"hex":"#D1AA05","type":"fixed"}"##,
             ##""name":"Gold""##,
+            ##""utilityKeyColor":{"hex":"#B4B7BB","type":"fixed"}"##,
+            ##""utilityKeyColorAlternate":{"hex":"#8A8D91","type":"fixed"}"##,
             ##""utilityLabel":{"dark":"#FFFFFF","light":"#333A48","type":"adaptive"}}]}"##,
         ].joined(separator: ",")
         #expect(String(bytes: stored, encoding: .utf8) == expected)
@@ -510,6 +524,13 @@ struct ThemeResolverTests {
         let json = Data(#"{"id": "user-1", "name": "Mine"\#(field)}"#.utf8)
         let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
         #expect(decoded.keySpacing == DeviceLayout.defaultKeySpacing)
+    }
+
+    @Test(arguments: [(-3.0, 0.0), (40.0, 10.0)])
+    func aStoredSpacingIsLimitedToTheAllowedRange(stored: Double, expected: Double) throws {
+        let json = Data(#"{"id": "user-1", "name": "Mine", "keySpacing": \#(stored)}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.keySpacing == expected)
     }
 
     @Test func utilityKeyColorsSurviveStorageAndMerging() throws {
@@ -806,6 +827,28 @@ struct ThemeEditingTests {
         let list = ThemeStore.upsert(customized, into: [])
         #expect(list == [customized])
         #expect(ThemeStore.upsert(BuiltInThemes.classic, into: list).isEmpty)
+    }
+
+    @Test func aBorderSwitchedOnAndOffIsNoCustomization() {
+        var theme = BuiltInThemes.classic
+        theme.setKeyBorder(true)
+        #expect(theme.isCustomized)
+        theme.setKeyBorder(false)
+        #expect(theme.keyBorderWidth != BuiltInThemes.classic.keyBorderWidth)
+        #expect(!theme.isCustomized)
+        #expect(ThemeStore.upsert(theme, into: []).isEmpty)
+    }
+
+    @Test func anUnknownSelectionShowsTheCustomizedDefault() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.defaultTheme
+        customized.keyColor = .fixed(hex: "#123456")
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        defaults.set("gone", forKey: SettingsKey.selectedThemeLight.rawValue)
+        for hasSeparateDarkTheme in [false, true] {
+            defaults.set(hasSeparateDarkTheme, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+            #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults) == customized)
+        }
     }
 
     @Test func aCustomizedBuiltInReplacesTheOriginalUntilItIsRestored() throws {

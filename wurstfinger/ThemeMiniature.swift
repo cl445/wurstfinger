@@ -57,6 +57,21 @@ struct ThemeMiniature: View {
         return (width - 2 * inset - CGFloat(columns - 1) * gap) / CGFloat(columns)
     }
 
+    /// The drawn keys of a theme: as on the keyboard, the key centers stay and
+    /// the spacing changes only the keys around them, and with them what is
+    /// left of the gaps and the inset.
+    static func drawnGrid(
+        forBoardWidth width: CGFloat, keySpacing: CGFloat
+    ) -> (side: CGFloat, gap: CGFloat, inset: CGFloat) {
+        let gap = width * keyGapFraction
+        let growth = gap * (1 - keySpacing / KeyboardConstants.Layout.gridHorizontalSpacing)
+        return (
+            side: keySide(forBoardWidth: width) + growth,
+            gap: gap - growth,
+            inset: width * boardInsetFraction - growth / 2
+        )
+    }
+
     /// Shrink factor from a rendered key to this miniature, so the theme's
     /// point values keep their *proportions* here. Used raw, a 12 pt radius
     /// would turn a 30 pt key into a pill.
@@ -93,11 +108,7 @@ struct ThemeMiniature: View {
 
     @ViewBuilder private func board(width: CGFloat) -> some View {
         let resolved = theme.resolved()
-        let inset = width * Self.boardInsetFraction
-        let gap = width * Self.keyGapFraction
-        let side = Self.keySide(forBoardWidth: width)
-        // As on the keyboard, the grid stays and only the drawn keys grow.
-        let growth = gap * (1 - resolved.keySpacing / KeyboardConstants.Layout.gridHorizontalSpacing)
+        let drawn = Self.drawnGrid(forBoardWidth: width, keySpacing: resolved.keySpacing)
 
         ZStack {
             // The system's keyboard background, stood in for. A glass board is
@@ -110,8 +121,8 @@ struct ThemeMiniature: View {
             // surface to pick up, the way it would on a device.
             Color.keyboardBackdropStandIn
             resolved.boardBackground
-            grid(resolved, width: width, side: side + growth, gap: gap - growth)
-                .padding(inset - growth / 2)
+            grid(resolved, width: width, side: drawn.side, gap: drawn.gap)
+                .padding(drawn.inset)
         }
         .frame(width: width, height: width)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.08))
