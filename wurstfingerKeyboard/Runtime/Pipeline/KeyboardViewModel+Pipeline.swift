@@ -735,25 +735,22 @@ extension KeyboardViewModel {
             owedRestorationCount = 0
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
-            if deleteDragDirection == 0 { deleteDragDirection = deltaX }
+            if deleteDragDirection == 0 {
+                deleteDragDirection = deltaX
+                if deltaX < 0 { startDeletedTextBuffer() }
+            }
+            forgetTextOfAnotherDocument()
             deleteDragResidual += deltaX
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
-                if !hasDeleteDragStepped { deletedTextBuffer = DeletedTextBuffer() }
-                // Turning left deletes at once instead of working off the debt.
-                owedRestorationCount = 0
-                deletedTextBuffer?.recordDeletion(
-                    context: textInputTarget?.documentContextBeforeInput,
-                    selectedText: textInputTarget?.selectedText
-                )
-                dispatchAction(.deleteBackward)
-                feedbackDrag()
-                hasDeleteDragStepped = true
+                deleteBackwardInSlide()
                 deleteDragResidual += step
             }
             if deletedTextBuffer != nil {
                 while deleteDragResidual >= step {
                     owedRestorationCount += 1
+                    // Pulling back a whole step also calls off the deletion on lift.
+                    hasDeleteDragStepped = true
                     deleteDragResidual -= step
                 }
                 restoreOwedText()
@@ -772,7 +769,10 @@ extension KeyboardViewModel {
                 dispatchAction(deleteDragDirection > 0 ? .deleteForward : .deleteBackward)
                 feedbackDrag()
             }
-            if phase == .ended { restoreOwedText() }
+            if phase == .ended {
+                forgetTextOfAnotherDocument()
+                restoreOwedText()
+            }
             isDeleteDragging = false
             deleteDragResidual = 0
             deletedTextBuffer = nil
@@ -788,6 +788,35 @@ extension KeyboardViewModel {
             // classifies one, so this case only keeps the switch exhaustive.
             break
         }
+    }
+
+    /// One step to the left: deletes a character and remembers it, unless the
+    /// slide has deleted forward before.
+    private func deleteBackwardInSlide() {
+        if !hasDeleteDragStepped, deletedTextBuffer == nil { startDeletedTextBuffer() }
+        // Turning left deletes at once instead of working off the debt.
+        owedRestorationCount = 0
+        deletedTextBuffer?.recordDeletion(
+            context: textInputTarget?.documentContextBeforeInput,
+            selectedText: textInputTarget?.selectedText
+        )
+        dispatchAction(.deleteBackward)
+        feedbackDrag()
+        hasDeleteDragStepped = true
+    }
+
+    private func startDeletedTextBuffer() {
+        deletedTextBuffer = DeletedTextBuffer(documentIdentifier: textInputTarget?.documentIdentifier)
+        owedRestorationCount = 0
+    }
+
+    /// The host can move the focus while the finger is down. What was deleted
+    /// in one field must not turn up in another.
+    private func forgetTextOfAnotherDocument() {
+        guard let buffer = deletedTextBuffer,
+              buffer.documentIdentifier != textInputTarget?.documentIdentifier
+        else { return }
+        startDeletedTextBuffer()
     }
 
     /// Restores one deletion per owed step, as far as the host's context

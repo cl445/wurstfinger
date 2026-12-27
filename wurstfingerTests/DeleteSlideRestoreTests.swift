@@ -56,6 +56,35 @@ struct DeleteSlideRestoreTests {
         #expect(again.documentContextBeforeInput == "hell")
     }
 
+    /// Not even when it turns around before its first deletion.
+    @Test func aSlideStartingLeftNeverDeletesForward() throws {
+        let (_, target) = try slide([-0.5, 2.5], before: "hello", after: " world")
+        #expect(target.events.isEmpty)
+        // Moving left again deletes after one step.
+        let (_, again) = try slide([-0.5, 2.5, -1], before: "hello", after: " world")
+        #expect(again.events == [.deleteBackward])
+    }
+
+    @Test func anotherFieldDoesNotReceiveTheDeletedText() throws {
+        let (vm, target) = makeViewModel(languageId: "de_DE")
+        target.documentIdentifier = UUID()
+        target.documentContextBeforeInput = "hello"
+        let step = KeyboardConstants.DeleteGestures.dragStep
+        let key = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.delete))
+        vm.handleSlide(key, phase: .began)
+        vm.handleSlide(key, phase: .changed(deltaX: -step * 2))
+        // The other field happens to hold the very text that is left here.
+        target.documentIdentifier = UUID()
+        vm.handleSlide(key, phase: .changed(deltaX: step))
+        #expect(target.documentContextBeforeInput == "hel")
+        // What the slide deletes there can be restored there.
+        vm.handleSlide(key, phase: .changed(deltaX: -step))
+        #expect(target.documentContextBeforeInput == "he")
+        vm.handleSlide(key, phase: .changed(deltaX: step * 2))
+        #expect(target.documentContextBeforeInput == "hel")
+        vm.handleSlide(key, phase: .ended)
+    }
+
     @Test func aSlideStartingRightDeletesForwardAsBefore() throws {
         let (_, target) = try slide([2, -1, 1], before: "hello", after: "world")
         #expect(target.documentContextBeforeInput == "hell")

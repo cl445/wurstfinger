@@ -170,10 +170,10 @@ final class KeyboardViewModel: ObservableObject {
     var deleteDragResidual: CGFloat = 0
     /// Side a delete slide set out to, as the sign of its first movement.
     var deleteDragDirection: CGFloat = 0
-    /// Whether the current delete slide has already deleted something.
+    /// Whether the current delete slide has taken a step to either side.
     var hasDeleteDragStepped = false
-    /// What the current delete slide removed and can restore. `nil` unless the
-    /// slide's first step deleted backward.
+    /// What the current delete slide removed and can restore. `nil` while the
+    /// slide deletes forward.
     var deletedTextBuffer: DeletedTextBuffer?
     /// Steps back to the right whose restoration the host has yet to confirm.
     var owedRestorationCount = 0
