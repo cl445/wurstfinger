@@ -26,14 +26,10 @@ final class wurstfingerUITests: XCTestCase {
     func testAllTabsAreAccessible() {
         // Home tab should be visible by default
         XCTAssertTrue(app.tabBars.buttons["Home"].exists)
-        XCTAssertTrue(app.tabBars.buttons["Setup"].exists)
         XCTAssertTrue(app.tabBars.buttons["Test"].exists)
         XCTAssertTrue(app.tabBars.buttons["Settings"].exists)
 
         // Navigate to each tab
-        app.tabBars.buttons["Setup"].tap()
-        XCTAssertTrue(app.navigationBars["Setup"].waitForExistence(timeout: 2))
-
         app.tabBars.buttons["Test"].tap()
         XCTAssertTrue(app.navigationBars["Test"].waitForExistence(timeout: 2))
 
@@ -48,7 +44,7 @@ final class wurstfingerUITests: XCTestCase {
 
     @MainActor
     func testOnboardingViewShowsSetupSteps() {
-        app.tabBars.buttons["Setup"].tap()
+        app.buttons["Set Up the Keyboard"].tap()
 
         // Check that setup steps are visible
         XCTAssertTrue(app.staticTexts["Enable keyboard"].waitForExistence(timeout: 2))
@@ -61,7 +57,8 @@ final class wurstfingerUITests: XCTestCase {
 
     @MainActor
     func testOnboardingCheckboxesAreToggleable() {
-        app.tabBars.buttons["Setup"].tap()
+        app.buttons["Set Up the Keyboard"].tap()
+        XCTAssertTrue(app.navigationBars["Setup"].waitForExistence(timeout: 2))
 
         // Find toggles (switches) in the setup view
         let toggles = app.switches
@@ -278,14 +275,48 @@ final class wurstfingerUITests: XCTestCase {
         // Home should be the default tab
         XCTAssertTrue(app.navigationBars["Wurstfinger"].waitForExistence(timeout: 2))
 
-        // Assert the actual Home content: app title, tagline, and quick links.
-        XCTAssertTrue(app.staticTexts["Wurstfinger"].exists, "App title missing on Home")
-        XCTAssertTrue(
-            app.staticTexts["The Keyboard for Fat Fingers"].exists,
-            "Tagline missing on Home"
-        )
-        XCTAssertTrue(app.buttons["Setup Instructions"].exists, "Setup Instructions link missing")
-        XCTAssertTrue(app.buttons["GitHub"].exists, "GitHub link missing")
+        XCTAssertTrue(app.staticTexts["Try the keyboard"].exists, "Keyboard heading missing on Home")
+        XCTAssertTrue(app.buttons["Set Up the Keyboard"].exists, "Setup link missing")
+        XCTAssertTrue(app.staticTexts["Learn the Gestures"].exists, "Gesture guide link missing")
+    }
+
+    @MainActor
+    func testHomeKeyboardTypes() {
+        XCTAssertFalse(app.buttons["Clear"].exists)
+        let key = app.buttons["center"]
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        key.tap()
+        XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 2), "The Home keyboard did not type")
+    }
+
+    /// A vertical swipe is what a scroll view around the keyboard would steal.
+    @MainActor
+    func testHomeKeyboardTakesVerticalSwipes() {
+        let key = app.buttons["center"]
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        let frame = key.frame
+        key.swipeUp()
+        XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 2), "The swipe did not type")
+        XCTAssertEqual(key.frame, frame, "The keyboard moved while typing")
+    }
+
+    /// Once the keyboard is ticked off as enabled, Home stops asking for it and
+    /// the checklist stays reachable from Settings.
+    @MainActor
+    func testSetupLeavesHomeOnceTheKeyboardIsEnabled() {
+        let setupLink = app.buttons["Set Up the Keyboard"]
+        setupLink.tap()
+        let toggle = app.switches["Enable keyboard"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 2))
+        toggle.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Learn the Gestures"].waitForExistence(timeout: 2))
+        XCTAssertFalse(setupLink.exists, "Home still asks for the setup")
+
+        app.tabBars.buttons["Settings"].tap()
+        scrollToElement(app.staticTexts["Setup"])
+        app.staticTexts["Setup"].tap()
+        XCTAssertTrue(app.navigationBars["Setup"].waitForExistence(timeout: 2))
     }
 
     // MARK: - Performance Tests

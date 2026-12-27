@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- A gesture guide explains every gesture of the keyboard, reachable from Home
+
+### Changed
+
+- Home shows the keyboard, ready to type on before it is enabled in iOS, with shortcuts to the gesture guide, languages and themes. The setup is offered there until the keyboard is enabled and stays reachable under Settings › About, where the GitHub links moved too
+
 ### Fixed
 
 - A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value

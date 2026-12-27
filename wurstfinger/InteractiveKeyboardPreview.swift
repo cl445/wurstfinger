@@ -61,6 +61,9 @@ struct InteractiveKeyboardPreview: View {
     /// instead of a second, drift-prone mock renderer.
     var themeOverride: KeyboardThemeDefinition?
 
+    /// Heading above the typed text.
+    var title: LocalizedStringKey
+
     /// Shows the keyboard alone, without the heading and the typed text, and
     /// shrunk to at most this height. `nil` shows everything at full size.
     var compactHeight: CGFloat?
@@ -80,6 +83,7 @@ struct InteractiveKeyboardPreview: View {
         position: Binding<Double> = .constant(0.5),
         appearanceOverride: ColorScheme? = nil,
         themeOverride: KeyboardThemeDefinition? = nil,
+        title: LocalizedStringKey = "Preview",
         compactHeight: CGFloat? = nil
     ) {
         _aspectRatio = aspectRatio
@@ -87,6 +91,7 @@ struct InteractiveKeyboardPreview: View {
         _position = position
         self.appearanceOverride = appearanceOverride
         self.themeOverride = themeOverride
+        self.title = title
         self.compactHeight = compactHeight
     }
 
@@ -136,12 +141,10 @@ struct InteractiveKeyboardPreview: View {
     private var keyboardWithTypedText: some View {
         VStack(spacing: isCompact ? 8 : 12) {
             HStack {
-                Text("Preview")
+                Text(title)
                     .font(.headline)
                 if isCompact {
                     typedText
-                        .lineLimit(1)
-                        .truncationMode(.head)
                 }
                 Spacer()
                 if !previewTarget.text.isEmpty {
@@ -154,8 +157,13 @@ struct InteractiveKeyboardPreview: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if !isCompact {
-                typedText
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // As tall as typed text from the start: a field that grew with
+                // the first letter would move the keyboard under the finger.
+                Text(verbatim: " ")
+                    .font(.title2)
+                    .hidden()
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .leading) { typedText }
                     .padding()
                     .background(Color(.secondarySystemBackground))
                     .cornerRadius(8)
@@ -229,16 +237,21 @@ struct InteractiveKeyboardPreview: View {
         .animation(.easeInOut(duration: 0.2), value: position)
     }
 
-    @ViewBuilder
+    /// The line being typed, cut off at its start when it gets too long.
     private var typedText: some View {
-        if previewTarget.text.isEmpty {
-            Text("Type on the keyboard below")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-        } else {
-            Text(previewTarget.text)
-                .font(isCompact ? .subheadline : .title2)
+        Group {
+            if previewTarget.text.isEmpty {
+                Text("Type on the keyboard below")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .minimumScaleFactor(0.5)
+            } else {
+                Text(previewTarget.text.components(separatedBy: "\n").last ?? "")
+                    .font(isCompact ? .subheadline : .title2)
+            }
         }
+        .lineLimit(1)
+        .truncationMode(.head)
     }
 }
 

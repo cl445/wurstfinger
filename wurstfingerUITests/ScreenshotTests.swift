@@ -129,8 +129,8 @@ final class ScreenshotTests: XCTestCase {
         takeAppStoreScreenshot(name: "appstore-\(deviceName)-04-settings")
 
         // Screenshot 5: Onboarding/Setup view
-        let setupTab = app.tabBars.buttons["Setup"]
-        setupTab.tap()
+        homeTab.tap()
+        app.buttons["Set Up the Keyboard"].tap()
         Thread.sleep(forTimeInterval: 1.0)
 
         takeAppStoreScreenshot(name: "appstore-\(deviceName)-05-setup")
