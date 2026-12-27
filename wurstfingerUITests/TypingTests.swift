@@ -168,28 +168,12 @@ final class TypingTests: XCTestCase {
         assertTypedText(equals: "\(first) \(second)")
     }
 
-    /// A directional swipe produces a different character than a plain tap.
+    /// A directional swipe types the letter bound to that direction, not the
+    /// key's center letter.
     @MainActor
-    func testSwipeUpProducesDifferentCharacterThanTap() {
-        let element = key("topLeft")
-        XCTAssertTrue(element.waitForExistence(timeout: 2))
-        let tapLabel = element.label
-
-        element.swipeUp()
-
-        // Something was produced, and it differs from the tap (center) output.
-        let predicate = NSPredicate { _, _ in
-            let t = self.typedText()
-            return !t.isEmpty && t != tapLabel
-        }
-        let result = XCTWaiter.wait(
-            for: [XCTNSPredicateExpectation(predicate: predicate, object: nil)],
-            timeout: 3.0
-        )
-        XCTAssertEqual(
-            result, .completed,
-            "Swipe up should produce a character other than the tap label '\(tapLabel)', got '\(typedText())'"
-        )
+    func testDirectionalSwipeTypesItsLetter() {
+        swipe(on: "topLeft", dx: 40, dy: 40) // down-right on "a" → v
+        assertTypedText(equals: "v")
     }
 
     /// Compose: typing a base letter, then swiping the acute-accent trigger
