@@ -11,8 +11,9 @@
 # - 69: iPhone 17 Pro Max (1320 x 2868, 6.9")
 # - 61: iPhone 16e       (1170 x 2532, 6.1")
 #
-# The screenshot content is locale-independent (the chat mock is English),
-# so the en-US set is mirrored to de-DE.
+# One test run captures every locale. Texts, scenes and locales are defined in
+# wurstfingerUITests/AppStoreScreenshotSet.swift; the attachment names carry the
+# locale and the number: appstore-<locale>-<NN>.
 #
 # Usage: ./scripts/generate-appstore-screenshots.sh
 
@@ -32,8 +33,8 @@ echo ""
 SCHEME="Wurstfinger"
 TEST_TARGET="WurstfingerUITests/ScreenshotTests/testGenerateAppStoreKeyboardScreenshots"
 SCREENSHOTS_ROOT="$PROJECT_ROOT/fastlane/screenshots"
-PRIMARY_LOCALE="en-US"
-MIRROR_LOCALES=("de-DE")
+LOCALES=("de-DE" "en-US")
+SCREENSHOTS_PER_LOCALE=6
 DERIVED_DATA="/tmp/WurstfingerAppStoreScreenshots"
 TEMP_SCREENSHOTS="/tmp/wurstfinger-screenshots-raw"
 
@@ -64,9 +65,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-PRIMARY_DIR="$SCREENSHOTS_ROOT/$PRIMARY_LOCALE"
-mkdir -p "$PRIMARY_DIR"
-rm -f "$PRIMARY_DIR"/*.png
+for locale in "${LOCALES[@]}"; do
+    mkdir -p "$SCREENSHOTS_ROOT/$locale"
+    rm -f "$SCREENSHOTS_ROOT/$locale"/*.png
+done
 
 for target in "${TARGETS[@]}"; do
     SIZE_PREFIX="${target%%|*}"
@@ -126,28 +128,22 @@ for target in "${TARGETS[@]}"; do
         exit 1
     fi
 
-    # Order screenshots by the manifest's human-readable names (which embed
-    # the screenshot number). The exported UUID filenames alone would sort
-    # randomly. `manifest_names_to_files` emits sorted `name<TAB>file` lines;
-    # we take the exported file column. Use a while-read loop rather than
-    # `mapfile`, which is a bash 4+ builtin absent from macOS's stock bash 3.2.
-    # The emptiness check must stay ahead of the expansion below: bash 3.2
-    # treats "${arr[@]}" on an empty array as an unbound variable under `set -u`.
-    ORDERED_EXPORTS=()
-    while IFS= read -r line; do
-        ORDERED_EXPORTS+=("$line")
-    done < <(manifest_names_to_files "$TEMP_SCREENSHOTS/manifest.json" | cut -f2)
-    if [ "${#ORDERED_EXPORTS[@]}" -eq 0 ]; then
-        echo -e "${RED}❌ manifest.json contained no attachments${NC}"
-        exit 1
-    fi
-
-    COUNTER=1
-    for exported in "${ORDERED_EXPORTS[@]}"; do
-        filename=$(printf "%s_%02d.png" "$SIZE_PREFIX" $COUNTER)
-        cp "$TEMP_SCREENSHOTS/$exported" "$PRIMARY_DIR/$filename"
-        echo "    ✓ $filename ($exported)"
-        COUNTER=$((COUNTER + 1))
+    # The exported files have UUID names; the manifest maps the attachment
+    # names to them.
+    NAMES_TO_FILES=$(manifest_names_to_files "$TEMP_SCREENSHOTS/manifest.json")
+    for locale in "${LOCALES[@]}"; do
+        COUNT=0
+        while IFS=$'\t' read -r name exported; do
+            [[ "$name" =~ ^appstore-$locale-([0-9][0-9]) ]] || continue
+            filename="${SIZE_PREFIX}_${BASH_REMATCH[1]}.png"
+            cp "$TEMP_SCREENSHOTS/$exported" "$SCREENSHOTS_ROOT/$locale/$filename"
+            echo "    ✓ $locale/$filename"
+            COUNT=$((COUNT + 1))
+        done <<< "$NAMES_TO_FILES"
+        if [ "$COUNT" -ne "$SCREENSHOTS_PER_LOCALE" ]; then
+            echo -e "${RED}❌ $locale has $COUNT screenshots on $DEVICE_NAME, expected $SCREENSHOTS_PER_LOCALE${NC}"
+            exit 1
+        fi
     done
 
     # Shut down before switching to the next device
@@ -157,19 +153,10 @@ for target in "${TARGETS[@]}"; do
     echo ""
 done
 
-# Mirror the primary locale to the others (content is locale-independent)
-for locale in "${MIRROR_LOCALES[@]}"; do
-    LOCALE_DIR="$SCREENSHOTS_ROOT/$locale"
-    echo -e "${BLUE}🔄 Mirroring $PRIMARY_LOCALE → $locale${NC}"
-    mkdir -p "$LOCALE_DIR"
-    rm -f "$LOCALE_DIR"/*.png
-    cp "$PRIMARY_DIR"/*.png "$LOCALE_DIR/"
-done
-
 # Summary
 echo ""
 echo -e "${BLUE}📊 Summary:${NC}"
-for locale in "$PRIMARY_LOCALE" "${MIRROR_LOCALES[@]}"; do
+for locale in "${LOCALES[@]}"; do
     count=$(find "$SCREENSHOTS_ROOT/$locale" -maxdepth 1 -name "*.png" -type f | wc -l | tr -d ' ')
     echo "  $locale: $count screenshots"
 done

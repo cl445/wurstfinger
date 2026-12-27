@@ -17,7 +17,8 @@ struct AppStoreScreenshotView: View {
     @State private var headline: String = ""
     @State private var inputText: String = ""
     @State private var trail: ScreenshotTrail?
-    @State private var isGerman = false
+    @State private var scene = AppStoreScreenshotScene.chat
+    @State private var languageId = "en_US"
 
     /// Explicit theme injection for screenshots: FORCE_THEME names a theme id
     /// ("classic", "liquid-glass", "dark-gold"). Defaults to the default theme so
@@ -32,16 +33,12 @@ struct AppStoreScreenshotView: View {
                 headlineArea
                     .padding(.top, proxy.safeAreaInsets.top)
 
-                VStack(spacing: 0) {
-                    chatArea
-                    textInputBar
-                    keyboard(width: proxy.size.width)
-                        .padding(.top, 10)
-                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 20))
-                        .background(Color.keyboardBackdropStandIn)
+                if scene == .chat {
+                    chatScene(size: proxy.size, bottomInset: proxy.safeAreaInsets.bottom)
+                } else {
+                    AppStoreScreenshotGallery(scene: scene, languageId: languageId)
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 20) + 8)
                 }
-                .background(Color(.systemBackground))
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36))
             }
             .ignoresSafeArea()
         }
@@ -56,14 +53,29 @@ struct AppStoreScreenshotView: View {
     /// The dark key color of the Gold theme, so the frame matches the keyboard.
     private static let canvasColor = Color(red: 0.16, green: 0.19, blue: 0.25)
 
+    private func chatScene(size: CGSize, bottomInset: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            chatArea
+            textInputBar
+            keyboard(width: size.width)
+                .padding(.top, 10)
+                .padding(.bottom, max(bottomInset, 20))
+                .background(Color.keyboardBackdropStandIn)
+        }
+        .background(Color(.systemBackground))
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36))
+    }
+
     private var headlineArea: some View {
         Text(headline)
             .font(.system(size: 38, weight: .bold, design: .rounded))
             .multilineTextAlignment(.center)
             .foregroundStyle(.white)
-            .lineLimit(2, reservesSpace: true)
+            .lineLimit(2)
             .minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity)
+            // Two lines high, so the scene starts at the same height below a
+            // headline of one line.
+            .frame(maxWidth: .infinity, minHeight: 92, maxHeight: 92)
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 28)
@@ -161,7 +173,7 @@ struct AppStoreScreenshotView: View {
             // Text field simulation
             HStack {
                 if inputText.isEmpty {
-                    Text(isGerman ? "Nachricht" : "Message")
+                    Text(languageId.hasPrefix("de") ? "Nachricht" : "Message")
                         .foregroundColor(Color(.placeholderText))
                 } else {
                     HStack(spacing: 1) {
@@ -213,9 +225,9 @@ struct AppStoreScreenshotView: View {
         // Load the forced language (default: English for App Store screenshots)
         // on the view model only — the screenshot view must never persist into
         // the real shared app-group store (`shouldPersistSettings: false`).
-        let language = env["FORCE_LANGUAGE"] ?? "en_US"
-        viewModel.loadDefinition(for: language)
-        isGerman = language.hasPrefix("de")
+        languageId = env["FORCE_LANGUAGE"] ?? languageId
+        viewModel.loadDefinition(for: languageId)
+        scene = env["FORCE_SCENE"].flatMap(AppStoreScreenshotScene.init) ?? scene
 
         // Square cells. Forcing all layout inputs on the non-persisting view
         // model means shouldPersistSettings: false fully controls rendering —
