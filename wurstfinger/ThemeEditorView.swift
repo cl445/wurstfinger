@@ -160,9 +160,9 @@ struct ThemeEditorView: View {
                     backgroundSection
                     labelsSection
                     gestureTrailSection
-                    if theme.isBuiltIn {
+                    if theme.isCustomized {
                         restoreSection
-                    } else {
+                    } else if !theme.isBuiltIn {
                         deleteSection
                     }
                 }
@@ -485,7 +485,6 @@ struct ThemeEditorView: View {
                 Label("Restore Default", systemImage: "arrow.counterclockwise")
                     .frame(maxWidth: .infinity)
             }
-            .disabled(!theme.isCustomized)
         }
     }
 
