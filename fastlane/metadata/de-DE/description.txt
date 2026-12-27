@@ -1,27 +1,30 @@
-Wurstfinger - Die Tastatur für dicke Finger
+Wurstfinger ist eine Tastatur mit wenigen großen Tasten statt vieler kleiner. Neun Buchstabentasten liegen in einem 3x3-Feld: Die häufigsten Buchstaben tippst du, alle anderen wischst du. Das Layout ist von MessagEase inspiriert.
 
-Genug von Tippfehlern? Wurstfinger ist eine datenschutzfreundliche Tastatur mit großen Tasten und Wischgesten. Basierend auf dem bewährten MessagEase-Layout ersetzt sie das enge QWERTY-Raster durch ein 3x3-Layout, das für das Tippen mit dem Daumen optimiert ist.
+Das braucht Übung. Am Anfang tippst du langsam, bis deine Daumen wissen, wo die Buchstaben liegen. In der App gibt es einen Testbereich zum Ausprobieren.
 
-Anders als herkömmliche Tastaturen verzichtet Wurstfinger auf invasive Wortvorhersage - stattdessen erreicht sie Genauigkeit durch ergonomisches Design. Große, gut platzierte Tasten bedeuten weniger Vertipper, und das Gestensystem ermöglicht Zugriff auf alle Zeichen ohne Suchen nach winzigen Tasten.
+SO TIPPST DU
 
-FUNKTIONEN:
+• Tippen: der große Buchstabe in der Mitte
+• Wischen: bis zu acht weitere Zeichen pro Taste
+• Hin und zurück wischen: Großbuchstabe oder ein anderes Zeichen
+• Kreis auf der Taste: Großbuchstabe
+• Akzent nach dem Buchstaben: a, dann ´ ergibt á
+• Auf der Leertaste ziehen: Cursor bewegen
+• Auf der Löschtaste ziehen oder sie halten: fortlaufend löschen
 
-• Großes 3x3-Tastenfeld - Optimiert für Daumen, nicht für Präzisionszeiger
-• Wischgesten - 8 zusätzliche Zeichen pro Taste durch Wischen
-• 26 Tastaturlayouts - Arabisch, Deutsch, Englisch, Estnisch-Finnisch, Finnisch, Französisch, Griechisch, Hebräisch, Hindi, Italienisch, Japanisch (Hiragana), Japanisch (Katakana), Koreanisch, Kroatisch, Persisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Spanisch-Katalanisch, Tagalog, Thai, Ukrainisch, Urdu und Vietnamesisch (mit Telex-Eingabe)
-• Compose-Regeln - Akzente durch Kombinationen erstellen (z.B. ' + a = á)
-• Kreisbewegungen - Kreis zeichnen für Großbuchstaben
-• Cursor-Steuerung - Auf der Leertaste ziehen bewegt den Cursor, auf der Löschtaste ziehen löscht fortlaufend
-• Haptisches Feedback - Einstellbare Vibrationsintensität
-• Voll anpassbar - Tastaturgröße nach Wunsch skalieren
+ANPASSEN
 
-DATENSCHUTZ ZUERST:
+• Themes: Gold, Klassisch und Liquid Glass, oder ein eigenes mit deinen Farben
+• Größe, Position, Tastenform und Tastenabstand
+• Auf Wunsch: Taste halten für Zahlen oder Großbuchstaben
+• Vibration einstellbar oder aus
 
-• Keine Datensammlung
-• Kein Netzwerkzugriff
-• Kein Tracking der Wortvorhersage
-• Alle Verarbeitung findet lokal auf deinem Gerät statt
+TASTATURLAYOUTS
 
-Wurstfinger erfordert Training - rechne mit ein paar Tagen, um Muskelgedächtnis aufzubauen. Aber sobald du diesen Punkt überschritten hast, willst du nie wieder zurück zur Standardtastatur. Die Gesten werden zur zweiten Natur, und du tippst schneller und mit weniger Fehlern als je zuvor.
+Arabisch, Deutsch, Englisch, Estnisch-Finnisch, Finnisch, Französisch, Griechisch, Hebräisch, Hindi, Italienisch, Japanisch (Hiragana), Japanisch (Katakana), Koreanisch, Kroatisch, Persisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Spanisch-Katalanisch, Tagalog, Thai, Ukrainisch, Urdu und Vietnamesisch (mit Telex-Eingabe)
 
-Deine Finger werden es dir danken!
+DATENSCHUTZ
+
+• Keine Datensammlung, keine Verbindung ins Internet
+• Voller Zugriff ist freiwillig. Tippen, Cursor bewegen und Löschen gehen auch ohne
+• Der Quellcode ist offen (MIT-Lizenz)

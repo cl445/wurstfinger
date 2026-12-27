@@ -75,4 +75,4 @@ jobs:
           echo "| 69 | iPhone 17 Pro Max (6.9\") | 1320 x 2868 |" >> $GITHUB_STEP_SUMMARY
           echo "| 61 | iPhone 16e (6.1\") | 1170 x 2532 |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Locales: en-US, de-DE (mirrored). Download the artifact to review, then commit to fastlane/screenshots/." >> $GITHUB_STEP_SUMMARY
+          echo "Locales: de-DE, en-US. Download the artifact to review, then commit to fastlane/screenshots/." >> $GITHUB_STEP_SUMMARY
