@@ -1,174 +1,93 @@
 # Wurstfinger
 
-[![App Store](https://img.shields.io/badge/App%20Store-Available-black?logo=apple&logoColor=white)](https://apps.apple.com/de/app/wurstfinger/id6754844184)
-[![TestFlight](https://img.shields.io/badge/TestFlight-Beta-blue?logo=apple&logoColor=white)](https://testflight.apple.com/join/trX4rBPf)
+[![App Store](https://img.shields.io/badge/App%20Store-Download-black?logo=apple&logoColor=white)](https://apps.apple.com/de/app/wurstfinger/id6754844184)
+[![TestFlight](https://img.shields.io/badge/TestFlight-Join%20Beta-blue?logo=apple&logoColor=white)](https://testflight.apple.com/join/trX4rBPf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 *The keyboard for fat fingers.*
 
-The name “Wurstfinger” is a nod to the “fat finger” problem—thumb-heavy typing on small screens.
+Wurstfinger is an iOS keyboard with a few large keys instead of many small ones. Nine letter keys sit in a 3×3 grid; you tap them for the most common letters and swipe on them for everything else. The layout is inspired by MessagEase, and the compose rules come from Thumb-Key.
 
-Wurstfinger is a MessagEase-inspired keyboard for iOS written in SwiftUI. It
-brings thumb-friendly gestures from Thumb-Key and the original MessagEase
-layout to Apple devices, including circular gestures for uppercase letters,
-return swipes for typographic punctuation, and compose rules to generate
-accented characters.
-
-## Download
-
-[![Download on the App Store](https://img.shields.io/badge/App%20Store-Download-black?logo=apple&logoColor=white)](https://apps.apple.com/de/app/wurstfinger/id6754844184)
-
-**Requirements:** iOS 17.0 or later
+*Wurstfinger* is German for "sausage finger", the kind that always hits the key next to the one you wanted.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/images/keyboard-lower-light.webp" alt="Lower case layout (light)" width="100%">
-      <p align="center"><i>Light Theme</i></p>
+      <img src="docs/images/keyboard-lower-light.webp" alt="Letters in the Gold theme, Light Mode" width="100%">
+      <p align="center"><i>Letters, Light Mode</i></p>
     </td>
     <td width="50%">
-      <img src="docs/images/keyboard-lower-dark.webp" alt="Lower case layout (dark)" width="100%">
-      <p align="center"><i>Dark Theme</i></p>
+      <img src="docs/images/keyboard-lower-dark.webp" alt="Letters in the Gold theme, Dark Mode" width="100%">
+      <p align="center"><i>Letters, Dark Mode</i></p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/images/keyboard-numbers-light.webp" alt="Numbers layout (light)" width="100%">
-      <p align="center"><i>Numbers Layer</i></p>
+      <img src="docs/images/keyboard-numbers-light.webp" alt="Numbers in the Gold theme, Light Mode" width="100%">
+      <p align="center"><i>Numbers, Light Mode</i></p>
     </td>
     <td width="50%">
-      <img src="docs/images/keyboard-numbers-dark.webp" alt="Numbers layout (dark)" width="100%">
-      <p align="center"><i>Numbers Layer (Dark)</i></p>
+      <img src="docs/images/keyboard-numbers-dark.webp" alt="Numbers in the Gold theme, Dark Mode" width="100%">
+      <p align="center"><i>Numbers, Dark Mode</i></p>
     </td>
   </tr>
 </table>
 
-## Why Wurstfinger?
+The screenshots show the English layout in the Gold theme.
 
-Traditional QWERTY keyboards waste screen space and require precise tapping. Wurstfinger uses a 3×3 grid with swipe gestures, so your thumbs travel less and hit the right key more often—even on small screens. Once you get past the learning curve (a few days of practice), you'll type faster and with fewer errors.
+## Download
 
-## Beta Testing
+Get Wurstfinger from the [App Store](https://apps.apple.com/de/app/wurstfinger/id6754844184). It needs iOS 17 or later.
 
-Want to try the latest features before they hit the App Store? Join our public TestFlight beta!
+To try changes before they are released, join the [TestFlight beta](https://testflight.apple.com/join/trX4rBPf). It gets nightly builds from the `develop` branch.
 
-[![Join TestFlight Beta](https://img.shields.io/badge/TestFlight-Join%20Beta-blue?logo=apple&logoColor=white)](https://testflight.apple.com/join/trX4rBPf)
+The app walks you through adding the keyboard in the iOS settings and has a test area for practicing.
 
-- Nightly builds with the latest features from the `develop` branch
-- Help shape the keyboard with your feedback
-- Early access to experimental features
+## How Typing Works
+
+The examples use the English layout shown above.
+
+| Gesture | What it does | Example |
+| --- | --- | --- |
+| Tap | Types the large letter in the middle of the key | Tap `o` → `o` |
+| Swipe | Types the small character in that direction | Swipe up on `o` → `u` |
+| Return swipe: out and back without lifting | Types the capital of a small letter, or an alternate symbol | `u` → `U`, `?` → `¿` |
+| Circle on a key | Types the capital letter | Circle on `o` → `O` |
+| Accent after a letter | Combines the two | `a`, then `´` → `á` |
+| Drag on the space bar | Moves the cursor | |
+| Drag on the delete key | Deletes as you drag: before the cursor, or after it if you drag right | |
+| Hold the delete key | Keeps deleting until you lift the finger | |
+
+Expect to be slow at first. It takes practice before your thumbs know where the letters are.
 
 ## Features
 
-- **Multi-language support**: 26 keyboard layouts — Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
-- **MessagEase layout** with symbol and numeric layers
-- **Compose engine** that reproduces Thumb-Key's combination triggers (e.g. `' + a → á`)
-- **Return swipes** for punctuation and math symbols (`?`→`¿`, `*`→`†`, `/`→`÷`, ...)
-- **Circular gestures** on keys to insert uppercase letters
-- **Drag gestures** for cursor movement and progressive deletion
-- **Customizable settings**: Adjust haptic feedback intensity, keyboard scale, and key aspect ratio
-- **Onboarding flow** with interactive setup guide
+- **26 keyboard layouts**: Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
+- **Themes**: Gold, Classic and Liquid Glass are included. Duplicate one to change its colors, borders, corners and gesture trail, with separate colors for Light and Dark Mode if you like
+- **Long press**: holding a letter key can type a number or the capital letter, or do nothing
+- **Size and shape**: set the keyboard's width and position, the shape of the keys and the gap between them
+- **Typing aids**: optional auto-capitalization, a period on double space, and haptic feedback you can adjust or turn off
+- **App in 23 languages**: [a few screens](docs/localization.md) are English only
 
-## FAQ
+## Privacy
 
-Wondering why something doesn't work as expected? Check out the [Frequently Asked Questions](docs/FAQ.md) for common issues and their solutions.
+Wurstfinger does not connect to the internet and does not collect what you type.
 
-## Localization
+"Allow Full Access" is optional. Typing, moving the cursor and deleting work without it. The keyboard needs it for haptic feedback, for copy, cut and paste, and for saving things like the last language you used. The [privacy policy](PRIVACY.md) has the details.
 
-The app UI is localized into 23 languages. The Expert section and the imprint
-are English only — see [Localization Scope](docs/localization.md).
+## Help and Feedback
 
-## Getting Started
+The [FAQ](docs/FAQ.md) covers the bar below the keyboard, Vietnamese Telex and why a keyboard cannot select text. For bugs and ideas, [open an issue](https://github.com/cl445/wurstfinger/issues). The [changelog](CHANGELOG.md) lists what changed in each version.
 
-### Prerequisites
+## Contributing
 
-- Xcode 16 (or newer)
-- iOS 17 SDK
-
-### Building
-
-Open the project in Xcode:
-
-```bash
-xed wurstfinger/wurstfinger.xcodeproj
-```
-
-or build from the command line on macOS:
-
-```bash
-cd wurstfinger
-xcodebuild -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iPhone 16' build
-```
-
-### Running Tests
-
-The project includes unit tests for gesture handling and compose logic. Run
-all tests with:
-
-```bash
-cd wurstfinger
-xcodebuild test -scheme Wurstfinger -destination 'platform=iOS Simulator,name=iPhone 16' -only-testing:WurstfingerTests
-```
-
-> **Note:** Some tests require an available iOS Simulator. Adjust the
-> destination to match your local simulator name if necessary.
->
-> **Note:** The screenshot-generating UI tests (`ScreenshotTests`,
-> `wurstfingerUITestsLaunchTests`) skip themselves unless the test runner sees
-> `GENERATE_SCREENSHOTS=1`. Set `TEST_RUNNER_GENERATE_SCREENSHOTS=1` in the
-> environment of `xcodebuild`, not as an argument —
-> `scripts/generate-screenshots.sh` does this for you.
-
-### Linting
-
-SwiftFormat, SwiftLint and markdownlint run in CI on every pull request. To get
-the same checks before committing, install the tools and the pre-commit hook:
-
-```bash
-brew install swiftformat swiftlint markdownlint-cli2
-./scripts/install-hooks.sh
-```
-
-The hook formats staged Swift files, auto-fixes what it can in staged Markdown,
-and fails the commit on whatever is left. To check every Markdown file by hand,
-run this from the repository root:
-
-```bash
-markdownlint-cli2 "**/*.md"
-```
-
-### Installing the Keyboard
-
-1. Build and run the `Wurstfinger` scheme on a device or simulator.
-2. The app includes an interactive onboarding guide that walks you through:
-   - Adding the keyboard in **Settings › General › Keyboard › Keyboards**
-   - Optionally enabling "Allow Full Access" for haptic feedback, copy/cut/paste, and sharing changes made on the keyboard with the app
-   - Testing the keyboard in the practice view
-
-### Project Layout
-
-```text
-wurstfinger/                   # Repository root
-├─ README.md
-├─ LICENSE
-├─ wurstfinger.xcodeproj       # Project file
-├─ wurstfinger/                # Host app (settings, onboarding)
-├─ wurstfingerKeyboard/        # Keyboard extension sources
-├─ wurstfingerTests/           # Swift Testing unit tests
-└─ wurstfingerUITests/         # UI + screenshot tests
-```
-
-Naming across the codebase follows [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — the canonical
-vocabulary for modes, slots, gestures, and the pipeline. Check it before adding a type.
-Its machine-checkable half lives in [`glossary.toml`](glossary.toml); run
-`python3 scripts/check_naming.py check` to see where you stand, which is what CI and the
-pre-commit hook do.
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build the app, run the tests and prepare a change.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT](LICENSE)
 
 ## Acknowledgements
 
 - [MessagEase](https://www.exideas.com/ME/) for the original layout concepts
-- [Thumb-Key](https://github.com/dessalines/thumb-key) for inspiration and
-  compose rules
+- [Thumb-Key](https://github.com/dessalines/thumb-key) for inspiration and compose rules

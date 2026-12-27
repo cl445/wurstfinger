@@ -33,7 +33,7 @@ argument it would not reach the test runner.
 
 ### Requirements
 
-- Xcode 16+
+- Xcode 26+
 - An available iPhone simulator (the script picks the first non-SE iPhone it finds)
 - `xcpretty` gem (install with `gem install xcpretty`)
 - Python 3 with Pillow and NumPy (install with `pip3 install Pillow numpy`)
