@@ -454,16 +454,17 @@ struct ThemeMiniatureTests {
 
     /// The keys plus the gaps plus the board inset have to add up to the width
     /// the card hands in, or the miniature either overflows its card or leaves
-    /// a stripe of board along one edge.
-    @Test func keysAndGapsFillTheBoardExactly() {
+    /// a stripe of board along one edge. The gap follows the theme's spacing.
+    @Test(arguments: [CGFloat(0), 1, 5, 10])
+    func keysAndGapsFillTheBoardExactly(keySpacing: CGFloat) {
         for width in stride(from: CGFloat(56), through: 320, by: 8) {
-            let side = ThemeMiniature.keySide(forBoardWidth: width)
-            let inset = width * ThemeMiniature.boardInsetFraction
-            let gap = width * ThemeMiniature.keyGapFraction
-            let used = 2 * inset + CGFloat(ThemeMiniature.columns) * side
-                + CGFloat(ThemeMiniature.columns - 1) * gap
+            let drawn = ThemeMiniature.drawnGrid(forBoardWidth: width, keySpacing: keySpacing)
+            let used = 2 * drawn.inset + CGFloat(ThemeMiniature.columns) * drawn.side
+                + CGFloat(ThemeMiniature.columns - 1) * drawn.gap
             #expect(abs(used - width) < 0.001, "at \(width) pt the row spans \(used) pt")
-            #expect(side > 0)
+            #expect(drawn.side > 0)
+            #expect(drawn.inset > 0)
+            #expect(abs(drawn.gap - width * ThemeMiniature.keyGapFraction * keySpacing / 5) < 0.001)
         }
     }
 }

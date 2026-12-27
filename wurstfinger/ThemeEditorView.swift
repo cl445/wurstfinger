@@ -618,7 +618,7 @@ struct ThemeEditorView: View {
         let label = "\(Int(spacing.wrappedValue.rounded())) pt"
         return VStack {
             HStack {
-                Text("Key Spacing")
+                Text("Key spacing")
                 Spacer()
                 Text(verbatim: label)
                     .foregroundStyle(.secondary)
@@ -626,7 +626,7 @@ struct ThemeEditorView: View {
             }
             .accessibilityHidden(true)
             Slider(value: spacing, in: 0 ... limit, step: 1)
-                .accessibilityLabel("Key Spacing")
+                .accessibilityLabel("Key spacing")
                 .accessibilityValue(Text(verbatim: label))
         }
     }

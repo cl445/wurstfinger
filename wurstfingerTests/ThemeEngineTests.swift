@@ -504,6 +504,13 @@ struct ThemeResolverTests {
         #expect(decoded.keySpacing == DeviceLayout.defaultKeySpacing)
     }
 
+    @Test(arguments: [(-3.0, 0.0), (40.0, 10.0)])
+    func aStoredSpacingIsLimitedToTheAllowedRange(stored: Double, expected: Double) throws {
+        let json = Data(#"{"id": "user-1", "name": "Mine", "keySpacing": \#(stored)}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.keySpacing == expected)
+    }
+
     @Test func utilityKeyColorsSurviveStorageAndMerging() throws {
         var theme = BuiltInThemes.darkGold
         theme.utilityKeyColor = .adaptive(light: "#FFFFFF", dark: "#000000")

@@ -312,7 +312,8 @@ extension KeyboardThemeDefinition: Codable {
             ? storedBorderWidth
             : max(storedBorderWidth, Self.minimumKeyBorderWidth)
         cornerRadius = container.decodeIfReadable(Double.self, forKey: .cornerRadius) ?? fallback.cornerRadius
-        keySpacing = container.decodeIfReadable(Double.self, forKey: .keySpacing) ?? fallback.keySpacing
+        let storedKeySpacing = container.decodeIfReadable(Double.self, forKey: .keySpacing) ?? fallback.keySpacing
+        keySpacing = min(max(storedKeySpacing, 0), Double(KeyboardConstants.Layout.maxKeySpacing))
         mainLabel = container.decodeIfReadable(ThemeColor.self, forKey: .mainLabel) ?? fallback.mainLabel
         utilityLabel = container.decodeIfReadable(ThemeColor.self, forKey: .utilityLabel) ?? fallback.utilityLabel
         hintLetter = container.decodeIfReadable(ThemeColor.self, forKey: .hintLetter) ?? fallback.hintLetter
