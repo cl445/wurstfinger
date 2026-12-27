@@ -37,6 +37,9 @@ LOCALES=("de-DE" "en-US")
 SCREENSHOTS_PER_LOCALE=6
 DERIVED_DATA="/tmp/WurstfingerAppStoreScreenshots"
 TEMP_SCREENSHOTS="/tmp/wurstfinger-screenshots-raw"
+# The set is collected here and replaces the committed one only when complete,
+# so a failed run leaves the files that deliver uploads untouched.
+STAGING_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/wurstfinger-appstore-set.XXXXXX")"
 
 # size-prefix|simulator device name
 TARGETS=(
@@ -62,12 +65,12 @@ cleanup() {
     fi
     rm -rf "$DERIVED_DATA"
     rm -rf "$TEMP_SCREENSHOTS"
+    rm -rf "$STAGING_ROOT"
 }
 trap cleanup EXIT
 
 for locale in "${LOCALES[@]}"; do
-    mkdir -p "$SCREENSHOTS_ROOT/$locale"
-    rm -f "$SCREENSHOTS_ROOT/$locale"/*.png
+    mkdir -p "$STAGING_ROOT/$locale"
 done
 
 for target in "${TARGETS[@]}"; do
@@ -132,14 +135,13 @@ for target in "${TARGETS[@]}"; do
     # names to them.
     NAMES_TO_FILES=$(manifest_names_to_files "$TEMP_SCREENSHOTS/manifest.json")
     for locale in "${LOCALES[@]}"; do
-        COUNT=0
         while IFS=$'\t' read -r name exported; do
             [[ "$name" =~ ^appstore-$locale-([0-9][0-9]) ]] || continue
             filename="${SIZE_PREFIX}_${BASH_REMATCH[1]}.png"
-            cp "$TEMP_SCREENSHOTS/$exported" "$SCREENSHOTS_ROOT/$locale/$filename"
+            cp "$TEMP_SCREENSHOTS/$exported" "$STAGING_ROOT/$locale/$filename"
             echo "    ✓ $locale/$filename"
-            COUNT=$((COUNT + 1))
         done <<< "$NAMES_TO_FILES"
+        COUNT=$(find "$STAGING_ROOT/$locale" -name "${SIZE_PREFIX}_*.png" -type f | wc -l | tr -d ' ')
         if [ "$COUNT" -ne "$SCREENSHOTS_PER_LOCALE" ]; then
             echo -e "${RED}❌ $locale has $COUNT screenshots on $DEVICE_NAME, expected $SCREENSHOTS_PER_LOCALE${NC}"
             exit 1
@@ -151,6 +153,12 @@ for target in "${TARGETS[@]}"; do
     xcrun simctl shutdown "$UDID" 2>/dev/null || true
     CURRENT_UDID=""
     echo ""
+done
+
+for locale in "${LOCALES[@]}"; do
+    mkdir -p "$SCREENSHOTS_ROOT/$locale"
+    rm -f "$SCREENSHOTS_ROOT/$locale"/*.png
+    cp "$STAGING_ROOT/$locale"/*.png "$SCREENSHOTS_ROOT/$locale/"
 done
 
 # Summary
