@@ -1,27 +1,30 @@
-Wurstfinger - The Keyboard for Fat Fingers
+Wurstfinger is a keyboard with a few large keys instead of many small ones. Nine letter keys sit in a 3x3 grid: you tap for the most common letters and swipe for all the others. The layout is inspired by MessagEase.
 
-Tired of typos? Wurstfinger is a privacy-conscious keyboard with large keys and swipe gestures. Based on the proven MessagEase layout, it replaces the cramped QWERTY grid with a 3x3 layout optimized for thumb typing.
+It takes practice. Expect to be slow at first, until your thumbs know where the letters are. The app has a test area where you can try it out.
 
-Unlike mainstream keyboards, Wurstfinger doesn't rely on invasive word prediction - instead, it achieves accuracy through ergonomic design. Large, well-spaced keys mean fewer missed taps, and the gesture system lets you access all characters without hunting for tiny buttons.
+HOW YOU TYPE
 
-FEATURES:
+• Tap: the large letter in the middle
+• Swipe: up to eight more characters per key
+• Swipe out and back: a capital letter or another character
+• Circle on a key: the capital letter
+• Accent after the letter: a, then ´ gives á
+• Drag on the space bar: move the cursor
+• Drag on the delete key or hold it: keep deleting
 
-• Large 3x3 Key Grid - Optimized for thumbs, not precision pointers
-• Swipe Gestures - Access 8 additional characters per key by swiping
-• 26 Keyboard Layouts - Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
-• Compose Rules - Create accents through combinations (e.g. a, then ´ = á)
-• Circular Gestures - Draw a circle for uppercase letters
-• Cursor Control - Drag on the space bar to move the cursor, drag on the delete key to erase continuously
-• Haptic Feedback - Customizable vibration intensity
-• Fully Adjustable - Scale keyboard size to your preference
+MAKE IT YOURS
 
-PRIVACY FIRST:
+• Themes: Gold, Classic and Liquid Glass, or your own with your colors
+• Size, position, key shape and key spacing
+• Hold a key for numbers or capital letters
+• Haptic feedback you can adjust or turn off
 
-• No data collection
-• No network access
-• No word prediction tracking
-• All processing happens locally on your device
+26 Keyboard Layouts
 
-Wurstfinger takes practice. Expect to be slow at first, until your thumbs know where the letters are. The app has a test area where you can try the gestures.
+Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
 
-Your fingers will thank you!
+PRIVACY
+
+• No data collection, no connection to the internet
+• Full Access is optional. Typing, moving the cursor and deleting work without it
+• The source code is open (MIT license)
