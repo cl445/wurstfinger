@@ -62,7 +62,7 @@ Expect to be slow at first. It takes practice before your thumbs know where the 
 
 ## Features
 
-- **26 keyboard layouts**: Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
+- **Keyboard layouts**: Arabic, Croatian, English, Estonian-Finnish, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese (Hiragana), Japanese (Katakana), Korean, Persian, Polish, Portuguese, Russian, Spanish, Spanish-Catalan, Swedish, Tagalog, Thai, Ukrainian, Urdu, and Vietnamese (with Telex input)
 - **Themes**: Gold, Classic and Liquid Glass are included. Duplicate one to change its colors, borders, corners and gesture trail, with separate colors for Light and Dark Mode if you like
 - **Long press**: holding a letter key can type a number or the capital letter, or do nothing
 - **Size and shape**: set the keyboard's width and position, the shape of the keys and the gap between them
