@@ -288,7 +288,11 @@ extension KeyboardThemeDefinition: Codable {
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
         utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
-        utilityKeyColorAlternate = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
+        // Without a first color there is nothing to alternate with, and the
+        // editor would show a second color it offers no switch for.
+        utilityKeyColorAlternate = utilityKeyColor == nil
+            ? nil
+            : container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
         keyBorder = container.decodeIfReadable(ThemeColor.self, forKey: .keyBorder)
         let storedBorderWidth = container.decodeIfReadable(Double.self, forKey: .keyBorderWidth)
             ?? fallback.keyBorderWidth

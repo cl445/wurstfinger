@@ -20662,7 +20662,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функциональные клавиши"
+            "value": "Служебные клавиши"
           }
         },
         "sv": {
@@ -20680,7 +20680,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функціональні клавіші"
+            "value": "Службові клавіші"
           }
         },
         "ur": {
@@ -20938,7 +20938,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функциональная клавиша"
+            "value": "Служебная клавиша"
           }
         },
         "sv": {
@@ -20956,7 +20956,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Функціональна клавіша"
+            "value": "Службова клавіша"
           }
         },
         "ur": {
@@ -21442,7 +21442,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כולל את מקש הרווח. הצבע השני חל על מקש 123 ועל מקש Return."
+            "value": "כולל את מקש הרווח. הצבע השני חל על מקש 123 ועל מקש השורה החדשה."
           }
         },
         "hi": {
@@ -21478,13 +21478,13 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obejmuje też spację. Drugi kolor otrzymują klawisz 123 i klawisz Return."
+            "value": "Obejmuje też spację. Drugi kolor otrzymują klawisz 123 i klawisz Enter."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inclui a barra de espaço. A segunda cor aplica-se à tecla 123 e à tecla Return."
+            "value": "Inclui a barra de espaço. A segunda cor aplica-se à tecla 123 e à tecla de retorno."
           }
         },
         "ru": {
@@ -21502,13 +21502,13 @@
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "รวมถึงแป้นเว้นวรรค สีที่สองใช้กับปุ่ม 123 และปุ่ม Return"
+            "value": "รวมถึงแป้นเว้นวรรค สีที่สองใช้กับปุ่ม 123 และปุ่มขึ้นบรรทัดใหม่"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стосується й пробілу. Другий колір отримують клавіша 123 і клавіша введення."
+            "value": "Стосується й пробілу. Другий колір отримують клавіша 123 і клавіша Enter."
           }
         },
         "ur": {
@@ -21520,7 +21520,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Áp dụng cho cả phím cách. Màu thứ hai dùng cho phím 123 và phím Return."
+            "value": "Áp dụng cho cả phím cách. Màu thứ hai dùng cho phím 123 và phím xuống dòng."
           }
         }
       }
