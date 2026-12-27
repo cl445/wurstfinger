@@ -547,24 +547,24 @@ struct KeyBorderToggleTests {
 
 struct UtilityKeyColorToggleTests {
     @Test func theOwnColorStartsAsTheColorTheKeysShow() {
-        var theme = BuiltInThemes.darkGold
+        var theme = BuiltInThemes.classic
         theme.setUtilityKeyColor(true)
         #expect(theme.utilityKeyColor == theme.keyColor)
         #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == theme.resolved().keyColor)
     }
 
     @Test func switchingTheOwnColorOffTakesTheSecondWithIt() {
-        var theme = BuiltInThemes.darkGold
+        var theme = BuiltInThemes.classic
         theme.setUtilityKeyColor(true)
         theme.setUtilityKeyColorAlternate(true)
         #expect(theme.utilityKeyColorAlternate == theme.utilityKeyColor)
 
         theme.setUtilityKeyColor(false)
-        #expect(theme == BuiltInThemes.darkGold)
+        #expect(theme == BuiltInThemes.classic)
     }
 
     @Test func thereIsNoSecondColorWithoutAFirst() {
-        var theme = BuiltInThemes.darkGold
+        var theme = BuiltInThemes.classic
         theme.setUtilityKeyColorAlternate(true)
         #expect(theme.utilityKeyColorAlternate == nil)
     }

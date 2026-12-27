@@ -290,7 +290,7 @@ struct ThemeCodableTests {
             ##""boardSurface":"color","cornerRadius":\##(Int(theme.cornerRadius))"##,
             ##""gestureTrail":{"dark":"#D1AA05A6","light":"#8A6700A6","type":"adaptive"}"##,
             ##""hintIconProminent":{"dark":"#FFFFFF80","light":"#333A4899","type":"adaptive"}"##,
-            ##""hintIconSubtle":{"dark":"#FFFFFF73","light":"#333A488C","type":"adaptive"}"##,
+            ##""hintIconSubtle":{"dark":"#FFFFFF73","light":"#333A4899","type":"adaptive"}"##,
             ##""hintLetter":{"dark":"#FFFFFFE6","light":"#333A48E6","type":"adaptive"}"##,
             ##""hintSymbol":{"dark":"#FFFFFFB3","light":"#333A48B3","type":"adaptive"}"##,
             ##""id":"user-stable""##,
@@ -356,6 +356,28 @@ struct BuiltInThemeTests {
         for label in [gold.mainLabel, gold.utilityLabel, gold.hintLetter] {
             let color = try #require(ThemeContrast.components(of: label, in: appearance))
             #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+        }
+    }
+
+    /// The function keys have a tone of their own: their labels, icons (3:1 is
+    /// the WCAG bound for those) and the trail have to show on it, and a press
+    /// has to stand out from it.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func goldFunctionKeysStayReadableAndShowAPress(appearance: ColorScheme) throws {
+        let gold = BuiltInThemes.darkGold
+        let utilityKeyColor = try #require(gold.utilityKeyColor)
+        let key = try #require(ThemeContrast.components(of: utilityKeyColor, in: appearance))
+        let bounds: [(color: ThemeColor, minimum: Double)] = [
+            (gold.utilityLabel, 4.5),
+            (gold.hintIconProminent, 3),
+            (gold.hintIconSubtle, 3),
+            (gold.gestureTrail, 2.5),
+            (gold.keyColorActive, 1.1),
+        ]
+        for (color, minimum) in bounds {
+            let components = try #require(ThemeContrast.components(of: color, in: appearance))
+            let ratio = ThemeContrast.ratio(of: components, over: key)
+            #expect(ratio >= minimum, "\(color) reaches \(ratio):1 in \(appearance)")
         }
     }
 
@@ -483,7 +505,7 @@ struct ThemeResolverTests {
     }
 
     @Test func utilityKeysFollowTheKeyColorUntilTheyHaveTheirOwn() {
-        var theme = BuiltInThemes.darkGold
+        var theme = BuiltInThemes.classic
         theme.keyColor = .fixed(hex: "#112233")
         #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == HexColor.color(from: "#112233"))
 

@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The function keys and the space bar of the Gold theme have a slightly different tone than the letter keys
 - The key spacing is now part of the theme and set in the theme editor. The setting under Settings › Key Spacing is gone, and a spacing chosen there has to be set again in the theme
 
 ### Fixed

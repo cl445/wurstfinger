@@ -76,6 +76,9 @@ enum BuiltInThemes {
         keySurface: .color,
         keyColor: .adaptive(light: "#FFFFFF", dark: "#333A48"),
         keyColorActive: .adaptive(light: "#E8DFC4", dark: "#4A5468"),
+        // One step from the letter keys toward the board in light mode, away
+        // from it in dark. Any lighter in dark and a press stops showing.
+        utilityKeyColor: .adaptive(light: "#EDEFF3", dark: "#3D4556"),
         keyBorder: .adaptive(light: "#0000001F", dark: "#FFFFFF1F"),
         keyBorderWidth: 0.5,
         cornerRadius: Double(KeyboardConstants.KeyDimensions.cornerRadius),
@@ -86,7 +89,7 @@ enum BuiltInThemes {
         hintLetter: .adaptive(light: "#333A48E6", dark: "#FFFFFFE6"),
         hintSymbol: .adaptive(light: "#333A48B3", dark: "#FFFFFFB3"),
         hintIconProminent: .adaptive(light: "#333A4899", dark: "#FFFFFF80"),
-        hintIconSubtle: .adaptive(light: "#333A488C", dark: "#FFFFFF73"),
+        hintIconSubtle: .adaptive(light: "#333A4899", dark: "#FFFFFF73"),
         // Gold at 0xA6 (0.65). Measured per WCAG over the slate key: gold at
         // 0.38 reaches only 1.95:1 and disappears under the finger, 0.65
         // reaches 3.06:1. White at 0.38 would give a comparable 3.09:1 but
