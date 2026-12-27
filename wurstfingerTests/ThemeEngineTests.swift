@@ -424,6 +424,9 @@ struct ThemeGestureTrailTests {
     /// and 3.56:1 dark, Gold 3.06:1 dark. Classic's light-mode ink on
     /// a near-white key is the floor, so the bound sits just under it;
     /// Gold's own tuned 3.06:1 is pinned separately below.
+    ///
+    /// Black & Yellow reaches 4.09:1 on its letter keys. On its gray utility
+    /// keys, which this does not measure, the trail stands out by hue alone.
     @Test(arguments: [ColorScheme.light, .dark])
     func everyBuiltInTrailContrastsWithItsKeyColor(appearance: ColorScheme) throws {
         // Glass keys have no color of their own to measure against.

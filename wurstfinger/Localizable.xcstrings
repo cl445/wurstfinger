@@ -18730,7 +18730,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Жёлтые буквы, серые функциональные клавиши"
+            "value": "Жёлтые буквы, серые служебные клавиши"
           }
         },
         "sv": {
@@ -18748,7 +18748,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Жовті літери, сірі функціональні клавіші"
+            "value": "Жовті літери, сірі службові клавіші"
           }
         },
         "ur": {
@@ -29657,144 +29657,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "기본 시작 언어로 설정합니다"
-          }
-        }
-      }
-    },
-    "Key Spacing": {
-      "comment": "Settings: row and page title for the gap between the keys",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tastenabstand"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espacement des touches"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espacio entre teclas"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spazio tra i tasti"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Расстояние между клавишами"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odstęp między klawiszami"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avstånd mellan tangenter"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Näppäinten väli"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Razmak između tipki"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ריווח בין המקשים"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khoảng cách phím"
-          }
-        },
-        "fil": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pagitan ng mga Key"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Απόσταση πλήκτρων"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espaço entre teclas"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Відстань між клавішами"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المسافة بين المفاتيح"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فاصلهٔ کلیدها"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "کیز کا درمیانی فاصلہ"
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ระยะห่างระหว่างปุ่ม"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कुंजियों के बीच की दूरी"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "キーの間隔"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "키 간격"
           }
         }
       }
