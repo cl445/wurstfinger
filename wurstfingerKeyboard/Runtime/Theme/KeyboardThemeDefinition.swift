@@ -280,8 +280,9 @@ extension KeyboardThemeDefinition: Codable {
         // unreadable field would cost the user every color in the theme,
         // permanently.
         id = try container.decode(String.self, forKey: .id)
-        // A customized built-in falls back to its own original: a role added
-        // after it was stored then takes the look that theme ships with.
+        // A customized built-in falls back to its own original: a required role
+        // added after it was stored then takes the look that theme ships with.
+        // The optional roles stay nil, because absent also means switched off.
         let fallback = BuiltInThemes.theme(id: id) ?? BuiltInThemes.classic
         name = try container.decode(String.self, forKey: .name)
         boardSurface = container.decodeIfReadable(BoardSurfaceStyle.self, forKey: .boardSurface)
@@ -295,7 +296,11 @@ extension KeyboardThemeDefinition: Codable {
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
         utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
-        utilityKeyColorAlternate = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
+        // Without a first color there is nothing to alternate with, and the
+        // editor would show a second color it offers no switch for.
+        utilityKeyColorAlternate = utilityKeyColor == nil
+            ? nil
+            : container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
         keyBorder = container.decodeIfReadable(ThemeColor.self, forKey: .keyBorder)
         let storedBorderWidth = container.decodeIfReadable(Double.self, forKey: .keyBorderWidth)
             ?? fallback.keyBorderWidth

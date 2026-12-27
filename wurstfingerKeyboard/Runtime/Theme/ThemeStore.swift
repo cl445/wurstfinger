@@ -46,10 +46,6 @@ enum ThemeStore {
     /// The user's own themes. Lossy on purpose: a corrupt entry is skipped
     /// instead of destroying all user themes. Customized built-ins are left out,
     /// see `includedThemes(from:)`.
-    ///
-    /// Called from render paths — the gallery list, and the keyboard's own root
-    /// view whenever a slot names a user theme — so repeated calls with
-    /// unchanged defaults must not re-decode.
     static func userThemes(defaults: UserDefaults = SharedDefaults.store) -> [KeyboardThemeDefinition] {
         userThemes(from: defaults.data(forKey: SettingsKey.userThemes.rawValue))
     }
@@ -74,6 +70,10 @@ enum ThemeStore {
 
     /// Everything in the archive, customized built-ins included. Every write
     /// starts from this list, or it would drop the entries it does not show.
+    ///
+    /// Called from render paths — the gallery list, and the keyboard's own root
+    /// view through `theme(id:defaults:)` — so repeated calls with unchanged
+    /// defaults must not re-decode.
     private static func storedThemes(from data: Data?) -> [KeyboardThemeDefinition] {
         guard let data else { return [] }
         cacheLock.lock()
@@ -88,8 +88,7 @@ enum ThemeStore {
     }
 
     /// Writes the archive and returns whether it did. It refuses when defaults
-    /// already hold one from a schema
-    /// this build does not understand. Such a blob reads as "no themes"
+    /// already hold one from a schema this build does not understand. Such a blob reads as "no themes"
     /// (`Archive.init(from:)`), so writing this build's list over it would
     /// delete exactly the themes that read-side guard is protecting. The two
     /// guards only work as a pair.
@@ -178,13 +177,15 @@ enum ThemeStore {
         for colorScheme: ColorScheme,
         lookup: (String) -> KeyboardThemeDefinition?
     ) -> KeyboardThemeDefinition {
-        let lightId = lightId ?? BuiltInThemes.defaultTheme.id
+        let defaultId = BuiltInThemes.defaultTheme.id
+        let lightId = lightId ?? defaultId
+        // The default is looked up too: the user may have customized it.
         guard hasSeparateDarkTheme else {
-            return lookup(lightId) ?? BuiltInThemes.defaultTheme
+            return lookup(lightId) ?? lookup(defaultId) ?? BuiltInThemes.defaultTheme
         }
         let darkId = darkId ?? lightId
         let (primary, secondary) = colorScheme == .dark ? (darkId, lightId) : (lightId, darkId)
-        return lookup(primary) ?? lookup(secondary) ?? BuiltInThemes.defaultTheme
+        return lookup(primary) ?? lookup(secondary) ?? lookup(defaultId) ?? BuiltInThemes.defaultTheme
     }
 
     /// The theme for the given appearance, reading both assignments and the
