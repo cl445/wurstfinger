@@ -540,6 +540,61 @@ struct KeyBorderToggleTests {
     }
 }
 
+// MARK: - Utility key colors
+
+struct UtilityKeyColorToggleTests {
+    @Test func theOwnColorStartsAsTheColorTheKeysShow() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == theme.keyColor)
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == theme.resolved().keyColor)
+    }
+
+    /// An unreadable key color renders as Classic's. Copied as it is, it would
+    /// take a second color picked later down with it on the next decode.
+    @Test func theOwnColorNeverStartsUnreadable() throws {
+        var theme = BuiltInThemes.classic
+        theme.keyColor = .fixed(hex: "garbage")
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == BuiltInThemes.classic.keyColor)
+
+        theme.setUtilityKeyColorAlternate(true, previousColor: .fixed(hex: "#8A8D91"))
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme))
+        #expect(decoded.utilityKeyColorAlternate == .fixed(hex: "#8A8D91"))
+    }
+
+    @Test func switchingTheOwnColorOffTakesTheSecondWithIt() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == theme.utilityKeyColor)
+
+        theme.setUtilityKeyColor(false)
+        #expect(theme == BuiltInThemes.darkGold)
+    }
+
+    @Test func thereIsNoSecondColorWithoutAFirst() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == nil)
+    }
+
+    @Test func switchingBackOnRestoresThePreviousColors() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.setUtilityKeyColor(true, previousColor: pair)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair)
+        #expect(theme.utilityKeyColor == pair)
+        #expect(theme.utilityKeyColorAlternate == pair)
+
+        theme.setUtilityKeyColor(false)
+        theme.setUtilityKeyColor(true, previousColor: pair, mergedIn: .dark)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair, mergedIn: .light)
+        #expect(theme.utilityKeyColor == .fixed(hex: "#000000"))
+        #expect(theme.utilityKeyColorAlternate == .fixed(hex: "#FFFFFF"))
+    }
+}
+
 // MARK: - Color wells
 
 /// The editor's wells seed from the appearance the theme is *destined for*,
@@ -653,6 +708,74 @@ struct ThemeColorReplacementTests {
         let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
         #expect(restored.keyColor == .fixed(hex: "#777777"))
         #expect(restored.mainLabel == original.mainLabel)
+    }
+
+    /// The editor keeps a switched-off color aside. It gets its other side back
+    /// as well, while the role itself stays off.
+    @Test func aColorSwitchedOffWhileMergedGetsBothSidesBack() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var original = BuiltInThemes.classic
+        original.utilityKeyColor = pair
+        original.utilityKeyColorAlternate = pair
+
+        var merged = original.mergingAppearanceColors(in: .dark)
+        let switchedOff = merged.utilityKeyColor
+        merged.setUtilityKeyColor(false)
+        #expect(switchedOff?.restored(to: pair, mergedIn: .dark) == pair)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.utilityKeyColor == nil)
+        #expect(restored.utilityKeyColorAlternate == nil)
+    }
+
+    /// Switched on for the first time while merged, the utility key colors
+    /// start as the merged key color and follow it back to both sides.
+    @Test func colorsFirstSwitchedOnWhileMergedGetBothSides() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.keyColor = pair
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: nil, utilityKeyColor: nil, utilityKeyColorAlternate: nil
+        )
+
+        var merged = theme.mergingAppearanceColors(in: .light)
+        merged.setUtilityKeyColor(true, mergedIn: .light)
+        merged.setUtilityKeyColorAlternate(true, mergedIn: .light)
+        #expect(merged.utilityKeyColor == .fixed(hex: "#FFFFFF"))
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .light)
+        #expect(restored.utilityKeyColor == pair)
+        #expect(restored.utilityKeyColorAlternate == pair)
+        #expect(restored.keyBorder == nil)
+    }
+
+    /// Switched off before the merge and back on during it, a color comes back
+    /// with both sides of the pair it had.
+    @Test func colorsSwitchedBackOnWhileMergedGetBothSidesBack() {
+        let border = ThemeColor.adaptive(light: "#111111", dark: "#222222")
+        let first = ThemeColor.adaptive(light: "#333333", dark: "#444444")
+        let second = ThemeColor.adaptive(light: "#555555", dark: "#666666")
+        let theme = BuiltInThemes.classic
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: border, utilityKeyColor: first, utilityKeyColorAlternate: second
+        )
+
+        var merged = theme.mergingAppearanceColors(in: .dark)
+        merged.setKeyBorder(true, previousColor: border, mergedIn: .dark)
+        merged.setUtilityKeyColor(true, previousColor: first, mergedIn: .dark)
+        merged.setUtilityKeyColorAlternate(true, previousColor: second, mergedIn: .dark)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.keyBorder == border)
+        #expect(restored.utilityKeyColor == first)
+        #expect(restored.utilityKeyColorAlternate == second)
+    }
+
+    @Test func aColorPickedWhileMergedStaysAsPicked() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        let picked = ThemeColor.fixed(hex: "#777777")
+        #expect(picked.restored(to: pair, mergedIn: .dark) == picked)
+        #expect(picked.restored(to: nil, mergedIn: .dark) == picked)
     }
 
     @Test func freezingPinsEveryRoleToOneAppearance() {

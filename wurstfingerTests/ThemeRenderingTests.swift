@@ -27,6 +27,24 @@ struct ThemeRenderingTests {
         #expect(image.fraction { $0.red > 200 && $0.blue < 60 } > 0.3)
     }
 
+    /// The utility column and the space bar paint their own colors, the letter
+    /// keys keep theirs.
+    @Test func utilityKeysPaintTheirOwnColors() throws {
+        var theme = BuiltInThemes.classic
+        theme.boardColor = .fixed(hex: "#0000FF")
+        theme.keyColor = .fixed(hex: "#FF0000")
+        theme.utilityKeyColor = .fixed(hex: "#00FF00")
+        theme.utilityKeyColorAlternate = .fixed(hex: "#FF00FF")
+        let image = try snapshot(DataDrivenKeyboardRootView(
+            viewModel: makeViewModel(),
+            overrideWidth: Self.size.width,
+            themeOverride: theme
+        ))
+        #expect(image.fraction { $0.red > 200 && $0.green < 60 && $0.blue < 60 } > 0.15)
+        #expect(image.fraction { $0.green > 200 && $0.red < 60 } > 0.1)
+        #expect(image.fraction { $0.red > 200 && $0.green < 60 && $0.blue > 200 } > 0.03)
+    }
+
     /// Native glass is applied to the label, and the space bar's label is
     /// empty: without a frame of its own the pane has no size and the key is
     /// invisible while still taking touches.

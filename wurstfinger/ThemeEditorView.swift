@@ -77,6 +77,15 @@ struct ThemeEditorView: View {
     /// back on restores it instead of the default.
     @State private var previousKeyBorder: ThemeColor?
 
+    /// The utility key colors last switched off, kept for the same reason.
+    @State private var previousUtilityKeyColor: ThemeColor?
+    @State private var previousUtilityKeyColorAlternate: ThemeColor?
+
+    /// Whether the utility keys alternated when their own color was switched
+    /// off. The kept second color alone does not tell: it may have been
+    /// switched off earlier.
+    @State private var wereUtilityKeysAlternating = false
+
     /// Whether the rarely-touched label roles are unfolded.
     @State private var areMoreColorsShown = false
 
@@ -102,6 +111,14 @@ struct ThemeEditorView: View {
 
     private var editedAppearance: ColorScheme {
         appearance ?? systemColorScheme
+    }
+
+    /// The appearance a restored color is reduced to, nil while light and dark
+    /// keep their own. The one the merge used, like every other color shows,
+    /// even if the preview has switched since; `restoringAppearanceColors` would
+    /// take any other value for a pick.
+    private var mergedAppearance: ColorScheme? {
+        hasSeparateColors ? nil : themeBeforeMerge?.appearance ?? editedAppearance
     }
 
     private var hasUnsavedChanges: Bool {
@@ -141,6 +158,9 @@ struct ThemeEditorView: View {
 
                     separateColorsSection
                     keysSection
+                    if theme.keySurface == .color {
+                        utilityKeysSection
+                    }
                     backgroundSection
                     labelsSection
                     gestureTrailSection
@@ -280,10 +300,21 @@ struct ThemeEditorView: View {
     private func setSeparateColors(_ isOn: Bool) {
         hasSeparateColors = isOn
         if !isOn {
-            themeBeforeMerge = (theme, editedAppearance)
+            let original = theme.fillingSwitchedOffColors(
+                keyBorder: previousKeyBorder,
+                utilityKeyColor: previousUtilityKeyColor,
+                utilityKeyColorAlternate: previousUtilityKeyColorAlternate
+            )
+            themeBeforeMerge = (original, editedAppearance)
             theme = theme.mergingAppearanceColors(in: editedAppearance)
         } else if let before = themeBeforeMerge {
             theme = theme.restoringAppearanceColors(of: before.theme, mergedIn: before.appearance)
+            previousKeyBorder = previousKeyBorder?
+                .restored(to: before.theme.keyBorder, mergedIn: before.appearance)
+            previousUtilityKeyColor = previousUtilityKeyColor?
+                .restored(to: before.theme.utilityKeyColor, mergedIn: before.appearance)
+            previousUtilityKeyColorAlternate = previousUtilityKeyColorAlternate?
+                .restored(to: before.theme.utilityKeyColorAlternate, mergedIn: before.appearance)
             themeBeforeMerge = nil
         }
     }
@@ -335,6 +366,68 @@ struct ThemeEditorView: View {
                     )
                 }
                 // swiftlint:enable line_length
+            }
+        }
+    }
+
+    /// Function keys: one switch per optional color, because a color well alone
+    /// could not lead back to "same as the other keys". Absent on glass keys,
+    /// which have no color of their own.
+    private var utilityKeysSection: some View {
+        Section {
+            Toggle("Own color", isOn: Binding(
+                get: { theme.utilityKeyColor != nil },
+                set: { isOn in
+                    if !isOn {
+                        previousUtilityKeyColor = theme.utilityKeyColor
+                        // Keeps a second color that was switched off before.
+                        previousUtilityKeyColorAlternate = theme.utilityKeyColorAlternate
+                            ?? previousUtilityKeyColorAlternate
+                        wereUtilityKeysAlternating = theme.utilityKeyColorAlternate != nil
+                    }
+                    theme.setUtilityKeyColor(isOn, previousColor: previousUtilityKeyColor, mergedIn: mergedAppearance)
+                    if isOn, wereUtilityKeysAlternating {
+                        theme.setUtilityKeyColorAlternate(
+                            true,
+                            previousColor: previousUtilityKeyColorAlternate,
+                            mergedIn: mergedAppearance
+                        )
+                    }
+                }
+            ))
+
+            if let color = theme.utilityKeyColor {
+                colorRow(title: "Function key", color: Binding(
+                    get: { color },
+                    set: { theme.utilityKeyColor = $0 }
+                ))
+
+                Toggle("Alternate with a second color", isOn: Binding(
+                    get: { theme.utilityKeyColorAlternate != nil },
+                    set: { isOn in
+                        if !isOn { previousUtilityKeyColorAlternate = theme.utilityKeyColorAlternate }
+                        theme.setUtilityKeyColorAlternate(
+                            isOn,
+                            previousColor: previousUtilityKeyColorAlternate,
+                            mergedIn: mergedAppearance
+                        )
+                    }
+                ))
+            }
+
+            if let color = theme.utilityKeyColorAlternate {
+                colorRow(title: "Second color", color: Binding(
+                    get: { color },
+                    set: { theme.utilityKeyColorAlternate = $0 }
+                ))
+            }
+        } header: {
+            Text("Function keys")
+        } footer: {
+            if theme.utilityKeyColor == nil {
+                Text("Includes the space bar.")
+            } else {
+                Text("Includes the space bar. A second color goes to the 123 and return keys.")
             }
         }
     }
@@ -446,7 +539,7 @@ struct ThemeEditorView: View {
                 theme.setKeyBorder(
                     isOn,
                     previousColor: previousKeyBorder,
-                    mergedIn: hasSeparateColors ? nil : editedAppearance
+                    mergedIn: mergedAppearance
                 )
             }
         ))

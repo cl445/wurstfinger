@@ -37,6 +37,12 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
     var keyColor: ThemeColor
     /// Key fill while pressed. Glass keys have no visible pressed state.
     var keyColorActive: ThemeColor
+    /// Fill of the utility keys and the space bar for `keySurface == .color`.
+    /// nil = they share `keyColor`, and follow it when it changes.
+    var utilityKeyColor: ThemeColor?
+    /// Fill of every other utility key, so the column can alternate between two
+    /// tones. nil = all of them share `utilityKeyColor`.
+    var utilityKeyColorAlternate: ThemeColor?
     /// nil = no border overlay at all (Classic).
     var keyBorder: ThemeColor?
     var keyBorderWidth: Double
@@ -107,11 +113,45 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
             keyBorder = nil
             return
         }
-        let previousColor = colorScheme.map { previousColor?.merged(in: $0) } ?? previousColor
-        keyBorder = keyBorder ?? previousColor ?? Self.defaultKeyBorder
+        keyBorder = keyBorder ?? previousColor?.merged(ifIn: colorScheme) ?? Self.defaultKeyBorder
         if keyBorderWidth == 0 {
             keyBorderWidth = Self.minimumKeyBorderWidth
         }
+    }
+
+    /// Gives the utility keys a color of their own, or lets them share the
+    /// other keys' color again. Switching off takes the second color with it:
+    /// without a first one there is nothing to alternate with.
+    ///
+    /// Starts from the color the keys already show, or from `previousColor`,
+    /// which `mergedIn` reduces to one color like in `setKeyBorder`.
+    mutating func setUtilityKeyColor(
+        _ isOn: Bool,
+        previousColor: ThemeColor? = nil,
+        mergedIn colorScheme: ColorScheme? = nil
+    ) {
+        guard isOn else {
+            utilityKeyColor = nil
+            utilityKeyColorAlternate = nil
+            return
+        }
+        let shownKeyColor = keyColor.resolvedColor() == nil ? BuiltInThemes.classic.keyColor : keyColor
+        utilityKeyColor = utilityKeyColor ?? previousColor?.merged(ifIn: colorScheme) ?? shownKeyColor
+    }
+
+    /// Lets every other utility key take a second color, or not. Has no effect
+    /// while the utility keys have no color of their own.
+    mutating func setUtilityKeyColorAlternate(
+        _ isOn: Bool,
+        previousColor: ThemeColor? = nil,
+        mergedIn colorScheme: ColorScheme? = nil
+    ) {
+        guard isOn, let utilityKeyColor else {
+            utilityKeyColorAlternate = nil
+            return
+        }
+        utilityKeyColorAlternate = utilityKeyColorAlternate
+            ?? previousColor?.merged(ifIn: colorScheme) ?? utilityKeyColor
     }
 }
 
@@ -148,6 +188,25 @@ extension KeyboardThemeDefinition {
         mappingColors { $0.merged(in: colorScheme) }
     }
 
+    /// The theme with every switched-off color set to what switching it on
+    /// would start from: the previous color passed in, or else the one
+    /// `setUtilityKeyColor` and `setUtilityKeyColorAlternate` take.
+    ///
+    /// The `original` for `restoringAppearanceColors(of:mergedIn:)`, so that a
+    /// color switched on after the merge gets both sides back as well.
+    func fillingSwitchedOffColors(
+        keyBorder previousKeyBorder: ThemeColor?,
+        utilityKeyColor previousUtilityKeyColor: ThemeColor?,
+        utilityKeyColorAlternate previousUtilityKeyColorAlternate: ThemeColor?
+    ) -> KeyboardThemeDefinition {
+        var filled = self
+        filled.keyBorder = keyBorder ?? previousKeyBorder
+        filled.utilityKeyColor = utilityKeyColor ?? previousUtilityKeyColor ?? keyColor
+        filled.utilityKeyColorAlternate = utilityKeyColorAlternate
+            ?? previousUtilityKeyColorAlternate ?? filled.utilityKeyColor
+        return filled
+    }
+
     /// Undoes `mergingAppearanceColors(in:)` for every color that was not
     /// changed since: `original` is the theme the merge started from.
     func restoringAppearanceColors(
@@ -159,13 +218,13 @@ extension KeyboardThemeDefinition {
         for role in Self.colorRoles where self[keyPath: role] == merged[keyPath: role] {
             restored[keyPath: role] = original[keyPath: role]
         }
-        if keyBorder == merged.keyBorder {
-            restored.keyBorder = original.keyBorder
+        for role in Self.optionalColorRoles where self[keyPath: role] == merged[keyPath: role] {
+            restored[keyPath: role] = original[keyPath: role]
         }
         return restored
     }
 
-    /// Every color role except the optional border.
+    /// Every color role except the optional ones.
     private static var colorRoles: [WritableKeyPath<KeyboardThemeDefinition, ThemeColor>] {
         [
             \.boardColor, \.keyColor, \.keyColorActive,
@@ -175,12 +234,19 @@ extension KeyboardThemeDefinition {
         ]
     }
 
+    /// The color roles a theme may leave out.
+    private static var optionalColorRoles: [WritableKeyPath<KeyboardThemeDefinition, ThemeColor?>] {
+        [\.keyBorder, \.utilityKeyColor, \.utilityKeyColorAlternate]
+    }
+
     private func mappingColors(_ transform: (ThemeColor) -> ThemeColor) -> KeyboardThemeDefinition {
         var mapped = self
         for role in Self.colorRoles {
             mapped[keyPath: role] = transform(self[keyPath: role])
         }
-        mapped.keyBorder = keyBorder.map(transform)
+        for role in Self.optionalColorRoles {
+            mapped[keyPath: role] = self[keyPath: role].map(transform)
+        }
         return mapped
     }
 }
@@ -192,19 +258,33 @@ extension ThemeColor {
         guard case .adaptive = self else { return self }
         return frozen(in: colorScheme)
     }
+
+    /// Undoes `merged(in:)` unless the color was changed since: `original` is
+    /// the color the merge started from.
+    func restored(to original: ThemeColor?, mergedIn colorScheme: ColorScheme) -> ThemeColor {
+        guard let original, self == original.merged(in: colorScheme) else { return self }
+        return original
+    }
+
+    /// `merged(in:)` for an optional appearance; nil leaves the color as it is.
+    fileprivate func merged(ifIn colorScheme: ColorScheme?) -> ThemeColor {
+        colorScheme.map(merged(in:)) ?? self
+    }
 }
 
 /// Tolerant, stable persistence: explicit keys, and every field except
-/// id/name and the optional `keyBorder` falls back to its Classic value, so a
+/// id/name and the optional roles falls back to its Classic value, so a
 /// theme written by another app version — with additional fields, unknown enum
 /// cases, or a role it stores differently — still decodes.
-/// `keyBorder` is optional — an absent or unreadable value means "no border",
-/// which is Classic's value for that role.
+/// `keyBorder` and the two utility key colors are optional — an absent or
+/// unreadable value means "no border" and "same as the other keys", which are
+/// Classic's values for those roles.
 extension KeyboardThemeDefinition: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, name
         case boardSurface, boardColor
         case keySurface, keyColor, keyColorActive
+        case utilityKeyColor, utilityKeyColorAlternate
         case keyBorder, keyBorderWidth, cornerRadius
         case mainLabel, utilityLabel
         case hintLetter, hintSymbol, hintIconProminent, hintIconSubtle
@@ -234,6 +314,15 @@ extension KeyboardThemeDefinition: Codable {
             ?? legacy.keyColor ?? fallback.keyColor
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
+        // A color that does not resolve counts as absent. Otherwise the editor
+        // would show it as switched on and offer a second color to go with it.
+        utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
+            .flatMap { $0.resolvedColor() == nil ? nil : $0 }
+        // Without a first color there is nothing to alternate with, and the
+        // editor would show a second color it offers no switch for.
+        utilityKeyColorAlternate = utilityKeyColor == nil
+            ? nil
+            : container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
         keyBorder = container.decodeIfReadable(ThemeColor.self, forKey: .keyBorder)
         let storedBorderWidth = container.decodeIfReadable(Double.self, forKey: .keyBorderWidth)
             ?? fallback.keyBorderWidth

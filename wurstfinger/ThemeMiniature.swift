@@ -120,12 +120,12 @@ struct ThemeMiniature: View {
             ForEach(Array(zip(GridSlot.allSlots, Self.utilitySlots)), id: \.1) { letterSlots, utilitySlot in
                 GridRow {
                     ForEach(letterSlots, id: \.self) { slot in
-                        key(resolved, width: width, side: side) {
+                        key(resolved, keyId: slot, width: width, side: side) {
                             glyph(Self.keys[slot]?.bindings[.tap]?.label ?? "", color: resolved.mainLabel, side: side)
                             hints(at: slot, resolved: resolved, side: side)
                         }
                     }
-                    key(resolved, width: width, side: side) {
+                    key(resolved, keyId: utilitySlot, width: width, side: side) {
                         utilityGlyph(at: utilitySlot, resolved: resolved, side: side)
                         hints(at: utilitySlot, resolved: resolved, side: side)
                     }
@@ -136,11 +136,11 @@ struct ThemeMiniature: View {
                 // from the view the effect is applied to, and an empty one
                 // collapses the spanning cell to nothing — which pulled the
                 // return key out of the utility column on every glass theme.
-                key(resolved, width: width, side: side) {
+                key(resolved, keyId: UtilitySlot.space, width: width, side: side) {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .gridCellColumns(Self.columns - 1)
-                key(resolved, width: width, side: side) {
+                key(resolved, keyId: UtilitySlot.return, width: width, side: side) {
                     icon("return", color: resolved.utilityLabel, side: side)
                 }
             }
@@ -165,6 +165,7 @@ struct ThemeMiniature: View {
     /// plain fill with the border for a color key.
     @ViewBuilder private func key(
         _ resolved: ResolvedTheme,
+        keyId: String,
         width: CGFloat,
         side: CGFloat,
         @ViewBuilder content: () -> some View
@@ -179,7 +180,7 @@ struct ThemeMiniature: View {
             } else if resolved.hasGlassKeys {
                 filled(shape, with: .bar, resolved: resolved, width: width).overlay(label)
             } else {
-                filled(shape, with: resolved.keyColor, resolved: resolved, width: width).overlay(label)
+                filled(shape, with: resolved.keyColor(forKeyId: keyId), resolved: resolved, width: width).overlay(label)
             }
         }
         .frame(maxWidth: .infinity)
