@@ -63,7 +63,7 @@ struct GestureGuideView: View {
                     icon: "doc.on.clipboard",
                     color: .green,
                     title: "Clipboard",
-                    description: String(localized: "On the 123 key: swipe up to copy, up-right to cut, down to paste.")
+                    description: String(localized: "On the 123 key: swipe up to copy, up-right to cut, down to paste. Requires Full Access.")
                 )
             } header: {
                 Text("Editing")

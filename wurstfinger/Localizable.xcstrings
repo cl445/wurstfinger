@@ -31988,139 +31988,139 @@
         }
       }
     },
-    "On the 123 key: swipe up to copy, up-right to cut, down to paste.": {
+    "On the 123 key: swipe up to copy, up-right to cut, down to paste. Requires Full Access.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf der 123-Taste: nach oben wischen zum Kopieren, nach oben rechts zum Ausschneiden, nach unten zum Einfügen."
+            "value": "Auf der 123-Taste: nach oben wischen zum Kopieren, nach oben rechts zum Ausschneiden, nach unten zum Einfügen. Erfordert Vollzugriff."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur la touche 123 : balayez vers le haut pour copier, en haut à droite pour couper, vers le bas pour coller."
+            "value": "Sur la touche 123 : balayez vers le haut pour copier, en haut à droite pour couper, vers le bas pour coller. Nécessite l'accès complet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En la tecla 123: desliza hacia arriba para copiar, arriba a la derecha para cortar y hacia abajo para pegar."
+            "value": "En la tecla 123: desliza hacia arriba para copiar, arriba a la derecha para cortar y hacia abajo para pegar. Requiere acceso completo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sul tasto 123: scorri in alto per copiare, in alto a destra per tagliare, in basso per incollare."
+            "value": "Sul tasto 123: scorri in alto per copiare, in alto a destra per tagliare, in basso per incollare. Richiede l'accesso completo."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На клавише 123: смахните вверх — копировать, вверх-вправо — вырезать, вниз — вставить."
+            "value": "На клавише 123: смахните вверх — копировать, вверх-вправо — вырезать, вниз — вставить. Требуется полный доступ."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na klawiszu 123: przesuń w górę, aby skopiować, w górę w prawo, aby wyciąć, w dół, aby wkleić."
+            "value": "Na klawiszu 123: przesuń w górę, aby skopiować, w górę w prawo, aby wyciąć, w dół, aby wkleić. Wymaga pełnego dostępu."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "På 123-tangenten: svep uppåt för att kopiera, uppåt höger för att klippa ut, nedåt för att klistra in."
+            "value": "På 123-tangenten: svep uppåt för att kopiera, uppåt höger för att klippa ut, nedåt för att klistra in. Kräver fullständig åtkomst."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "123-näppäimellä: pyyhkäise ylös kopioidaksesi, yläoikealle leikataksesi, alas liittääksesi."
+            "value": "123-näppäimellä: pyyhkäise ylös kopioidaksesi, yläoikealle leikataksesi, alas liittääksesi. Vaatii täyden käyttöoikeuden."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tipki 123: povuci gore za kopiranje, gore-desno za izrezivanje, dolje za lijepljenje."
+            "value": "Na tipki 123: povuci gore za kopiranje, gore-desno za izrezivanje, dolje za lijepljenje. Zahtijeva puni pristup."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "על מקש 123: החליקו למעלה להעתקה, למעלה-ימינה לגזירה, למטה להדבקה."
+            "value": "על מקש 123: החליקו למעלה להעתקה, למעלה-ימינה לגזירה, למטה להדבקה. דורש גישה מלאה."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trên phím 123: vuốt lên để sao chép, lên-phải để cắt, xuống để dán."
+            "value": "Trên phím 123: vuốt lên để sao chép, lên-phải để cắt, xuống để dán. Yêu cầu Truy cập đầy đủ."
           }
         },
         "fil": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sa 123 key: mag-swipe pataas para kumopya, pataas-pakanan para gumupit, pababa para mag-paste."
+            "value": "Sa 123 key: mag-swipe pataas para kumopya, pataas-pakanan para gumupit, pababa para mag-paste. Kailangan ng Full Access."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على مفتاح 123: مرِّر لأعلى للنسخ، ولأعلى اليمين للقص، ولأسفل للصق."
+            "value": "على مفتاح 123: مرِّر لأعلى للنسخ، ولأعلى اليمين للقص، ولأسفل للصق. يتطلب الوصول الكامل."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Στο πλήκτρο 123: σάρωση προς τα πάνω για αντιγραφή, πάνω δεξιά για αποκοπή, κάτω για επικόλληση."
+            "value": "Στο πλήκτρο 123: σάρωση προς τα πάνω για αντιγραφή, πάνω δεξιά για αποκοπή, κάτω για επικόλληση. Απαιτεί πλήρη πρόσβαση."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "روی کلید 123: برای کپی به بالا، برای برش به بالا-راست و برای چسباندن به پایین بکشید."
+            "value": "روی کلید 123: برای کپی به بالا، برای برش به بالا-راست و برای چسباندن به پایین بکشید. به دسترسی کامل نیاز دارد."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "123 कुंजी पर: कॉपी के लिए ऊपर स्वाइप करें, कट के लिए ऊपर-दाएँ, पेस्ट के लिए नीचे।"
+            "value": "123 कुंजी पर: कॉपी के लिए ऊपर स्वाइप करें, कट के लिए ऊपर-दाएँ, पेस्ट के लिए नीचे। पूर्ण एक्सेस ज़रूरी है।"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "123キーで、上にスワイプでコピー、右上にスワイプで切り取り、下にスワイプで貼り付けです。"
+            "value": "123キーで、上にスワイプでコピー、右上にスワイプで切り取り、下にスワイプで貼り付けです。フルアクセスが必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "123 키에서 위로 스와이프하면 복사, 오른쪽 위는 잘라내기, 아래는 붙여넣기입니다."
+            "value": "123 키에서 위로 스와이프하면 복사, 오른쪽 위는 잘라내기, 아래는 붙여넣기입니다. 전체 접근이 필요합니다."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tecla 123: deslize para cima para copiar, para cima e à direita para cortar, para baixo para colar."
+            "value": "Na tecla 123: deslize para cima para copiar, para cima e à direita para cortar, para baixo para colar. Requer acesso total."
           }
         },
         "th": {
           "stringUnit": {
             "state": "translated",
-            "value": "บนปุ่ม 123: ปัดขึ้นเพื่อคัดลอก ปัดขึ้นขวาเพื่อตัด ปัดลงเพื่อวาง"
+            "value": "บนปุ่ม 123: ปัดขึ้นเพื่อคัดลอก ปัดขึ้นขวาเพื่อตัด ปัดลงเพื่อวาง ต้องใช้การเข้าถึงเต็มรูปแบบ"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "На клавіші 123: свайп угору копіює, вгору-праворуч вирізає, вниз вставляє."
+            "value": "На клавіші 123: свайп угору копіює, вгору-праворуч вирізає, вниз вставляє. Потребує повного доступу."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "123 کی پر: کاپی کے لیے اوپر سوائپ کریں، کٹ کے لیے اوپر دائیں، اور پیسٹ کے لیے نیچے۔"
+            "value": "123 کی پر: کاپی کے لیے اوپر سوائپ کریں، کٹ کے لیے اوپر دائیں، اور پیسٹ کے لیے نیچے۔ مکمل رسائی درکار ہے۔"
           }
         }
       }
