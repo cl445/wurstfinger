@@ -71,7 +71,7 @@ enum BuiltInThemes {
         id: "dark-gold",
         name: "Gold",
         boardSurface: .glass,
-        // Painted once a copy switches the glass board off.
+        // Painted once the glass board is switched off.
         boardColor: .adaptive(light: "#DFE1E6", dark: "#252A34"),
         keySurface: .color,
         keyColor: .adaptive(light: "#FFFFFF", dark: "#333A48"),
@@ -109,10 +109,23 @@ enum BuiltInThemes {
 }
 
 extension KeyboardThemeDefinition {
-    /// Whether this theme is compiled in. Derived from the id, never trusted
-    /// from persisted data — built-ins are not editable or deletable.
+    /// Whether this theme is compiled in, or a customized version of one that
+    /// is. Derived from the id. Built-ins can be customized but not renamed or
+    /// deleted.
     var isBuiltIn: Bool {
         BuiltInThemes.ids.contains(id)
+    }
+
+    /// Whether this is a built-in the user has changed. A border width without
+    /// a border does not count: switching the border on sets one, and it stays
+    /// behind when the border is switched off again.
+    var isCustomized: Bool {
+        guard let original = BuiltInThemes.theme(id: id) else { return false }
+        var compared = self
+        if keyBorder == nil, original.keyBorder == nil {
+            compared.keyBorderWidth = original.keyBorderWidth
+        }
+        return compared != original
     }
 
     /// Localized display name for built-ins; user themes show their stored

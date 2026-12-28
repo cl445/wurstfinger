@@ -255,17 +255,17 @@ struct ThemeCodableTests {
     }
 
     @Test func archiveDecodingIsLossy() throws {
-        // One valid theme, one corrupt entry (id missing), one entry claiming
-        // a built-in id — only the valid one must survive.
+        // One corrupt entry (id missing) between a user theme and a customized
+        // built-in — only the corrupt one is lost.
         let json = Data("""
         {"schemaVersion": 1, "themes": [
             {"id": "user-1", "name": "Mine"},
             {"name": "Broken"},
-            {"id": "classic", "name": "Impostor"}
+            {"id": "classic", "name": "Classic"}
         ]}
         """.utf8)
         let archive = try JSONDecoder().decode(ThemeStore.Archive.self, from: json)
-        #expect(archive.themes.map(\.id) == ["user-1"])
+        #expect(archive.themes.map(\.id) == ["user-1", "classic"])
     }
 
     /// Pins the bytes the store writes: key names, value shapes and key order
@@ -283,7 +283,7 @@ struct ThemeCodableTests {
         theme.mainLabel = .fixed(hex: "#D1AA05")
         theme.utilityKeyColor = .fixed(hex: "#B4B7BB")
         theme.utilityKeyColorAlternate = .fixed(hex: "#8A8D91")
-        #expect(ThemeStore.writeUserThemes([theme], defaults: defaults))
+        #expect(ThemeStore.writeThemes([theme], defaults: defaults))
 
         let stored = try #require(defaults.data(forKey: SettingsKey.userThemes.rawValue))
         let expected = [
@@ -719,7 +719,7 @@ struct ThemeMigrationTests {
         var theme = BuiltInThemes.darkGold
         theme.id = "user-abc"
         theme.name = "My Theme"
-        ThemeStore.writeUserThemes([theme], defaults: defaults)
+        ThemeStore.writeThemes([theme], defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults) == [theme])
         #expect(ThemeStore.theme(id: "user-abc", defaults: defaults) == theme)
     }
@@ -773,16 +773,97 @@ struct ThemeEditingTests {
         #expect(list[0].name == "Renamed")
     }
 
-    @Test func upsertRejectsBuiltInIds() {
-        let list = ThemeStore.upsert(BuiltInThemes.classic, into: [])
-        #expect(list.isEmpty)
+    @Test func onlyACustomizedBuiltInIsStored() {
+        #expect(ThemeStore.upsert(BuiltInThemes.classic, into: []).isEmpty)
+
+        var customized = BuiltInThemes.classic
+        customized.cornerRadius = 0
+        let list = ThemeStore.upsert(customized, into: [])
+        #expect(list == [customized])
+        #expect(ThemeStore.upsert(BuiltInThemes.classic, into: list).isEmpty)
+    }
+
+    @Test func aBorderSwitchedOnAndOffIsNoCustomization() {
+        var theme = BuiltInThemes.classic
+        theme.setKeyBorder(true)
+        #expect(theme.isCustomized)
+        theme.setKeyBorder(false)
+        #expect(theme.keyBorderWidth != BuiltInThemes.classic.keyBorderWidth)
+        #expect(!theme.isCustomized)
+        #expect(ThemeStore.upsert(theme, into: []).isEmpty)
+    }
+
+    @Test func anUnknownSelectionShowsTheCustomizedDefault() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.defaultTheme
+        customized.keyColor = .fixed(hex: "#123456")
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        defaults.set("gone", forKey: SettingsKey.selectedThemeLight.rawValue)
+        for hasSeparateDarkTheme in [false, true] {
+            defaults.set(hasSeparateDarkTheme, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+            #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults) == customized)
+        }
+    }
+
+    @Test func aCustomizedBuiltInReplacesTheOriginalUntilItIsRestored() throws {
+        let defaults = try isolatedDefaults()
+        let stored = { defaults.data(forKey: SettingsKey.userThemes.rawValue) }
+        defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
+        var own = BuiltInThemes.darkGold
+        own.id = "user-own"
+        ThemeStore.saveTheme(own, defaults: defaults)
+
+        var customized = BuiltInThemes.classic
+        customized.keyColor = .fixed(hex: "#123456")
+        #expect(ThemeStore.saveTheme(customized, defaults: defaults))
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults) == customized)
+        #expect(ThemeStore.includedThemes(from: stored()) == [BuiltInThemes.darkGold, customized, BuiltInThemes.liquidGlass])
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+
+        ThemeStore.restoreBuiltInTheme(id: customized.id, defaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults) == BuiltInThemes.classic)
+        #expect(ThemeStore.includedThemes(from: stored()) == BuiltInThemes.all)
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+    }
+
+    /// The gallery shows the two kinds in separate sections, but they share one
+    /// archive: writing one kind must not drop the other.
+    @Test func editingUserThemesKeepsCustomizedBuiltIns() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.liquidGlass
+        customized.cornerRadius = 1
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        var own = BuiltInThemes.classic
+        own.id = "user-own"
+
+        ThemeStore.saveTheme(own, defaults: defaults)
+        #expect(ThemeStore.theme(id: customized.id, defaults: defaults) == customized)
+        ThemeStore.deleteUserTheme(id: own.id, defaults: defaults)
+        #expect(ThemeStore.theme(id: customized.id, defaults: defaults) == customized)
+    }
+
+    @Test func restoringLeavesUserThemesAlone() throws {
+        let defaults = try isolatedDefaults()
+        var own = BuiltInThemes.classic
+        own.id = "user-own"
+        ThemeStore.saveTheme(own, defaults: defaults)
+        ThemeStore.restoreBuiltInTheme(id: own.id, defaults: defaults)
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+    }
+
+    @Test func aCustomizedBuiltInFallsBackToItsOwnOriginal() throws {
+        let json = Data(#"{"id": "dark-gold", "name": "Gold", "cornerRadius": 3}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.cornerRadius == 3)
+        #expect(decoded.keyColor == BuiltInThemes.darkGold.keyColor)
+        #expect(decoded.boardSurface == .glass)
     }
 
     @Test func deleteClearsTheSlotsThatSelectedTheTheme() throws {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.darkGold
         theme.id = "user-selected"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         defaults.set(theme.id, forKey: SettingsKey.selectedThemeLight.rawValue)
         defaults.set(theme.id, forKey: SettingsKey.selectedThemeDark.rawValue)
 
@@ -803,7 +884,7 @@ struct ThemeEditingTests {
         var theme = BuiltInThemes.darkGold
         theme.id = "user-1"
         theme.name = "First"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.name) == ["First"])
 
         // Written the way the other process would: straight into defaults,
@@ -824,7 +905,7 @@ struct ThemeEditingTests {
 
         var theme = BuiltInThemes.darkGold
         theme.id = "user-new"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
 
         // A newer archive reads as "no themes" on purpose; writing this
         // build's list over it would delete every theme that guard protects.
@@ -835,9 +916,9 @@ struct ThemeEditingTests {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.classic
         theme.id = "user-1"
-        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(ThemeStore.saveTheme(theme, defaults: defaults))
         defaults.set(Data(#"{"schemaVersion": 99, "themes": []}"#.utf8), forKey: SettingsKey.userThemes.rawValue)
-        #expect(!ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(!ThemeStore.saveTheme(theme, defaults: defaults))
     }
 
     @Test(arguments: [#"{"schemaVersion": "2", "themes": []}"#, #"{"themes": {}}"#, "garbage"])
@@ -847,11 +928,11 @@ struct ThemeEditingTests {
         defaults.set(original, forKey: SettingsKey.userThemes.rawValue)
         var theme = BuiltInThemes.classic
         theme.id = "user-1"
-        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(ThemeStore.saveTheme(theme, defaults: defaults))
         #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.id) == ["user-1"])
         // A readable archive is never backed up over the rescued one.
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
     }
 
@@ -859,7 +940,7 @@ struct ThemeEditingTests {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.darkGold
         theme.id = "user-doomed"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         defaults.set("dark-gold", forKey: SettingsKey.selectedThemeLight.rawValue)
 
         ThemeStore.deleteUserTheme(id: theme.id, defaults: defaults)

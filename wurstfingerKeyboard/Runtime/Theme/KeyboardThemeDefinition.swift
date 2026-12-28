@@ -273,7 +273,8 @@ extension ThemeColor {
 }
 
 /// Tolerant, stable persistence: explicit keys, and every field except
-/// id/name and the optional roles falls back to its Classic value, so a
+/// id/name and the optional roles falls back to its Classic value — for a
+/// customized built-in, to its own original value — so a
 /// theme written by another app version — with additional fields, unknown enum
 /// cases, or a role it stores differently — still decodes.
 /// `keyBorder` and the two utility key colors are optional — an absent or
@@ -293,7 +294,6 @@ extension KeyboardThemeDefinition: Codable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let fallback = BuiltInThemes.classic
         let legacy = LegacySurfaces(decoder: decoder)
         // Only id and name may fail the decode. Everything else reads through
         // `decodeIfReadable`, which degrades a malformed value the same way a
@@ -303,6 +303,10 @@ extension KeyboardThemeDefinition: Codable {
         // unreadable field would cost the user every color in the theme,
         // permanently.
         id = try container.decode(String.self, forKey: .id)
+        // A customized built-in falls back to its own original: a required role
+        // added after it was stored then takes the look that theme ships with.
+        // The optional roles stay nil, because absent also means switched off.
+        let fallback = BuiltInThemes.theme(id: id) ?? BuiltInThemes.classic
         name = try container.decode(String.self, forKey: .name)
         boardSurface = container.decodeIfReadable(BoardSurfaceStyle.self, forKey: .boardSurface)
             ?? legacy.boardSurface ?? fallback.boardSurface

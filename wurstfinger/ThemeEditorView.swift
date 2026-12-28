@@ -2,7 +2,7 @@
 //  ThemeEditorView.swift
 //  wurstfinger
 //
-//  Edits a single user theme: name, the two surfaces, label colors, and the
+//  Edits a single theme: name (user themes only), the two surfaces, label colors, and the
 //  gesture-trail color. Works on a local copy and calls back on Save/Delete,
 //  so the gallery owns persistence. The live preview is the real keyboard
 //  renderer, driven by the working copy through `themeOverride`.
@@ -150,10 +150,13 @@ struct ThemeEditorView: View {
                     // hides the live preview, which is the one thing this
                     // screen exists to show. A duplicate arrives with a usable
                     // name already, so naming is a choice, not a gate.
-                    Section("Name") {
-                        TextField("Theme name", text: $theme.name)
-                            .focused($isNameFocused)
-                            .submitLabel(.done)
+                    // A built-in keeps its localized name.
+                    if !theme.isBuiltIn {
+                        Section("Name") {
+                            TextField("Theme name", text: $theme.name)
+                                .focused($isNameFocused)
+                                .submitLabel(.done)
+                        }
                     }
 
                     separateColorsSection
@@ -164,7 +167,11 @@ struct ThemeEditorView: View {
                     backgroundSection
                     labelsSection
                     gestureTrailSection
-                    deleteSection
+                    if theme.isCustomized {
+                        restoreSection
+                    } else if !theme.isBuiltIn {
+                        deleteSection
+                    }
                 }
                 .scrollDismissesKeyboard(.immediately)
             }
@@ -174,7 +181,7 @@ struct ThemeEditorView: View {
             // title between Cancel and Save, which "Edit Theme" does not in
             // every language, and it says *which* theme rather than repeating
             // what the sheet obviously is.
-            .navigationTitle(isNewTheme ? Text("New Theme") : Text(theme.name))
+            .navigationTitle(isNewTheme ? Text("New Theme") : Text(theme.displayName))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -489,6 +496,32 @@ struct ThemeEditorView: View {
         } footer: {
             Text("The trail switch applies to all themes, right away.")
         }
+    }
+
+    /// Puts the built-in's original into the working copy, so the preview shows
+    /// it and Cancel still brings the customized version back. That is why it
+    /// asks no question, unlike the gallery's entry.
+    private var restoreSection: some View {
+        Section {
+            Button {
+                restoreOriginal()
+            } label: {
+                Label("Restore Default", systemImage: "arrow.counterclockwise")
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func restoreOriginal() {
+        guard let original = BuiltInThemes.theme(id: theme.id) else { return }
+        theme = original
+        hasSeparateColors = original.hasSeparateAppearanceColors
+        // None of these may bring a discarded color back.
+        themeBeforeMerge = nil
+        previousKeyBorder = nil
+        previousUtilityKeyColor = nil
+        previousUtilityKeyColorAlternate = nil
+        wereUtilityKeysAlternating = false
     }
 
     /// Absent while the theme is new — there is nothing persisted to delete,
