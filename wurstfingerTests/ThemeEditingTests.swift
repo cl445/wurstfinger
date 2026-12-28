@@ -552,6 +552,19 @@ struct UtilityKeyColorToggleTests {
         #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == theme.resolved().keyColor)
     }
 
+    /// An unreadable key color renders as Classic's. Copied as it is, it would
+    /// take a second color picked later down with it on the next decode.
+    @Test func theOwnColorNeverStartsUnreadable() throws {
+        var theme = BuiltInThemes.classic
+        theme.keyColor = .fixed(hex: "garbage")
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == BuiltInThemes.classic.keyColor)
+
+        theme.setUtilityKeyColorAlternate(true, previousColor: .fixed(hex: "#8A8D91"))
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme))
+        #expect(decoded.utilityKeyColorAlternate == .fixed(hex: "#8A8D91"))
+    }
+
     @Test func switchingTheOwnColorOffTakesTheSecondWithIt() {
         var theme = BuiltInThemes.darkGold
         theme.setUtilityKeyColor(true)

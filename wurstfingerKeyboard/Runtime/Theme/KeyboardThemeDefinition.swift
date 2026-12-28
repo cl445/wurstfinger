@@ -135,7 +135,8 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
             utilityKeyColorAlternate = nil
             return
         }
-        utilityKeyColor = utilityKeyColor ?? previousColor?.merged(ifIn: colorScheme) ?? keyColor
+        let shownKeyColor = keyColor.resolvedColor() == nil ? BuiltInThemes.classic.keyColor : keyColor
+        utilityKeyColor = utilityKeyColor ?? previousColor?.merged(ifIn: colorScheme) ?? shownKeyColor
     }
 
     /// Lets every other utility key take a second color, or not. Has no effect
@@ -298,10 +299,13 @@ extension KeyboardThemeDefinition: Codable {
             ?? legacy.keyColor ?? fallback.keyColor
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
+        // A color that does not resolve counts as absent. Otherwise the editor
+        // would show it as switched on and offer a second color to go with it.
         utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
-        // Without a readable first color there is nothing to alternate with, and the
+            .flatMap { $0.resolvedColor() == nil ? nil : $0 }
+        // Without a first color there is nothing to alternate with, and the
         // editor would show a second color it offers no switch for.
-        utilityKeyColorAlternate = utilityKeyColor?.resolvedColor() == nil
+        utilityKeyColorAlternate = utilityKeyColor == nil
             ? nil
             : container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColorAlternate)
         keyBorder = container.decodeIfReadable(ThemeColor.self, forKey: .keyBorder)

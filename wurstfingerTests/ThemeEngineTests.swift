@@ -152,7 +152,7 @@ struct ThemeCodableTests {
          "utilityKeyColorAlternate": {"type": "fixed", "hex": "#8A8D91"}}
         """#.utf8)
         let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
-        #expect(decoded.utilityKeyColor?.resolvedColor() == nil)
+        #expect(decoded.utilityKeyColor == nil)
         #expect(decoded.utilityKeyColorAlternate == nil)
     }
 
