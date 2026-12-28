@@ -728,18 +728,47 @@ struct ThemeColorReplacementTests {
         #expect(restored.utilityKeyColorAlternate == nil)
     }
 
-    /// Switched on for the first time while merged, a utility key color starts
-    /// as the merged key color and follows it back to both sides.
-    @Test func aColorSwitchedOnWhileMergedGetsBothSides() {
-        var original = BuiltInThemes.classic
-        original.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
-        original.utilityKeyColor = original.keyColor
+    /// Switched on for the first time while merged, the utility key colors
+    /// start as the merged key color and follow it back to both sides.
+    @Test func colorsFirstSwitchedOnWhileMergedGetBothSides() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.keyColor = pair
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: nil, utilityKeyColor: nil, utilityKeyColorAlternate: nil
+        )
 
-        var merged = original.mergingAppearanceColors(in: .light)
-        merged.setUtilityKeyColor(false)
+        var merged = theme.mergingAppearanceColors(in: .light)
         merged.setUtilityKeyColor(true, mergedIn: .light)
+        merged.setUtilityKeyColorAlternate(true, mergedIn: .light)
         #expect(merged.utilityKeyColor == .fixed(hex: "#FFFFFF"))
-        #expect(merged.restoringAppearanceColors(of: original, mergedIn: .light) == original)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .light)
+        #expect(restored.utilityKeyColor == pair)
+        #expect(restored.utilityKeyColorAlternate == pair)
+        #expect(restored.keyBorder == nil)
+    }
+
+    /// Switched off before the merge and back on during it, a color comes back
+    /// with both sides of the pair it had.
+    @Test func colorsSwitchedBackOnWhileMergedGetBothSidesBack() {
+        let border = ThemeColor.adaptive(light: "#111111", dark: "#222222")
+        let first = ThemeColor.adaptive(light: "#333333", dark: "#444444")
+        let second = ThemeColor.adaptive(light: "#555555", dark: "#666666")
+        let theme = BuiltInThemes.classic
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: border, utilityKeyColor: first, utilityKeyColorAlternate: second
+        )
+
+        var merged = theme.mergingAppearanceColors(in: .dark)
+        merged.setKeyBorder(true, previousColor: border, mergedIn: .dark)
+        merged.setUtilityKeyColor(true, previousColor: first, mergedIn: .dark)
+        merged.setUtilityKeyColorAlternate(true, previousColor: second, mergedIn: .dark)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.keyBorder == border)
+        #expect(restored.utilityKeyColor == first)
+        #expect(restored.utilityKeyColorAlternate == second)
     }
 
     @Test func aColorPickedWhileMergedStaysAsPicked() {

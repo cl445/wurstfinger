@@ -300,14 +300,11 @@ struct ThemeEditorView: View {
     private func setSeparateColors(_ isOn: Bool) {
         hasSeparateColors = isOn
         if !isOn {
-            // Switched-off colors count too: switched back on, they are
-            // reduced like the visible ones. Without a previous color they
-            // start from the ones `setUtilityKeyColor` and its counterpart take.
-            var original = theme
-            original.keyBorder = theme.keyBorder ?? previousKeyBorder
-            original.utilityKeyColor = theme.utilityKeyColor ?? previousUtilityKeyColor ?? theme.keyColor
-            original.utilityKeyColorAlternate = theme.utilityKeyColorAlternate
-                ?? previousUtilityKeyColorAlternate ?? original.utilityKeyColor
+            let original = theme.fillingSwitchedOffColors(
+                keyBorder: previousKeyBorder,
+                utilityKeyColor: previousUtilityKeyColor,
+                utilityKeyColorAlternate: previousUtilityKeyColorAlternate
+            )
             themeBeforeMerge = (original, editedAppearance)
             theme = theme.mergingAppearanceColors(in: editedAppearance)
         } else if let before = themeBeforeMerge {

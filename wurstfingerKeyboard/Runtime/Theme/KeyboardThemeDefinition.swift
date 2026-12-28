@@ -188,6 +188,25 @@ extension KeyboardThemeDefinition {
         mappingColors { $0.merged(in: colorScheme) }
     }
 
+    /// The theme with every switched-off color set to what switching it on
+    /// would start from: the previous color passed in, or else the one
+    /// `setUtilityKeyColor` and `setUtilityKeyColorAlternate` take.
+    ///
+    /// The `original` for `restoringAppearanceColors(of:mergedIn:)`, so that a
+    /// color switched on after the merge gets both sides back as well.
+    func fillingSwitchedOffColors(
+        keyBorder previousKeyBorder: ThemeColor?,
+        utilityKeyColor previousUtilityKeyColor: ThemeColor?,
+        utilityKeyColorAlternate previousUtilityKeyColorAlternate: ThemeColor?
+    ) -> KeyboardThemeDefinition {
+        var filled = self
+        filled.keyBorder = keyBorder ?? previousKeyBorder
+        filled.utilityKeyColor = utilityKeyColor ?? previousUtilityKeyColor ?? keyColor
+        filled.utilityKeyColorAlternate = utilityKeyColorAlternate
+            ?? previousUtilityKeyColorAlternate ?? filled.utilityKeyColor
+        return filled
+    }
+
     /// Undoes `mergingAppearanceColors(in:)` for every color that was not
     /// changed since: `original` is the theme the merge started from.
     func restoringAppearanceColors(
