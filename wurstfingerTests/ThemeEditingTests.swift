@@ -728,6 +728,20 @@ struct ThemeColorReplacementTests {
         #expect(restored.utilityKeyColorAlternate == nil)
     }
 
+    /// Switched on for the first time while merged, a utility key color starts
+    /// as the merged key color and follows it back to both sides.
+    @Test func aColorSwitchedOnWhileMergedGetsBothSides() {
+        var original = BuiltInThemes.classic
+        original.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
+        original.utilityKeyColor = original.keyColor
+
+        var merged = original.mergingAppearanceColors(in: .light)
+        merged.setUtilityKeyColor(false)
+        merged.setUtilityKeyColor(true, mergedIn: .light)
+        #expect(merged.utilityKeyColor == .fixed(hex: "#FFFFFF"))
+        #expect(merged.restoringAppearanceColors(of: original, mergedIn: .light) == original)
+    }
+
     @Test func aColorPickedWhileMergedStaysAsPicked() {
         let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
         let picked = ThemeColor.fixed(hex: "#777777")
