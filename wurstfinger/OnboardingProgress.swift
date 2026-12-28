@@ -25,7 +25,7 @@ enum OnboardingProgress {
     ///
     /// Under the UI-test isolation argument it follows `SharedDefaults.store`
     /// into the throwaway suite instead. The checklist is the one screen a UI
-    /// test drives by tapping persisted state (`OnboardingView` binds the three
+    /// test drives by tapping persisted state (`OnboardingContentView` binds the three
     /// steps straight to these keys), and `continueAfterFailure = false` means
     /// a failure between the tick and the untick never reaches a restore step —
     /// so without the redirect the tester keeps a ticked checkbox in their real
@@ -36,6 +36,15 @@ enum OnboardingProgress {
 
     /// The app's own defaults, or the isolated suite under a UI test.
     static let store: UserDefaults = resolvedStore(arguments: ProcessInfo.processInfo.arguments)
+
+    /// Whether the app should still point the user to the setup.
+    ///
+    /// Only enabling the keyboard counts: Full Access is optional. A Full
+    /// Access report proves the keyboard has run, but without Full Access the
+    /// extension cannot report anything, so the user's own tick decides then.
+    static func isSetupNeeded(isMarkedInstalled: Bool, fullAccessStatus: FullAccessStatus) -> Bool {
+        !isMarkedInstalled && fullAccessStatus == .probablyOff
+    }
 
     /// Moves checklist state written by earlier versions out of the shared
     /// app-group container — without it, an updating user's ticked steps would
