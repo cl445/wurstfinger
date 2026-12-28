@@ -11,7 +11,7 @@ import SwiftUI
 enum AppStoreScreenshotScene: String {
     /// One keyboard under a mock chat.
     case chat
-    /// The built-in themes.
+    /// A selection of the built-in themes.
     case themes
     /// Layouts in different scripts.
     case languages

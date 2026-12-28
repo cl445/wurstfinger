@@ -3,8 +3,8 @@
 //  Wurstfinger
 //
 //  The persisted description of a keyboard theme. A theme is data, not a
-//  code path: built-ins (Classic, Liquid Glass, Gold) and user themes
-//  all render through the same resolver.
+//  code path: built-ins and user themes all render through the same
+//  resolver.
 //
 
 import Foundation
