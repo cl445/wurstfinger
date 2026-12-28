@@ -139,7 +139,8 @@ struct KeyboardThemeDefinition: Identifiable, Equatable {
             utilityKeyColorAlternate = nil
             return
         }
-        utilityKeyColor = utilityKeyColor ?? previousColor?.merged(ifIn: colorScheme) ?? keyColor
+        let shownKeyColor = keyColor.resolvedColor() == nil ? BuiltInThemes.classic.keyColor : keyColor
+        utilityKeyColor = utilityKeyColor ?? previousColor?.merged(ifIn: colorScheme) ?? shownKeyColor
     }
 
     /// Lets every other utility key take a second color, or not. Has no effect
@@ -189,6 +190,25 @@ extension KeyboardThemeDefinition {
     /// `colorScheme`, so one color serves both appearances again.
     func mergingAppearanceColors(in colorScheme: ColorScheme) -> KeyboardThemeDefinition {
         mappingColors { $0.merged(in: colorScheme) }
+    }
+
+    /// The theme with every switched-off color set to what switching it on
+    /// would start from: the previous color passed in, or else the one
+    /// `setUtilityKeyColor` and `setUtilityKeyColorAlternate` take.
+    ///
+    /// The `original` for `restoringAppearanceColors(of:mergedIn:)`, so that a
+    /// color switched on after the merge gets both sides back as well.
+    func fillingSwitchedOffColors(
+        keyBorder previousKeyBorder: ThemeColor?,
+        utilityKeyColor previousUtilityKeyColor: ThemeColor?,
+        utilityKeyColorAlternate previousUtilityKeyColorAlternate: ThemeColor?
+    ) -> KeyboardThemeDefinition {
+        var filled = self
+        filled.keyBorder = keyBorder ?? previousKeyBorder
+        filled.utilityKeyColor = utilityKeyColor ?? previousUtilityKeyColor ?? keyColor
+        filled.utilityKeyColorAlternate = utilityKeyColorAlternate
+            ?? previousUtilityKeyColorAlternate ?? filled.utilityKeyColor
+        return filled
     }
 
     /// Undoes `mergingAppearanceColors(in:)` for every color that was not
@@ -243,6 +263,13 @@ extension ThemeColor {
         return frozen(in: colorScheme)
     }
 
+    /// Undoes `merged(in:)` unless the color was changed since: `original` is
+    /// the color the merge started from.
+    func restored(to original: ThemeColor?, mergedIn colorScheme: ColorScheme) -> ThemeColor {
+        guard let original, self == original.merged(in: colorScheme) else { return self }
+        return original
+    }
+
     /// `merged(in:)` for an optional appearance; nil leaves the color as it is.
     fileprivate func merged(ifIn colorScheme: ColorScheme?) -> ThemeColor {
         colorScheme.map(merged(in:)) ?? self
@@ -295,7 +322,10 @@ extension KeyboardThemeDefinition: Codable {
             ?? legacy.keyColor ?? fallback.keyColor
         keyColorActive = container.decodeIfReadable(ThemeColor.self, forKey: .keyColorActive)
             ?? legacy.keyColorActive ?? fallback.keyColorActive
+        // A color that does not resolve counts as absent. Otherwise the editor
+        // would show it as switched on and offer a second color to go with it.
         utilityKeyColor = container.decodeIfReadable(ThemeColor.self, forKey: .utilityKeyColor)
+            .flatMap { $0.resolvedColor() == nil ? nil : $0 }
         // Without a first color there is nothing to alternate with, and the
         // editor would show a second color it offers no switch for.
         utilityKeyColorAlternate = utilityKeyColor == nil

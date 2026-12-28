@@ -114,9 +114,11 @@ struct ThemeEditorView: View {
     }
 
     /// The appearance a restored color is reduced to, nil while light and dark
-    /// keep their own.
+    /// keep their own. The one the merge used, like every other color shows,
+    /// even if the preview has switched since; `restoringAppearanceColors` would
+    /// take any other value for a pick.
     private var mergedAppearance: ColorScheme? {
-        hasSeparateColors ? nil : editedAppearance
+        hasSeparateColors ? nil : themeBeforeMerge?.appearance ?? editedAppearance
     }
 
     private var hasUnsavedChanges: Bool {
@@ -305,10 +307,21 @@ struct ThemeEditorView: View {
     private func setSeparateColors(_ isOn: Bool) {
         hasSeparateColors = isOn
         if !isOn {
-            themeBeforeMerge = (theme, editedAppearance)
+            let original = theme.fillingSwitchedOffColors(
+                keyBorder: previousKeyBorder,
+                utilityKeyColor: previousUtilityKeyColor,
+                utilityKeyColorAlternate: previousUtilityKeyColorAlternate
+            )
+            themeBeforeMerge = (original, editedAppearance)
             theme = theme.mergingAppearanceColors(in: editedAppearance)
         } else if let before = themeBeforeMerge {
             theme = theme.restoringAppearanceColors(of: before.theme, mergedIn: before.appearance)
+            previousKeyBorder = previousKeyBorder?
+                .restored(to: before.theme.keyBorder, mergedIn: before.appearance)
+            previousUtilityKeyColor = previousUtilityKeyColor?
+                .restored(to: before.theme.utilityKeyColor, mergedIn: before.appearance)
+            previousUtilityKeyColorAlternate = previousUtilityKeyColorAlternate?
+                .restored(to: before.theme.utilityKeyColorAlternate, mergedIn: before.appearance)
             themeBeforeMerge = nil
         }
     }

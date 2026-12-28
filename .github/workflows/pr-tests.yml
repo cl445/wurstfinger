@@ -98,31 +98,6 @@ jobs:
         with:
           globs: "**/*.md"
 
-  dead-code:
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # 3.8.0 is the last open-source release: the repository is archived and
-      # the Homebrew formula is disabled from 2027-08-12. The pinned binary does
-      # not depend on either, but a Swift version it cannot read will need a
-      # replacement.
-      - name: Install Periphery
-        env:
-          PERIPHERY_VERSION: 3.8.0
-          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
-        run: |
-          mkdir -p "$RUNNER_TEMP/periphery"
-          cd "$RUNNER_TEMP/periphery"
-          curl -fsSL --retry 3 -o periphery.zip "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
-          echo "${PERIPHERY_SHA256}  periphery.zip" | shasum -a 256 --check
-          unzip -q periphery.zip
-
-      - name: Scan for Dead Code
-        run: '"$RUNNER_TEMP/periphery/periphery" scan --disable-update-check'
-
   test:
     runs-on: macos-latest
 
@@ -152,18 +127,58 @@ jobs:
           xcrun simctl boot "$SIMULATOR_ID" || true
           xcrun simctl bootstatus "$SIMULATOR_ID"
 
-      - name: Build and Run Tests
+      # The index store is what Periphery reads further down.
+      - name: Build for Testing
+        id: build
         timeout-minutes: 30
         run: |
-          set -o pipefail && xcodebuild test \
+          set -o pipefail && xcodebuild build-for-testing \
             -scheme Wurstfinger \
             -project Wurstfinger.xcodeproj \
             -destination 'platform=iOS Simulator,id=${{ steps.sim.outputs.simulator_id }}' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            COMPILER_INDEX_STORE_ENABLE=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcpretty --color
+
+      - name: Run Tests
+        timeout-minutes: 30
+        run: |
+          set -o pipefail && xcodebuild test-without-building \
+            -scheme Wurstfinger \
+            -project Wurstfinger.xcodeproj \
+            -destination 'platform=iOS Simulator,id=${{ steps.sim.outputs.simulator_id }}' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -only-testing:WurstfingerTests \
             -parallel-testing-enabled NO \
             -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
             | xcpretty --color --report html --output TestResults.html
+
+      # Periphery needs a full Xcode build, so it reuses the one above instead
+      # of taking a second macOS runner. It also runs when a test fails, but not
+      # on an incomplete build.
+      #
+      # 3.8.0 is the last open-source release: the repository is archived and
+      # the Homebrew formula is disabled from 2027-08-12. The pinned binary does
+      # not depend on either, but a Swift version it cannot read will need a
+      # replacement.
+      - name: Install Periphery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          PERIPHERY_VERSION: 3.8.0
+          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
+        run: |
+          mkdir -p "$RUNNER_TEMP/periphery"
+          cd "$RUNNER_TEMP/periphery"
+          curl -fsSL --retry 3 -o periphery.zip "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
+          echo "${PERIPHERY_SHA256}  periphery.zip" | shasum -a 256 --check
+          unzip -q periphery.zip
+
+      - name: Scan for Dead Code
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          "$RUNNER_TEMP/periphery/periphery" scan --disable-update-check --skip-build \
+            --index-store-path "$RUNNER_TEMP/DerivedData/Index.noindex/DataStore"
 
       - name: Upload Test Results
         if: always()
