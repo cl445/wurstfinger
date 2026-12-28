@@ -91,7 +91,7 @@ struct KeyboardShowcaseView: View {
     }
 
     /// Explicit theme injection for screenshots: FORCE_THEME names a theme id
-    /// ("classic", "liquid-glass", "dark-gold"). Defaults to the default theme so
+    /// ("classic", "liquid-glass", "dark-gold", "black-yellow"). Defaults to the default theme so
     /// leftover simulator state can never recolor screenshot output.
     private let forcedTheme: KeyboardThemeDefinition = ProcessInfo.processInfo
         .environment["FORCE_THEME"]

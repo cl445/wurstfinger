@@ -16,7 +16,8 @@ import SwiftUI
 enum ThemeStore {
     // MARK: - Persistence Format
 
-    /// Envelope around persisted user themes. `schemaVersion` starts at 1;
+    /// Envelope around the persisted themes: the user's own, and the built-ins
+    /// the user has customized, stored under the built-in's id. `schemaVersion` starts at 1;
     /// this format doubles as the future export wire format, so encode with
     /// sorted keys and decode tolerantly.
     struct Archive: Equatable {
@@ -42,13 +43,9 @@ enum ThemeStore {
     private static let cacheLock = NSLock()
     private nonisolated(unsafe) static var decodedArchive: (data: Data, themes: [KeyboardThemeDefinition])?
 
-    /// Decodes the archive from defaults. Lossy on purpose: a corrupt entry
-    /// is skipped instead of destroying all user themes, and entries claiming
-    /// a built-in id are dropped (built-in status is derived, never trusted).
-    ///
-    /// Called from render paths — the gallery list, and the keyboard's own root
-    /// view whenever a slot names a user theme — so repeated calls with
-    /// unchanged defaults must not re-decode.
+    /// The user's own themes. Lossy on purpose: a corrupt entry is skipped
+    /// instead of destroying all user themes. Customized built-ins are left out,
+    /// see `includedThemes(from:)`.
     static func userThemes(defaults: UserDefaults = SharedDefaults.store) -> [KeyboardThemeDefinition] {
         userThemes(from: defaults.data(forKey: SettingsKey.userThemes.rawValue))
     }
@@ -56,6 +53,28 @@ enum ThemeStore {
     /// Same, for a view that already observes the archive's bytes through
     /// `@AppStorage` — which is what makes it follow edits.
     static func userThemes(from data: Data?) -> [KeyboardThemeDefinition] {
+        storedThemes(from: data).filter { !$0.isBuiltIn }
+    }
+
+    /// The built-ins in their fixed order, each as the user customized it.
+    static func includedThemes(from data: Data?) -> [KeyboardThemeDefinition] {
+        let stored = storedThemes(from: data)
+        return BuiltInThemes.all.map { builtIn in
+            stored.first { $0.id == builtIn.id } ?? builtIn
+        }
+    }
+
+    private static func storedThemes(defaults: UserDefaults) -> [KeyboardThemeDefinition] {
+        storedThemes(from: defaults.data(forKey: SettingsKey.userThemes.rawValue))
+    }
+
+    /// Everything in the archive, customized built-ins included. Every write
+    /// starts from this list, or it would drop the entries it does not show.
+    ///
+    /// Called from render paths — the gallery list, and the keyboard's own root
+    /// view through `theme(id:defaults:)` — so repeated calls with unchanged
+    /// defaults must not re-decode.
+    private static func storedThemes(from data: Data?) -> [KeyboardThemeDefinition] {
         guard let data else { return [] }
         cacheLock.lock()
         defer { cacheLock.unlock() }
@@ -69,8 +88,7 @@ enum ThemeStore {
     }
 
     /// Writes the archive and returns whether it did. It refuses when defaults
-    /// already hold one from a schema
-    /// this build does not understand. Such a blob reads as "no themes"
+    /// already hold one from a schema this build does not understand. Such a blob reads as "no themes"
     /// (`Archive.init(from:)`), so writing this build's list over it would
     /// delete exactly the themes that read-side guard is protecting. The two
     /// guards only work as a pair.
@@ -79,7 +97,7 @@ enum ThemeStore {
     /// refusing there would lock the user out of saving for good. Its bytes are
     /// set aside under `userThemesBackup` instead.
     @discardableResult
-    static func writeUserThemes(
+    static func writeThemes(
         _ themes: [KeyboardThemeDefinition],
         defaults: UserDefaults = SharedDefaults.store
     ) -> Bool {
@@ -107,13 +125,11 @@ enum ThemeStore {
 
     // MARK: - Lookup
 
-    /// Built-ins never touch the user-theme blob, so the common case decodes
-    /// nothing on extension launch.
+    /// The stored theme with this id, which for a built-in is the user's
+    /// customized version, else the built-in itself. Without an archive nothing
+    /// is decoded on extension launch.
     static func theme(id: String, defaults: UserDefaults = SharedDefaults.store) -> KeyboardThemeDefinition? {
-        if let builtIn = BuiltInThemes.theme(id: id) {
-            return builtIn
-        }
-        return userThemes(defaults: defaults).first { $0.id == id }
+        storedThemes(defaults: defaults).first { $0.id == id } ?? BuiltInThemes.theme(id: id)
     }
 
     /// Resolves the theme for the given appearance from the two stored
@@ -161,13 +177,15 @@ enum ThemeStore {
         for colorScheme: ColorScheme,
         lookup: (String) -> KeyboardThemeDefinition?
     ) -> KeyboardThemeDefinition {
-        let lightId = lightId ?? BuiltInThemes.defaultTheme.id
+        let defaultId = BuiltInThemes.defaultTheme.id
+        let lightId = lightId ?? defaultId
+        // The default is looked up too: the user may have customized it.
         guard hasSeparateDarkTheme else {
-            return lookup(lightId) ?? BuiltInThemes.defaultTheme
+            return lookup(lightId) ?? lookup(defaultId) ?? BuiltInThemes.defaultTheme
         }
         let darkId = darkId ?? lightId
         let (primary, secondary) = colorScheme == .dark ? (darkId, lightId) : (lightId, darkId)
-        return lookup(primary) ?? lookup(secondary) ?? BuiltInThemes.defaultTheme
+        return lookup(primary) ?? lookup(secondary) ?? lookup(defaultId) ?? BuiltInThemes.defaultTheme
     }
 
     /// The theme for the given appearance, reading both assignments and the
@@ -223,13 +241,16 @@ enum ThemeStore {
         return String(format: String(localized: "%@ Copy %lld"), base, index)
     }
 
-    /// Replaces the theme with the same id, or appends it. Built-in ids are
-    /// rejected (they can never become user themes).
+    /// Replaces the theme with the same id, or appends it. A built-in that
+    /// equals its original is removed instead: it is not customized, and a
+    /// stored copy would keep it from following a later app version.
     static func upsert(
         _ theme: KeyboardThemeDefinition,
         into list: [KeyboardThemeDefinition]
     ) -> [KeyboardThemeDefinition] {
-        guard !BuiltInThemes.ids.contains(theme.id) else { return list }
+        if theme.isBuiltIn, !theme.isCustomized {
+            return list.filter { $0.id != theme.id }
+        }
         var list = list
         if let index = list.firstIndex(where: { $0.id == theme.id }) {
             list[index] = theme
@@ -239,14 +260,21 @@ enum ThemeStore {
         return list
     }
 
-    /// Inserts or updates a user theme in defaults. Returns whether it was
-    /// stored, see `writeUserThemes(_:defaults:)`.
+    /// Stores a user theme or a customized built-in. Returns whether it did,
+    /// see `writeThemes(_:defaults:)`.
     @discardableResult
-    static func saveUserTheme(
+    static func saveTheme(
         _ theme: KeyboardThemeDefinition,
         defaults: UserDefaults = SharedDefaults.store
     ) -> Bool {
-        writeUserThemes(upsert(theme, into: userThemes(defaults: defaults)), defaults: defaults)
+        writeThemes(upsert(theme, into: storedThemes(defaults: defaults)), defaults: defaults)
+    }
+
+    /// Drops the user's customized version of a built-in. Slots that select the
+    /// theme keep doing so and show the original again.
+    static func restoreBuiltInTheme(id: String, defaults: UserDefaults = SharedDefaults.store) {
+        guard BuiltInThemes.ids.contains(id) else { return }
+        writeThemes(storedThemes(defaults: defaults).filter { $0.id != id }, defaults: defaults)
     }
 
     /// Removes a user theme and every slot's reference to it, so a deleted
@@ -255,7 +283,7 @@ enum ThemeStore {
     /// slot may be out of use, and the default would then turn up as a dark theme
     /// nobody chose once the split is switched on again.
     static func deleteUserTheme(id: String, defaults: UserDefaults = SharedDefaults.store) {
-        writeUserThemes(userThemes(defaults: defaults).filter { $0.id != id }, defaults: defaults)
+        writeThemes(storedThemes(defaults: defaults).filter { $0.id != id }, defaults: defaults)
         if defaults.string(forKey: SettingsKey.selectedThemeLight.rawValue) == id {
             defaults.set(BuiltInThemes.defaultTheme.id, forKey: SettingsKey.selectedThemeLight.rawValue)
         }
@@ -370,14 +398,14 @@ extension ThemeStore.Archive: Codable {
         // meanings. Decoding it field by field would yield a plausible but
         // wrong theme, so drop the themes wholesale instead. What keeps the
         // originals safe is the matching write guard in
-        // `ThemeStore.writeUserThemes`, which refuses to overwrite the blob;
+        // `ThemeStore.writeThemes`, which refuses to overwrite the blob;
         // dropping them here alone would only hide them until the next save.
         guard schemaVersion <= Self.currentSchemaVersion else {
             themes = []
             return
         }
         let raw = try container.decodeIfPresent([FailableTheme].self, forKey: .themes) ?? []
-        themes = raw.compactMap(\.value).filter { !BuiltInThemes.ids.contains($0.id) }
+        themes = raw.compactMap(\.value)
     }
 
     func encode(to encoder: Encoder) throws {

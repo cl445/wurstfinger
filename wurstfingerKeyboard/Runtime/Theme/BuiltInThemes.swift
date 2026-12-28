@@ -71,7 +71,7 @@ enum BuiltInThemes {
         id: "dark-gold",
         name: "Gold",
         boardSurface: .glass,
-        // Painted once a copy switches the glass board off.
+        // Painted once the glass board is switched off.
         boardColor: .adaptive(light: "#DFE1E6", dark: "#252A34"),
         keySurface: .color,
         keyColor: .adaptive(light: "#FFFFFF", dark: "#333A48"),
@@ -94,12 +94,40 @@ enum BuiltInThemes {
         gestureTrail: .adaptive(light: "#8A6700A6", dark: "#D1AA05A6")
     )
 
+    /// Yellow letters on black keys beside utility keys in two grays: the
+    /// MessagEase-inspired look. One palette for light and dark mode, because
+    /// the black keys are what makes it recognizable.
+    static let blackYellow = KeyboardThemeDefinition(
+        id: "black-yellow",
+        name: "Black & Yellow",
+        boardSurface: .color,
+        // Lighter than the keys, so the gaps read as thin grid lines.
+        boardColor: .fixed(hex: "#3A3A3C"),
+        keySurface: .color,
+        keyColor: .fixed(hex: "#000000"),
+        keyColorActive: .fixed(hex: "#637529"),
+        utilityKeyColor: .fixed(hex: "#9A9DA1"),
+        utilityKeyColorAlternate: .fixed(hex: "#C8CBCD"),
+        keyBorder: nil,
+        keyBorderWidth: 0,
+        cornerRadius: 2,
+        keySpacing: 1,
+        mainLabel: .fixed(hex: "#FFF828"),
+        utilityLabel: .fixed(hex: "#2C2C2E"),
+        hintLetter: .fixed(hex: "#FFFFFFE6"),
+        hintSymbol: .fixed(hex: "#5C9BE6"),
+        // These two are only drawn on the light utility keys.
+        hintIconProminent: .fixed(hex: "#2C2C2E"),
+        hintIconSubtle: .fixed(hex: "#2C2C2E"),
+        gestureTrail: .fixed(hex: "#00FF0080")
+    )
+
     /// What a new install starts with, and what a selection naming no existing
     /// theme falls back to. A color that cannot be read falls back to Classic
     /// instead, see `KeyboardThemeDefinition.resolved()`.
     static let defaultTheme = darkGold
 
-    static let all: [KeyboardThemeDefinition] = [darkGold, classic, liquidGlass]
+    static let all: [KeyboardThemeDefinition] = [darkGold, blackYellow, classic, liquidGlass]
 
     static let ids: Set<String> = Set(all.map(\.id))
 
@@ -109,10 +137,23 @@ enum BuiltInThemes {
 }
 
 extension KeyboardThemeDefinition {
-    /// Whether this theme is compiled in. Derived from the id, never trusted
-    /// from persisted data — built-ins are not editable or deletable.
+    /// Whether this theme is compiled in, or a customized version of one that
+    /// is. Derived from the id. Built-ins can be customized but not renamed or
+    /// deleted.
     var isBuiltIn: Bool {
         BuiltInThemes.ids.contains(id)
+    }
+
+    /// Whether this is a built-in the user has changed. A border width without
+    /// a border does not count: switching the border on sets one, and it stays
+    /// behind when the border is switched off again.
+    var isCustomized: Bool {
+        guard let original = BuiltInThemes.theme(id: id) else { return false }
+        var compared = self
+        if keyBorder == nil, original.keyBorder == nil {
+            compared.keyBorderWidth = original.keyBorderWidth
+        }
+        return compared != original
     }
 
     /// Localized display name for built-ins; user themes show their stored
@@ -122,6 +163,7 @@ extension KeyboardThemeDefinition {
         case BuiltInThemes.classic.id: String(localized: "Classic")
         case BuiltInThemes.liquidGlass.id: String(localized: "Liquid Glass")
         case BuiltInThemes.darkGold.id: String(localized: "Gold")
+        case BuiltInThemes.blackYellow.id: String(localized: "Black & Yellow")
         default: name
         }
     }
@@ -132,6 +174,7 @@ extension KeyboardThemeDefinition {
         case BuiltInThemes.classic.id: String(localized: "Traditional opaque keys")
         case BuiltInThemes.liquidGlass.id: String(localized: "Transparent glass effect (iOS 26+)")
         case BuiltInThemes.darkGold.id: String(localized: "Golden letters")
+        case BuiltInThemes.blackYellow.id: String(localized: "Yellow letters, gray function keys")
         default: nil
         }
     }

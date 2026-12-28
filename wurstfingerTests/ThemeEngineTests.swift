@@ -145,6 +145,17 @@ struct ThemeCodableTests {
         #expect(decoded.keyBorderWidth == 2)
     }
 
+    @Test(arguments: [#"{"type": "fixed"}"#, #"{"type": "fixed", "hex": "garbage"}"#])
+    func aSecondUtilityKeyColorNeedsAReadableFirstOne(first: String) throws {
+        let json = Data(#"""
+        {"id": "abc", "name": "Mine", "utilityKeyColor": \#(first),
+         "utilityKeyColorAlternate": {"type": "fixed", "hex": "#8A8D91"}}
+        """#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.utilityKeyColor == nil)
+        #expect(decoded.utilityKeyColorAlternate == nil)
+    }
+
     @Test func aBorderedThemeNeverDecodesToAnInvisibleWidth() throws {
         // `KeyView.filled` only strokes for a positive width, so a stored zero
         // next to a border color would show an enabled control that draws
@@ -244,17 +255,17 @@ struct ThemeCodableTests {
     }
 
     @Test func archiveDecodingIsLossy() throws {
-        // One valid theme, one corrupt entry (id missing), one entry claiming
-        // a built-in id — only the valid one must survive.
+        // One corrupt entry (id missing) between a user theme and a customized
+        // built-in — only the corrupt one is lost.
         let json = Data("""
         {"schemaVersion": 1, "themes": [
             {"id": "user-1", "name": "Mine"},
             {"name": "Broken"},
-            {"id": "classic", "name": "Impostor"}
+            {"id": "classic", "name": "Classic"}
         ]}
         """.utf8)
         let archive = try JSONDecoder().decode(ThemeStore.Archive.self, from: json)
-        #expect(archive.themes.map(\.id) == ["user-1"])
+        #expect(archive.themes.map(\.id) == ["user-1", "classic"])
     }
 
     /// Pins the bytes the store writes: key names, value shapes and key order
@@ -270,7 +281,9 @@ struct ThemeCodableTests {
         theme.keyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
         theme.boardSurface = .color
         theme.mainLabel = .fixed(hex: "#D1AA05")
-        #expect(ThemeStore.writeUserThemes([theme], defaults: defaults))
+        theme.utilityKeyColor = .fixed(hex: "#B4B7BB")
+        theme.utilityKeyColorAlternate = .fixed(hex: "#8A8D91")
+        #expect(ThemeStore.writeThemes([theme], defaults: defaults))
 
         let stored = try #require(defaults.data(forKey: SettingsKey.userThemes.rawValue))
         let expected = [
@@ -285,9 +298,11 @@ struct ThemeCodableTests {
             ##""keyBorder":{"dark":"#FFFFFF1F","light":"#0000001F","type":"adaptive"},"keyBorderWidth":0.5"##,
             ##""keyColor":{"dark":"#000000","light":"#FFFFFF","type":"adaptive"}"##,
             ##""keyColorActive":{"dark":"#4A5468","light":"#E8DFC4","type":"adaptive"}"##,
-            ##""keySurface":"color""##,
+            ##""keySpacing":5,"keySurface":"color""##,
             ##""mainLabel":{"hex":"#D1AA05","type":"fixed"}"##,
             ##""name":"Gold""##,
+            ##""utilityKeyColor":{"hex":"#B4B7BB","type":"fixed"}"##,
+            ##""utilityKeyColorAlternate":{"hex":"#8A8D91","type":"fixed"}"##,
             ##""utilityLabel":{"dark":"#FFFFFF","light":"#333A48","type":"adaptive"}}]}"##,
         ].joined(separator: ",")
         #expect(String(bytes: stored, encoding: .utf8) == expected)
@@ -303,8 +318,9 @@ struct BuiltInThemeTests {
         #expect(BuiltInThemes.classic.id == "classic")
         #expect(BuiltInThemes.liquidGlass.id == "liquid-glass")
         #expect(BuiltInThemes.darkGold.id == "dark-gold")
-        #expect(BuiltInThemes.all.count == 3)
-        #expect(BuiltInThemes.all.map(\.id) == ["dark-gold", "classic", "liquid-glass"])
+        #expect(BuiltInThemes.blackYellow.id == "black-yellow")
+        #expect(BuiltInThemes.all.count == 4)
+        #expect(BuiltInThemes.all.map(\.id) == ["dark-gold", "black-yellow", "classic", "liquid-glass"])
     }
 
     @Test func classicHasNoBorder() {
@@ -341,6 +357,27 @@ struct BuiltInThemeTests {
         for label in [gold.mainLabel, gold.utilityLabel, gold.hintLetter] {
             let color = try #require(ThemeContrast.components(of: label, in: appearance))
             #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+        }
+    }
+
+    /// Dark and light keys share one theme here, so each label is measured
+    /// against the key it is drawn on.
+    @Test func blackYellowLabelsAreReadableOnTheirOwnKeys() throws {
+        let theme = BuiltInThemes.blackYellow
+        let utilityKeyColor = try #require(theme.utilityKeyColor)
+        let alternate = try #require(theme.utilityKeyColorAlternate)
+        let utilityLabels = [theme.utilityLabel, theme.hintIconProminent, theme.hintIconSubtle]
+        let labelsByKey: [(key: ThemeColor, labels: [ThemeColor])] = [
+            (theme.keyColor, [theme.mainLabel, theme.hintLetter, theme.hintSymbol]),
+            (utilityKeyColor, utilityLabels),
+            (alternate, utilityLabels),
+        ]
+        for (keyColor, labels) in labelsByKey {
+            let key = try #require(ThemeContrast.components(of: keyColor, in: .light))
+            for label in labels {
+                let color = try #require(ThemeContrast.components(of: label, in: .light))
+                #expect(ThemeContrast.ratio(of: color, over: key) >= 4.5)
+            }
         }
     }
 
@@ -388,6 +425,9 @@ struct ThemeGestureTrailTests {
     /// and 3.56:1 dark, Gold 3.06:1 dark. Classic's light-mode ink on
     /// a near-white key is the floor, so the bound sits just under it;
     /// Gold's own tuned 3.06:1 is pinned separately below.
+    ///
+    /// Black & Yellow reaches 4.09:1 on its letter keys. On its gray utility
+    /// keys, which this does not measure, the trail stands out by hue alone.
     @Test(arguments: [ColorScheme.light, .dark])
     func everyBuiltInTrailContrastsWithItsKeyColor(appearance: ColorScheme) throws {
         // Glass keys have no color of their own to measure against.
@@ -441,6 +481,75 @@ struct ThemeResolverTests {
         #expect(resolved.hasGlassKeys)
         #expect(resolved.boardBackground == HexColor.color(from: "#252A34"))
         #expect(!resolved.hasGlassBoard)
+    }
+
+    @Test func utilityKeysFollowTheKeyColorUntilTheyHaveTheirOwn() {
+        var theme = BuiltInThemes.darkGold
+        theme.keyColor = .fixed(hex: "#112233")
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == HexColor.color(from: "#112233"))
+
+        theme.utilityKeyColor = .fixed(hex: "#B4B7BB")
+        for keyId in [UtilitySlot.globe, UtilitySlot.symbols, UtilitySlot.delete, UtilitySlot.return, UtilitySlot.space] {
+            #expect(theme.resolved().keyColor(forKeyId: keyId) == HexColor.color(from: "#B4B7BB"))
+        }
+        #expect(theme.resolved().keyColor(forKeyId: GridSlot.center) == HexColor.color(from: "#112233"))
+
+        theme.utilityKeyColor = .fixed(hex: "garbage")
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == HexColor.color(from: "#112233"))
+    }
+
+    @Test func utilityKeysAlternateWithASecondColor() {
+        var theme = BuiltInThemes.classic
+        theme.utilityKeyColor = .fixed(hex: "#111111")
+        theme.utilityKeyColorAlternate = .fixed(hex: "#EEEEEE")
+        let resolved = theme.resolved()
+        for keyId in [UtilitySlot.globe, UtilitySlot.delete, UtilitySlot.space] {
+            #expect(resolved.keyColor(forKeyId: keyId) == HexColor.color(from: "#111111"))
+        }
+        for keyId in [UtilitySlot.symbols, UtilitySlot.return] {
+            #expect(resolved.keyColor(forKeyId: keyId) == HexColor.color(from: "#EEEEEE"))
+        }
+        #expect(resolved.keyColor(forKeyId: GridSlot.center) == resolved.keyColor)
+    }
+
+    @Test func keySpacingSurvivesStorageAndReachesTheResolvedTheme() throws {
+        var theme = BuiltInThemes.classic
+        theme.keySpacing = 1
+        let decoded = try JSONDecoder().decode(
+            KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme)
+        )
+        #expect(decoded == theme)
+        #expect(decoded.resolved().keySpacing == 1)
+    }
+
+    /// Themes saved before the spacing became part of them keep the old gap.
+    @Test(arguments: ["", #", "keySpacing": "wide""#])
+    func aThemeWithoutAReadableSpacingGetsTheDefault(field: String) throws {
+        let json = Data(#"{"id": "user-1", "name": "Mine"\#(field)}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.keySpacing == DeviceLayout.defaultKeySpacing)
+    }
+
+    @Test(arguments: [(-3.0, 0.0), (40.0, 10.0)])
+    func aStoredSpacingIsLimitedToTheAllowedRange(stored: Double, expected: Double) throws {
+        let json = Data(#"{"id": "user-1", "name": "Mine", "keySpacing": \#(stored)}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.keySpacing == expected)
+    }
+
+    @Test func utilityKeyColorsSurviveStorageAndMerging() throws {
+        var theme = BuiltInThemes.darkGold
+        theme.utilityKeyColor = .adaptive(light: "#FFFFFF", dark: "#000000")
+        theme.utilityKeyColorAlternate = .adaptive(light: "#EEEEEE", dark: "#111111")
+        let decoded = try JSONDecoder().decode(
+            KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme)
+        )
+        #expect(decoded == theme)
+
+        let merged = theme.mergingAppearanceColors(in: .dark)
+        #expect(merged.utilityKeyColor == .fixed(hex: "#000000"))
+        #expect(merged.utilityKeyColorAlternate == .fixed(hex: "#111111"))
+        #expect(merged.restoringAppearanceColors(of: theme, mergedIn: .dark) == theme)
     }
 
     @Test func unparsableHexFallsBackToClassicRole() {
@@ -660,7 +769,7 @@ struct ThemeMigrationTests {
         var theme = BuiltInThemes.darkGold
         theme.id = "user-abc"
         theme.name = "My Theme"
-        ThemeStore.writeUserThemes([theme], defaults: defaults)
+        ThemeStore.writeThemes([theme], defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults) == [theme])
         #expect(ThemeStore.theme(id: "user-abc", defaults: defaults) == theme)
     }
@@ -714,16 +823,97 @@ struct ThemeEditingTests {
         #expect(list[0].name == "Renamed")
     }
 
-    @Test func upsertRejectsBuiltInIds() {
-        let list = ThemeStore.upsert(BuiltInThemes.classic, into: [])
-        #expect(list.isEmpty)
+    @Test func onlyACustomizedBuiltInIsStored() {
+        #expect(ThemeStore.upsert(BuiltInThemes.classic, into: []).isEmpty)
+
+        var customized = BuiltInThemes.classic
+        customized.cornerRadius = 0
+        let list = ThemeStore.upsert(customized, into: [])
+        #expect(list == [customized])
+        #expect(ThemeStore.upsert(BuiltInThemes.classic, into: list).isEmpty)
+    }
+
+    @Test func aBorderSwitchedOnAndOffIsNoCustomization() {
+        var theme = BuiltInThemes.classic
+        theme.setKeyBorder(true)
+        #expect(theme.isCustomized)
+        theme.setKeyBorder(false)
+        #expect(theme.keyBorderWidth != BuiltInThemes.classic.keyBorderWidth)
+        #expect(!theme.isCustomized)
+        #expect(ThemeStore.upsert(theme, into: []).isEmpty)
+    }
+
+    @Test func anUnknownSelectionShowsTheCustomizedDefault() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.defaultTheme
+        customized.keyColor = .fixed(hex: "#123456")
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        defaults.set("gone", forKey: SettingsKey.selectedThemeLight.rawValue)
+        for hasSeparateDarkTheme in [false, true] {
+            defaults.set(hasSeparateDarkTheme, forKey: SettingsKey.hasSeparateDarkTheme.rawValue)
+            #expect(ThemeStore.selectedTheme(for: .dark, defaults: defaults) == customized)
+        }
+    }
+
+    @Test func aCustomizedBuiltInReplacesTheOriginalUntilItIsRestored() throws {
+        let defaults = try isolatedDefaults()
+        let stored = { defaults.data(forKey: SettingsKey.userThemes.rawValue) }
+        defaults.set(BuiltInThemes.classic.id, forKey: SettingsKey.selectedThemeLight.rawValue)
+        var own = BuiltInThemes.darkGold
+        own.id = "user-own"
+        ThemeStore.saveTheme(own, defaults: defaults)
+
+        var customized = BuiltInThemes.classic
+        customized.keyColor = .fixed(hex: "#123456")
+        #expect(ThemeStore.saveTheme(customized, defaults: defaults))
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults) == customized)
+        #expect(ThemeStore.includedThemes(from: stored()) == BuiltInThemes.all.map { $0.id == customized.id ? customized : $0 })
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+
+        ThemeStore.restoreBuiltInTheme(id: customized.id, defaults: defaults)
+        #expect(ThemeStore.selectedTheme(for: .light, defaults: defaults) == BuiltInThemes.classic)
+        #expect(ThemeStore.includedThemes(from: stored()) == BuiltInThemes.all)
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+    }
+
+    /// The gallery shows the two kinds in separate sections, but they share one
+    /// archive: writing one kind must not drop the other.
+    @Test func editingUserThemesKeepsCustomizedBuiltIns() throws {
+        let defaults = try isolatedDefaults()
+        var customized = BuiltInThemes.liquidGlass
+        customized.cornerRadius = 1
+        ThemeStore.saveTheme(customized, defaults: defaults)
+        var own = BuiltInThemes.classic
+        own.id = "user-own"
+
+        ThemeStore.saveTheme(own, defaults: defaults)
+        #expect(ThemeStore.theme(id: customized.id, defaults: defaults) == customized)
+        ThemeStore.deleteUserTheme(id: own.id, defaults: defaults)
+        #expect(ThemeStore.theme(id: customized.id, defaults: defaults) == customized)
+    }
+
+    @Test func restoringLeavesUserThemesAlone() throws {
+        let defaults = try isolatedDefaults()
+        var own = BuiltInThemes.classic
+        own.id = "user-own"
+        ThemeStore.saveTheme(own, defaults: defaults)
+        ThemeStore.restoreBuiltInTheme(id: own.id, defaults: defaults)
+        #expect(ThemeStore.userThemes(defaults: defaults) == [own])
+    }
+
+    @Test func aCustomizedBuiltInFallsBackToItsOwnOriginal() throws {
+        let json = Data(#"{"id": "dark-gold", "name": "Gold", "cornerRadius": 3}"#.utf8)
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: json)
+        #expect(decoded.cornerRadius == 3)
+        #expect(decoded.keyColor == BuiltInThemes.darkGold.keyColor)
+        #expect(decoded.boardSurface == .glass)
     }
 
     @Test func deleteClearsTheSlotsThatSelectedTheTheme() throws {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.darkGold
         theme.id = "user-selected"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         defaults.set(theme.id, forKey: SettingsKey.selectedThemeLight.rawValue)
         defaults.set(theme.id, forKey: SettingsKey.selectedThemeDark.rawValue)
 
@@ -744,7 +934,7 @@ struct ThemeEditingTests {
         var theme = BuiltInThemes.darkGold
         theme.id = "user-1"
         theme.name = "First"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.name) == ["First"])
 
         // Written the way the other process would: straight into defaults,
@@ -765,7 +955,7 @@ struct ThemeEditingTests {
 
         var theme = BuiltInThemes.darkGold
         theme.id = "user-new"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
 
         // A newer archive reads as "no themes" on purpose; writing this
         // build's list over it would delete every theme that guard protects.
@@ -776,9 +966,9 @@ struct ThemeEditingTests {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.classic
         theme.id = "user-1"
-        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(ThemeStore.saveTheme(theme, defaults: defaults))
         defaults.set(Data(#"{"schemaVersion": 99, "themes": []}"#.utf8), forKey: SettingsKey.userThemes.rawValue)
-        #expect(!ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(!ThemeStore.saveTheme(theme, defaults: defaults))
     }
 
     @Test(arguments: [#"{"schemaVersion": "2", "themes": []}"#, #"{"themes": {}}"#, "garbage"])
@@ -788,11 +978,11 @@ struct ThemeEditingTests {
         defaults.set(original, forKey: SettingsKey.userThemes.rawValue)
         var theme = BuiltInThemes.classic
         theme.id = "user-1"
-        #expect(ThemeStore.saveUserTheme(theme, defaults: defaults))
+        #expect(ThemeStore.saveTheme(theme, defaults: defaults))
         #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.id) == ["user-1"])
         // A readable archive is never backed up over the rescued one.
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         #expect(defaults.data(forKey: SettingsKey.userThemesBackup.rawValue) == original)
     }
 
@@ -800,7 +990,7 @@ struct ThemeEditingTests {
         let defaults = try isolatedDefaults()
         var theme = BuiltInThemes.darkGold
         theme.id = "user-doomed"
-        ThemeStore.saveUserTheme(theme, defaults: defaults)
+        ThemeStore.saveTheme(theme, defaults: defaults)
         defaults.set("dark-gold", forKey: SettingsKey.selectedThemeLight.rawValue)
 
         ThemeStore.deleteUserTheme(id: theme.id, defaults: defaults)

@@ -234,27 +234,6 @@ struct LayoutSettingsTests {
         #expect(settings.keyAspectRatio == 1.0)
     }
 
-    @Test func keySpacingIsLoadedClampedAndPersisted() {
-        let defaults = makeTestDefaults()
-        let settings = LayoutSettings(defaults: defaults, shouldPersist: true)
-        #expect(settings.keySpacing == DeviceLayout.defaultKeySpacing)
-
-        settings.keySpacing = 40
-        #expect(settings.keySpacing == 10)
-        settings.keySpacing = -3
-        #expect(settings.keySpacing == 0)
-        #expect(defaults.object(forKey: "keySpacing") as? Double == 0)
-
-        defaults.set(8.0, forKey: "keySpacing")
-        settings.reload()
-        #expect(settings.keySpacing == 8)
-        #expect(settings.resolveMetrics(columns: 4, availableWidth: 390, screenHeight: 0).keySpacing == 8)
-
-        defaults.set(Double.nan, forKey: "keySpacing")
-        settings.reload()
-        #expect(settings.keySpacing == DeviceLayout.defaultKeySpacing)
-    }
-
     @Test func widthClampedToValidRange() {
         let defaults = makeTestDefaults()
         let settings = LayoutSettings(defaults: defaults, shouldPersist: false)
@@ -322,7 +301,6 @@ struct LayoutSettingsTests {
         let settings = LayoutSettings(defaults: defaults, shouldPersist: true)
         settings.utilityColumnLeading = true
         settings.keyAspectRatio = 1.4
-        settings.keySpacing = 7
         settings.keyboardWidth = 300
         settings.keyboardHorizontalPosition = 0.2
 
@@ -330,24 +308,21 @@ struct LayoutSettingsTests {
         // and writing any of them back would show up in the store.
         defaults.removeObject(forKey: SettingsKey.utilityColumnLeading.rawValue)
         defaults.set(9.0, forKey: SettingsKey.keyAspectRatio.rawValue)
-        defaults.set(40.0, forKey: SettingsKey.keySpacing.rawValue)
         defaults.set(5000.0, forKey: SettingsKey.keyboardWidthPoints.rawValue)
         defaults.set(3.0, forKey: SettingsKey.keyboardHorizontalPosition.rawValue)
         settings.reload()
 
         #expect(settings.utilityColumnLeading == false)
         #expect(settings.keyAspectRatio == 1.62)
-        #expect(settings.keySpacing == 10)
         #expect(settings.keyboardWidth == 600)
         #expect(settings.keyboardHorizontalPosition == 1)
         #expect(defaults.object(forKey: SettingsKey.utilityColumnLeading.rawValue) == nil)
         #expect(defaults.object(forKey: SettingsKey.keyAspectRatio.rawValue) as? Double == 9)
-        #expect(defaults.object(forKey: SettingsKey.keySpacing.rawValue) as? Double == 40)
         #expect(defaults.object(forKey: SettingsKey.keyboardWidthPoints.rawValue) as? Double == 5000)
         #expect(defaults.object(forKey: SettingsKey.keyboardHorizontalPosition.rawValue) as? Double == 3)
 
-        settings.keySpacing = 6
-        #expect(defaults.object(forKey: SettingsKey.keySpacing.rawValue) as? Double == 6)
+        settings.keyboardWidth = 320
+        #expect(defaults.object(forKey: SettingsKey.keyboardWidthPoints.rawValue) as? Double == 320)
     }
 }
 

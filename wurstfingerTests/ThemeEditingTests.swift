@@ -3,7 +3,7 @@
 //  WurstfingerTests
 //
 //  The editing rules the style screen and the theme editor are built on:
-//  built-ins are immutable templates, glass is a reversible per-surface
+//  built-ins can be customized and restored, glass is a reversible per-surface
 //  switch, and a duplicate only becomes real when it is saved.
 //
 
@@ -14,12 +14,12 @@ import Testing
 // MARK: - Card affordances
 
 struct ThemeCardActionTests {
-    @Test func builtInOffersNeitherEditNorDelete() {
-        for theme in BuiltInThemes.all {
-            let actions = StyleSettingsView.cardActions(for: theme)
-            #expect(actions == [.duplicate])
-            #expect(!actions.contains(.edit))
-            #expect(!actions.contains(.delete))
+    @Test func aBuiltInOffersRestoreOnlyOnceCustomized() {
+        for original in BuiltInThemes.all {
+            #expect(StyleSettingsView.cardActions(for: original) == [.edit, .duplicate])
+            var customized = original
+            customized.cornerRadius += 1
+            #expect(StyleSettingsView.cardActions(for: customized) == [.edit, .duplicate, .restore])
         }
     }
 
@@ -35,7 +35,9 @@ struct ThemeCardActionTests {
     @Test func everyActionIsReachableFromSomeCard() {
         var userTheme = BuiltInThemes.classic
         userTheme.id = UUID().uuidString
-        let offered = Set(StyleSettingsView.cardActions(for: BuiltInThemes.classic))
+        var customized = BuiltInThemes.classic
+        customized.cornerRadius += 1
+        let offered = Set(StyleSettingsView.cardActions(for: customized))
             .union(StyleSettingsView.cardActions(for: userTheme))
         #expect(offered == Set(ThemeCardAction.allCases))
     }
@@ -175,7 +177,7 @@ struct ThemeEditingFlowTests {
         let defaults = try isolatedDefaults()
 
         let first = StyleSettingsView.editSession(duplicating: BuiltInThemes.darkGold, defaults: defaults)
-        ThemeStore.saveUserTheme(first.theme, defaults: defaults)
+        ThemeStore.saveTheme(first.theme, defaults: defaults)
         let second = StyleSettingsView.editSession(duplicating: BuiltInThemes.darkGold, defaults: defaults)
 
         #expect(first.theme.name != second.theme.name)
@@ -186,7 +188,7 @@ struct ThemeEditingFlowTests {
         let defaults = try isolatedDefaults()
         let copy = ThemeStore.duplicate(BuiltInThemes.darkGold, existing: ThemeStore.userThemes(defaults: defaults))
 
-        ThemeStore.saveUserTheme(copy, defaults: defaults)
+        ThemeStore.saveTheme(copy, defaults: defaults)
 
         #expect(ThemeStore.userThemes(defaults: defaults).map(\.id) == [copy.id])
     }
@@ -452,16 +454,17 @@ struct ThemeMiniatureTests {
 
     /// The keys plus the gaps plus the board inset have to add up to the width
     /// the card hands in, or the miniature either overflows its card or leaves
-    /// a stripe of board along one edge.
-    @Test func keysAndGapsFillTheBoardExactly() {
+    /// a stripe of board along one edge. The gap follows the theme's spacing.
+    @Test(arguments: [CGFloat(0), 1, 5, 10])
+    func keysAndGapsFillTheBoardExactly(keySpacing: CGFloat) {
         for width in stride(from: CGFloat(56), through: 320, by: 8) {
-            let side = ThemeMiniature.keySide(forBoardWidth: width)
-            let inset = width * ThemeMiniature.boardInsetFraction
-            let gap = width * ThemeMiniature.keyGapFraction
-            let used = 2 * inset + CGFloat(ThemeMiniature.columns) * side
-                + CGFloat(ThemeMiniature.columns - 1) * gap
+            let drawn = ThemeMiniature.drawnGrid(forBoardWidth: width, keySpacing: keySpacing)
+            let used = 2 * drawn.inset + CGFloat(ThemeMiniature.columns) * drawn.side
+                + CGFloat(ThemeMiniature.columns - 1) * drawn.gap
             #expect(abs(used - width) < 0.001, "at \(width) pt the row spans \(used) pt")
-            #expect(side > 0)
+            #expect(drawn.side > 0)
+            #expect(drawn.inset > 0)
+            #expect(abs(drawn.gap - width * ThemeMiniature.keyGapFraction * keySpacing / 5) < 0.001)
         }
     }
 }
@@ -537,6 +540,61 @@ struct KeyBorderToggleTests {
         #expect(theme.keyBorder == BuiltInThemes.darkGold.keyBorder)
         // The width only gets a floor when there is none to keep.
         #expect(theme.keyBorderWidth == 3)
+    }
+}
+
+// MARK: - Utility key colors
+
+struct UtilityKeyColorToggleTests {
+    @Test func theOwnColorStartsAsTheColorTheKeysShow() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == theme.keyColor)
+        #expect(theme.resolved().keyColor(forKeyId: UtilitySlot.globe) == theme.resolved().keyColor)
+    }
+
+    /// An unreadable key color renders as Classic's. Copied as it is, it would
+    /// take a second color picked later down with it on the next decode.
+    @Test func theOwnColorNeverStartsUnreadable() throws {
+        var theme = BuiltInThemes.classic
+        theme.keyColor = .fixed(hex: "garbage")
+        theme.setUtilityKeyColor(true)
+        #expect(theme.utilityKeyColor == BuiltInThemes.classic.keyColor)
+
+        theme.setUtilityKeyColorAlternate(true, previousColor: .fixed(hex: "#8A8D91"))
+        let decoded = try JSONDecoder().decode(KeyboardThemeDefinition.self, from: JSONEncoder().encode(theme))
+        #expect(decoded.utilityKeyColorAlternate == .fixed(hex: "#8A8D91"))
+    }
+
+    @Test func switchingTheOwnColorOffTakesTheSecondWithIt() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColor(true)
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == theme.utilityKeyColor)
+
+        theme.setUtilityKeyColor(false)
+        #expect(theme == BuiltInThemes.darkGold)
+    }
+
+    @Test func thereIsNoSecondColorWithoutAFirst() {
+        var theme = BuiltInThemes.darkGold
+        theme.setUtilityKeyColorAlternate(true)
+        #expect(theme.utilityKeyColorAlternate == nil)
+    }
+
+    @Test func switchingBackOnRestoresThePreviousColors() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.setUtilityKeyColor(true, previousColor: pair)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair)
+        #expect(theme.utilityKeyColor == pair)
+        #expect(theme.utilityKeyColorAlternate == pair)
+
+        theme.setUtilityKeyColor(false)
+        theme.setUtilityKeyColor(true, previousColor: pair, mergedIn: .dark)
+        theme.setUtilityKeyColorAlternate(true, previousColor: pair, mergedIn: .light)
+        #expect(theme.utilityKeyColor == .fixed(hex: "#000000"))
+        #expect(theme.utilityKeyColorAlternate == .fixed(hex: "#FFFFFF"))
     }
 }
 
@@ -653,6 +711,74 @@ struct ThemeColorReplacementTests {
         let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
         #expect(restored.keyColor == .fixed(hex: "#777777"))
         #expect(restored.mainLabel == original.mainLabel)
+    }
+
+    /// The editor keeps a switched-off color aside. It gets its other side back
+    /// as well, while the role itself stays off.
+    @Test func aColorSwitchedOffWhileMergedGetsBothSidesBack() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var original = BuiltInThemes.classic
+        original.utilityKeyColor = pair
+        original.utilityKeyColorAlternate = pair
+
+        var merged = original.mergingAppearanceColors(in: .dark)
+        let switchedOff = merged.utilityKeyColor
+        merged.setUtilityKeyColor(false)
+        #expect(switchedOff?.restored(to: pair, mergedIn: .dark) == pair)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.utilityKeyColor == nil)
+        #expect(restored.utilityKeyColorAlternate == nil)
+    }
+
+    /// Switched on for the first time while merged, the utility key colors
+    /// start as the merged key color and follow it back to both sides.
+    @Test func colorsFirstSwitchedOnWhileMergedGetBothSides() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        var theme = BuiltInThemes.classic
+        theme.keyColor = pair
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: nil, utilityKeyColor: nil, utilityKeyColorAlternate: nil
+        )
+
+        var merged = theme.mergingAppearanceColors(in: .light)
+        merged.setUtilityKeyColor(true, mergedIn: .light)
+        merged.setUtilityKeyColorAlternate(true, mergedIn: .light)
+        #expect(merged.utilityKeyColor == .fixed(hex: "#FFFFFF"))
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .light)
+        #expect(restored.utilityKeyColor == pair)
+        #expect(restored.utilityKeyColorAlternate == pair)
+        #expect(restored.keyBorder == nil)
+    }
+
+    /// Switched off before the merge and back on during it, a color comes back
+    /// with both sides of the pair it had.
+    @Test func colorsSwitchedBackOnWhileMergedGetBothSidesBack() {
+        let border = ThemeColor.adaptive(light: "#111111", dark: "#222222")
+        let first = ThemeColor.adaptive(light: "#333333", dark: "#444444")
+        let second = ThemeColor.adaptive(light: "#555555", dark: "#666666")
+        let theme = BuiltInThemes.classic
+        let original = theme.fillingSwitchedOffColors(
+            keyBorder: border, utilityKeyColor: first, utilityKeyColorAlternate: second
+        )
+
+        var merged = theme.mergingAppearanceColors(in: .dark)
+        merged.setKeyBorder(true, previousColor: border, mergedIn: .dark)
+        merged.setUtilityKeyColor(true, previousColor: first, mergedIn: .dark)
+        merged.setUtilityKeyColorAlternate(true, previousColor: second, mergedIn: .dark)
+
+        let restored = merged.restoringAppearanceColors(of: original, mergedIn: .dark)
+        #expect(restored.keyBorder == border)
+        #expect(restored.utilityKeyColor == first)
+        #expect(restored.utilityKeyColorAlternate == second)
+    }
+
+    @Test func aColorPickedWhileMergedStaysAsPicked() {
+        let pair = ThemeColor.adaptive(light: "#FFFFFF", dark: "#000000")
+        let picked = ThemeColor.fixed(hex: "#777777")
+        #expect(picked.restored(to: pair, mergedIn: .dark) == picked)
+        #expect(picked.restored(to: nil, mergedIn: .dark) == picked)
     }
 
     @Test func freezingPinsEveryRoleToOneAppearance() {

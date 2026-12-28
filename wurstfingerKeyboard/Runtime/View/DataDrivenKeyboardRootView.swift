@@ -97,16 +97,16 @@ struct DataDrivenKeyboardRootView: View {
     }
 
     var body: some View {
+        let theme = resolvedTheme
         let currentWidth = overrideWidth ?? viewModel.viewWidth
         // Single geometry source: the resolved metrics drive the keyboard
         // width here and the row/cell sizes in the grid, so they can never
         // desynchronize — which a second, `@AppStorage`-read source of row
         // heights would allow.
-        let metrics = viewModel.layoutMetrics(forContainerWidth: currentWidth)
+        let metrics = viewModel.layoutMetrics(forContainerWidth: currentWidth, keySpacing: theme.keySpacing)
         let availableSpace = currentWidth - metrics.keyboardWidth
         let horizontalOffset = availableSpace * (viewModel.keyboardHorizontalPosition - 0.5)
 
-        let theme = resolvedTheme
         ZStack {
             // The gaps between the keys are never fully transparent, whatever
             // the theme asks for: a keyboard extension only delivers touches over rendered

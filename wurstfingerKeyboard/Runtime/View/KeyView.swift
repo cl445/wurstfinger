@@ -334,7 +334,7 @@ struct KeyView: View {
             // pre-engine Liquid Glass rendering.
             filled(shape, with: .bar)
         } else {
-            filled(shape, with: isActive ? theme.keyColorActive : theme.keyColor)
+            filled(shape, with: isActive ? theme.keyColorActive : theme.keyColor(forKeyId: key.id))
         }
     }
 
