@@ -37,7 +37,7 @@ final class SettingsAccessibilityUITests: XCTestCase {
 
     @MainActor
     func testSetupSwitchesAreNamedAfterTheirStep() {
-        app.tabBars.buttons["Setup"].tap()
+        app.buttons["Set Up the Keyboard"].tap()
         for name in ["Enable keyboard", "Allow full access", "Try the keyboard"] {
             XCTAssertTrue(app.switches[name].waitForExistence(timeout: 2), "No switch named \(name)")
         }
