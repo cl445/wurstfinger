@@ -86,7 +86,6 @@ private struct AppStoreScreenshotMiniKeyboard: View {
             let viewModel = KeyboardViewModel(shouldPersistSettings: false)
             viewModel.loadDefinition(for: languageId)
             viewModel.keyAspectRatio = 1
-            viewModel.keySpacing = DeviceLayout.defaultKeySpacing
             viewModel.keyboardHorizontalPosition = 0.5
             return viewModel
         }())

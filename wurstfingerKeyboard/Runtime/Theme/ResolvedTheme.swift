@@ -18,6 +18,7 @@ struct ResolvedTheme: Equatable {
     let keyBorder: Color?
     let keyBorderWidth: CGFloat
     let cornerRadius: CGFloat
+    let keySpacing: CGFloat
     let mainLabel: Color
     let utilityLabel: Color
     let hintLetter: Color
@@ -82,6 +83,7 @@ extension KeyboardThemeDefinition {
             keyBorder: keyBorder.flatMap { $0.resolvedColor() },
             keyBorderWidth: CGFloat(keyBorderWidth),
             cornerRadius: CGFloat(cornerRadius),
+            keySpacing: CGFloat(keySpacing),
             mainLabel: mainLabel.resolvedColor(fallback: fallback.mainLabel),
             utilityLabel: utilityLabel.resolvedColor(fallback: fallback.utilityLabel),
             hintLetter: hintLetter.resolvedColor(fallback: fallback.hintLetter),

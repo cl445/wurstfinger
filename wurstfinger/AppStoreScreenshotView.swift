@@ -234,7 +234,6 @@ struct AppStoreScreenshotView: View {
         // nothing is read from (or written to) the user's real settings store.
         // The width is set in `keyboard(width:)`.
         viewModel.keyAspectRatio = 1.0
-        viewModel.keySpacing = DeviceLayout.defaultKeySpacing
         viewModel.keyboardHorizontalPosition = 0.5
 
         // Set keyboard mode

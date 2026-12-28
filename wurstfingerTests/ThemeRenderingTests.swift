@@ -45,6 +45,25 @@ struct ThemeRenderingTests {
         #expect(image.fraction { $0.red > 200 && $0.green < 60 && $0.blue > 200 } > 0.03)
     }
 
+    /// The theme's spacing decides how much of the board shows between the keys.
+    @Test func theThemeSetsTheGapBetweenTheKeys() throws {
+        func boardFraction(spacing: Double) throws -> Double {
+            var theme = BuiltInThemes.classic
+            theme.boardColor = .fixed(hex: "#0000FF")
+            theme.keyColor = .fixed(hex: "#FF0000")
+            theme.cornerRadius = 0
+            theme.keySpacing = spacing
+            return try Double(snapshot(DataDrivenKeyboardRootView(
+                viewModel: makeViewModel(),
+                overrideWidth: Self.size.width,
+                themeOverride: theme
+            )).fraction { $0.blue > 200 && $0.red < 60 && $0.green < 60 })
+        }
+        let (none, normal, wide) = try (boardFraction(spacing: 0), boardFraction(spacing: 5), boardFraction(spacing: 9))
+        #expect(none < normal)
+        #expect(normal < wide)
+    }
+
     /// Native glass is applied to the label, and the space bar's label is
     /// empty: without a frame of its own the pane has no size and the key is
     /// invisible while still taking touches.
