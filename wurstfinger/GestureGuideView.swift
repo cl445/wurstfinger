@@ -82,7 +82,7 @@ struct GestureGuideView: View {
             } header: {
                 Text("Switching")
             } footer: {
-                Text("Try all gestures safely in the Test tab or the settings preview.")
+                Text("Switch to the Test tab and experiment with gestures.")
             }
         }
         .navigationTitle("Gestures")
