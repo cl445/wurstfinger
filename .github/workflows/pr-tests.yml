@@ -99,11 +99,15 @@ jobs:
           globs: "**/*.md"
 
   test:
-    runs-on: macos-latest
+    runs-on: xcode-27
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # The same Xcode as the release build, so the tests cover what ships.
+      - name: Select Xcode 27
+        run: ./scripts/select-xcode.sh 27
 
       - name: Install xcpretty
         run: gem install xcpretty
@@ -112,13 +116,10 @@ jobs:
         id: sim
         timeout-minutes: 5
         run: |
-          SIMULATOR_ID=$(xcrun simctl list devices available | grep "iPhone 16" | grep -v "Plus\|Pro" | head -1 | grep -oE '\([A-F0-9-]+\)' | tr -d '()')
+          source scripts/lib/simulator-capture.sh
+          SIMULATOR_ID=$(sim_udid_for_name "iPhone 17")
           if [ -z "$SIMULATOR_ID" ]; then
-            echo "iPhone 16 simulator not found, using iPhone 15"
-            SIMULATOR_ID=$(xcrun simctl list devices available | grep "iPhone 15" | grep -v "Plus\|Pro" | head -1 | grep -oE '\([A-F0-9-]+\)' | tr -d '()')
-          fi
-          if [ -z "$SIMULATOR_ID" ]; then
-            echo "::error::No compatible iPhone simulator found (iPhone 16 or iPhone 15)"
+            echo "::error::No iPhone 17 simulator found"
             xcrun simctl list devices available
             exit 1
           fi

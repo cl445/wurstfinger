@@ -50,25 +50,14 @@ jobs:
   build-upload:
     needs: check-changes
     if: needs.check-changes.outputs.has_changes == 'true'
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The image default (Xcode 16.4 on macos-15) builds against the iOS 18
-      # SDK, which App Store Connect rejects since April 2026. Select the
-      # newest installed Xcode 26 explicitly and fail loudly if none exists.
-      - name: Select Xcode 26
-        run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
-          if [ -z "$XCODE_APP" ]; then
-            echo "::error::No Xcode 26 installation found on the runner image"
-            ls -d /Applications/Xcode*.app
-            exit 1
-          fi
-          echo "Selecting $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          xcodebuild -version
+      # App Store Connect requires the iOS 27 SDK from April 2027.
+      - name: Select Xcode 27
+        run: ./scripts/select-xcode.sh 27
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
