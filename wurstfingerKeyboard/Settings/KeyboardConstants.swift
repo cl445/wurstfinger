@@ -20,11 +20,6 @@ enum KeyboardConstants {
         /// Matches iOS 15+ system keyboard style.
         static let cornerRadius: CGFloat = 8
 
-        /// Reference key aspect ratio (width/height) at which `height` is defined.
-        /// Used only as the baseline of `Calculations.screenshotCellSize`; it is NOT
-        /// the user-facing default setting (that is `DeviceLayout.defaultKeyAspectRatio`).
-        static let referenceAspectRatio: CGFloat = 1.5
-
         /// Total number of rows in the keyboard layout.
         /// 3 rows for main keys + 1 row for space bar = 4 rows.
         static let totalRows: Int = 4
@@ -306,17 +301,12 @@ enum KeyboardConstants {
     // MARK: - Keyboard Calculations
 
     enum Calculations {
-        /// Cell size the App Store screenshots render at: the reference key
-        /// height at the reference aspect ratio. A marketing constant, not a
-        /// layout value — the rendered cell comes from `KeyboardLayoutMetrics`.
-        static let screenshotCellSize: CGFloat = KeyDimensions.height * KeyDimensions.referenceAspectRatio
-
         /// Keyboard width at which the grid's cells come out exactly
         /// `cellSize` wide. Under the point-anchored metrics, square cells
         /// are simply `keyAspectRatio == 1.0`, so this only converts a
         /// desired cell size into the outer keyboard width (cells + gaps +
-        /// paddings). Used by the App Store screenshot mode to reproduce the
-        /// square marketing look at the full reference key height.
+        /// paddings). Used by the App Store screenshots that show several
+        /// keyboards at once.
         static func squareKeyboardWidth(cellSize: CGFloat, columns: Int) -> CGFloat {
             // Cells plus the constant horizontal chrome (paddings + column
             // gaps). Shares `horizontalChrome` with the metrics resolver so the

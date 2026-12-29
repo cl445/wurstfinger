@@ -12,10 +12,13 @@ struct ResolvedTheme: Equatable {
     let boardBackground: Color
     let keyColor: Color
     let keyColorActive: Color
+    let utilityKeyColor: Color
+    let utilityKeyColorAlternate: Color
     /// nil = no border overlay in the view tree.
     let keyBorder: Color?
     let keyBorderWidth: CGFloat
     let cornerRadius: CGFloat
+    let keySpacing: CGFloat
     let mainLabel: Color
     let utilityLabel: Color
     let hintLetter: Color
@@ -36,6 +39,17 @@ struct ResolvedTheme: Equatable {
     /// carried to the keyboard's edges it would end in a visible step against
     /// the system's globe and dictation strip.
     let hasGlassBoard: Bool
+
+    /// The unpressed fill of the key with this id. By id rather than by row:
+    /// the tones alternate down the utility column, and the same assignment
+    /// gives each row of the wide arrangement one tone.
+    func keyColor(forKeyId keyId: String) -> Color {
+        switch keyId {
+        case UtilitySlot.globe, UtilitySlot.delete, UtilitySlot.space: utilityKeyColor
+        case UtilitySlot.symbols, UtilitySlot.return: utilityKeyColorAlternate
+        default: keyColor
+        }
+    }
 }
 
 extension KeyboardThemeDefinition {
@@ -58,13 +72,18 @@ extension KeyboardThemeDefinition {
         let board: ThemeColor = boardSurface == .glass
             ? Self.glassBoardColor
             : boardColor.withMinimumOpacity(Self.minimumBoardOpacity)
+        let key = keyColor.resolvedColor(fallback: fallback.keyColor)
+        let utilityKey = utilityKeyColor?.resolvedColor() ?? key
         return ResolvedTheme(
             boardBackground: board.resolvedColor(fallback: fallback.boardColor),
-            keyColor: keyColor.resolvedColor(fallback: fallback.keyColor),
+            keyColor: key,
             keyColorActive: keyColorActive.resolvedColor(fallback: fallback.keyColorActive),
+            utilityKeyColor: utilityKey,
+            utilityKeyColorAlternate: utilityKeyColorAlternate?.resolvedColor() ?? utilityKey,
             keyBorder: keyBorder.flatMap { $0.resolvedColor() },
             keyBorderWidth: CGFloat(keyBorderWidth),
             cornerRadius: CGFloat(cornerRadius),
+            keySpacing: CGFloat(keySpacing),
             mainLabel: mainLabel.resolvedColor(fallback: fallback.mainLabel),
             utilityLabel: utilityLabel.resolvedColor(fallback: fallback.utilityLabel),
             hintLetter: hintLetter.resolvedColor(fallback: fallback.hintLetter),

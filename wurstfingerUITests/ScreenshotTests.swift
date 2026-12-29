@@ -11,8 +11,6 @@ private struct ScreenshotConfiguration {
     let mode: String
     let appearance: String
     let number: String
-    var sent: String = ""
-    var received: String = ""
 }
 
 /// Screenshot generators. They relaunch the app 15 times with hard sleeps and
@@ -129,8 +127,8 @@ final class ScreenshotTests: XCTestCase {
         takeAppStoreScreenshot(name: "appstore-\(deviceName)-04-settings")
 
         // Screenshot 5: Onboarding/Setup view
-        let setupTab = app.tabBars.buttons["Setup"]
-        setupTab.tap()
+        homeTab.tap()
+        app.buttons["Set Up the Keyboard"].tap()
         Thread.sleep(forTimeInterval: 1.0)
 
         takeAppStoreScreenshot(name: "appstore-\(deviceName)-05-setup")
@@ -181,65 +179,33 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - App Store Keyboard with Chat UI Screenshots
 
-    /// Generate App Store screenshots showing keyboard with chat interface and sample text
-    /// Uses APPSTORE_SCREENSHOT_MODE to show AppStoreScreenshotView
-    /// These are the primary screenshots showing the keyboard in action
+    /// The screenshots that ship, one set per App Store locale. Shows
+    /// AppStoreScreenshotView through APPSTORE_SCREENSHOT_MODE.
+    /// `scripts/generate-appstore-screenshots.sh` sorts the attachments into
+    /// `fastlane/screenshots` by the locale and number in their names.
     @MainActor
     func testGenerateAppStoreKeyboardScreenshots() {
-        app = UITestApp.make(["APPSTORE_SCREENSHOT_MODE"])
+        for set in AppStoreScreenshotSet.all {
+            for (index, configuration) in set.screenshots.enumerated() {
+                let name = "appstore-\(set.locale)-0\(index + 1)"
+                app = UITestApp.make([
+                    "APPSTORE_SCREENSHOT_MODE",
+                    "-AppleLanguages", "(\(set.appLanguage))",
+                    "-AppleLocale", set.layout
+                ])
+                app.launchEnvironment = configuration.launchEnvironment
+                app.launchEnvironment["FORCE_LANGUAGE"] = set.layout
+                app.launch()
 
-        let keyboard = app.buttons["center"]
+                let keyboard = app.buttons["center"].firstMatch
+                XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Keyboard not found for \(name)")
+                Thread.sleep(forTimeInterval: 1.0)
 
-        // Get device identifier for naming
-        let deviceName = UIDevice.current.name
-            .replacingOccurrences(of: " ", with: "-")
-            .lowercased()
+                takeAppStoreScreenshot(name: name)
 
-        let configurations: [ScreenshotConfiguration] = [
-            .init(
-                mode: "lower",
-                appearance: "light",
-                number: "01",
-                sent: "So fast and precise! 🎯",
-                received: "How do you like the new keyboard?"
-            ),
-            .init(
-                mode: "lower",
-                appearance: "dark",
-                number: "02",
-                sent: "Works great in dark mode too!",
-                received: "Can you try it at night?"
-            ),
-            .init(
-                mode: "numbers",
-                appearance: "light",
-                number: "03",
-                sent: "Here: 555-0123",
-                received: "What's your number?"
-            ),
-            .init(
-                mode: "numbers",
-                appearance: "dark",
-                number: "04",
-                sent: "Meeting at 7:30pm",
-                received: "What time works for you?"
-            )
-        ]
-
-        for config in configurations {
-            app.launchEnvironment["FORCE_LAYER"] = config.mode
-            app.launchEnvironment["FORCE_APPEARANCE"] = config.appearance
-            app.launchEnvironment["FORCE_TEXT"] = config.sent
-            app.launchEnvironment["FORCE_RECEIVED_TEXT"] = config.received
-            app.launch()
-
-            XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "Keyboard not found for \(config.mode)-\(config.appearance)")
-            Thread.sleep(forTimeInterval: 1.0)
-
-            takeAppStoreScreenshot(name: "appstore-\(deviceName)-keyboard-\(config.number)-\(config.mode)-\(config.appearance)")
-
-            app.terminate()
-            Thread.sleep(forTimeInterval: 0.5)
+                app.terminate()
+                Thread.sleep(forTimeInterval: 0.5)
+            }
         }
     }
 

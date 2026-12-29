@@ -14,40 +14,35 @@ struct AppStoreScreenshotView: View {
     // Sample text to display - can be overridden via environment
     @State private var displayText: String = "I love it!"
     @State private var receivedText: String = "How do you like the new keyboard?"
+    @State private var headline: String = ""
+    @State private var inputText: String = ""
+    @State private var trail: ScreenshotTrail?
+    @State private var scene = AppStoreScreenshotScene.chat
+    @State private var languageId = "en_US"
 
     /// Explicit theme injection for screenshots: FORCE_THEME names a theme id
-    /// ("classic", "liquid-glass", "dark-gold"). Defaults to the default theme so
+    /// ("classic", "liquid-glass", "dark-gold", "black-yellow"). Defaults to the default theme so
     /// leftover simulator state can never recolor screenshot output.
     private let forcedTheme: KeyboardThemeDefinition = ProcessInfo.processInfo
         .environment["FORCE_THEME"]
         .flatMap { BuiltInThemes.theme(id: $0) } ?? BuiltInThemes.defaultTheme
 
     var body: some View {
-        VStack(spacing: 0) {
-            // iPhone status bar - at the very top
-            statusBar
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                headlineArea
+                    .padding(.top, proxy.safeAreaInsets.top)
 
-            // Chat area - takes remaining space
-            chatArea
-
-            // Text input bar directly above keyboard
-            textInputBar
-
-            // Keyboard at the bottom. Its geometry is fully forced onto the
-            // non-persisting view model in configureFromEnvironment (square
-            // cells at the full reference key height), so the standard render
-            // path applies with no extra overrides here. The forced theme keeps
-            // screenshots deterministic (see forcedTheme).
-            DataDrivenKeyboardRootView(viewModel: viewModel, themeOverride: forcedTheme)
-                .frame(maxWidth: .infinity)
-                .background(Color.keyboardBackdropStandIn)
-                // `.contain` promotes the per-key accessibilityIdentifiers into
-                // a queryable container so UI tests can find keys by slot id.
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("screenshotKeyboard")
+                if scene == .chat {
+                    chatScene(size: proxy.size, bottomInset: proxy.safeAreaInsets.bottom)
+                } else {
+                    AppStoreScreenshotGallery(scene: scene, languageId: languageId)
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom, 20) + 8)
+                }
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea(edges: [.top, .bottom])
-        .background(Color(.systemBackground))
+        .background(Self.canvasColor.ignoresSafeArea())
         .preferredColorScheme(colorScheme)
         .statusBarHidden(true)
         .onAppear {
@@ -55,26 +50,68 @@ struct AppStoreScreenshotView: View {
         }
     }
 
-    private var statusBar: some View {
-        HStack {
-            Text("9:41")
-                .font(.system(size: 15, weight: .semibold))
+    /// The dark key color of the Gold theme, so the frame matches the keyboard.
+    private static let canvasColor = Color(red: 0.16, green: 0.19, blue: 0.25)
 
-            Spacer()
-
-            HStack(spacing: 5) {
-                Image(systemName: "cellularbars")
-                    .font(.system(size: 14))
-                Image(systemName: "wifi")
-                    .font(.system(size: 14))
-                Image(systemName: "battery.100")
-                    .font(.system(size: 18))
-            }
+    private func chatScene(size: CGSize, bottomInset: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            chatArea
+            textInputBar
+            keyboard(width: size.width)
+                .padding(.top, 10)
+                .padding(.bottom, max(bottomInset, 20))
+                .background(Color.keyboardBackdropStandIn)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .background(Color(.systemBackground))
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36))
     }
+
+    private var headlineArea: some View {
+        Text(headline)
+            .font(.system(size: 38, weight: .bold, design: .rounded))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            // Two lines high, so the scene starts at the same height below a
+            // headline of one line.
+            .frame(maxWidth: .infinity, minHeight: 92, maxHeight: 92)
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
+    }
+
+    /// The keyboard at the bottom of the mock chat. Its geometry is fully
+    /// forced onto the non-persisting view model, so the standard render path
+    /// applies. The forced theme keeps screenshots deterministic (see
+    /// `forcedTheme`).
+    private func keyboard(width: CGFloat) -> some View {
+        let metrics = KeyboardLayoutMetrics.resolve(
+            wishWidth: width * Self.keyboardWidthFraction,
+            aspectRatio: 1,
+            columns: viewModel.currentArrangement?.columns ?? 4,
+            availableWidth: width,
+            screenHeight: 0
+        )
+        return DataDrivenKeyboardRootView(viewModel: viewModel, overrideWidth: width, themeOverride: forcedTheme)
+            .frame(width: width, height: metrics.totalHeight)
+            .overlay(alignment: .topLeading) {
+                if let trail {
+                    GestureTrailShape(
+                        points: trail.points(in: metrics, containerWidth: width),
+                        headWidth: GestureTrailOverlay.headWidth(for: metrics)
+                    )
+                    .fill(forcedTheme.resolved().gestureTrail.opacity(0.7))
+                }
+            }
+            .onAppear { viewModel.keyboardWidth = metrics.keyboardWidth }
+            // `.contain` promotes the per-key accessibilityIdentifiers into
+            // a queryable container so UI tests can find keys by slot id.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("screenshotKeyboard")
+    }
+
+    private static let keyboardWidthFraction: CGFloat = 0.94
 
     private var chatArea: some View {
         VStack(spacing: 0) {
@@ -135,9 +172,19 @@ struct AppStoreScreenshotView: View {
 
             // Text field simulation
             HStack {
-                Text("Message")
-                    .foregroundColor(Color(.placeholderText))
-                    .font(.system(size: 16))
+                if inputText.isEmpty {
+                    Text(languageId.hasPrefix("de") ? "Nachricht" : "Message")
+                        .foregroundColor(Color(.placeholderText))
+                } else {
+                    HStack(spacing: 1) {
+                        // The letter the drawn gesture types stands out.
+                        Text(inputText.dropLast()) + Text(inputText.suffix(1))
+                            .fontWeight(.bold)
+                            .foregroundColor(forcedTheme.resolved().gestureTrail.opacity(1))
+                        Rectangle().fill(Color.accentColor).frame(width: 2, height: 22)
+                    }
+                    .font(.system(size: 20))
+                }
 
                 Spacer()
             }
@@ -178,21 +225,16 @@ struct AppStoreScreenshotView: View {
         // Load the forced language (default: English for App Store screenshots)
         // on the view model only — the screenshot view must never persist into
         // the real shared app-group store (`shouldPersistSettings: false`).
-        viewModel.loadDefinition(for: env["FORCE_LANGUAGE"] ?? "en_US")
+        languageId = env["FORCE_LANGUAGE"] ?? languageId
+        viewModel.loadDefinition(for: languageId)
+        scene = env["FORCE_SCENE"].flatMap(AppStoreScreenshotScene.init) ?? scene
 
-        // Square marketing cells (the marketing look): with point-anchored
-        // metrics, aspect ratio 1.0 makes the cells square at any width; the
-        // width below sizes them at exactly the full reference key height.
-        // Forcing all layout inputs on the non-persisting view model means
-        // shouldPersistSettings: false fully controls rendering — nothing is
-        // read from (or written to) the user's real settings store.
+        // Square cells. Forcing all layout inputs on the non-persisting view
+        // model means shouldPersistSettings: false fully controls rendering —
+        // nothing is read from (or written to) the user's real settings store.
+        // The width is set in `keyboard(width:)`.
         viewModel.keyAspectRatio = 1.0
-        viewModel.keySpacing = DeviceLayout.defaultKeySpacing
         viewModel.keyboardHorizontalPosition = 0.5
-        viewModel.keyboardWidth = KeyboardConstants.Calculations.squareKeyboardWidth(
-            cellSize: KeyboardConstants.Calculations.screenshotCellSize,
-            columns: viewModel.currentArrangement?.columns ?? 4
-        )
 
         // Set keyboard mode
         if let forcedMode = env["FORCE_LAYER"] {
@@ -227,9 +269,52 @@ struct AppStoreScreenshotView: View {
             displayText = forcedText
         }
 
+        headline = env["FORCE_HEADLINE"] ?? ""
+        inputText = env["FORCE_INPUT_TEXT"] ?? ""
+        trail = env["FORCE_TRAIL"].flatMap(ScreenshotTrail.init)
+
         // Set received message text
         if let forcedReceived = env["FORCE_RECEIVED_TEXT"] {
             receivedText = forcedReceived
+        }
+    }
+}
+
+/// A gesture drawn onto the keyboard as the gesture trail would show it.
+private enum ScreenshotTrail: String {
+    /// Swipe up on the center key.
+    case swipe
+    /// Circle on the bottom right letter key.
+    case circle
+
+    func points(in metrics: KeyboardLayoutMetrics, containerWidth: CGFloat) -> [CGPoint] {
+        func center(column: Int, row: Int) -> CGPoint {
+            CGPoint(
+                x: (containerWidth - metrics.keyboardWidth) / 2 + KeyboardConstants.Layout.horizontalPadding
+                    + CGFloat(column) * (metrics.cellWidth + KeyboardConstants.Layout.gridHorizontalSpacing)
+                    + metrics.cellWidth / 2,
+                y: KeyboardConstants.Layout.verticalPaddingTop
+                    + CGFloat(row) * (metrics.cellHeight + KeyboardConstants.Layout.gridVerticalSpacing)
+                    + metrics.cellHeight / 2
+            )
+        }
+        switch self {
+        case .swipe:
+            let start = center(column: 1, row: 1)
+            return (0 ... 12).map { step in
+                let progress = CGFloat(step) / 12
+                return CGPoint(
+                    x: start.x + sin(progress * .pi) * metrics.cellWidth * 0.04,
+                    y: start.y - progress * metrics.cellHeight * 0.85
+                )
+            }
+        case .circle:
+            let middle = center(column: 2, row: 2)
+            let radius = metrics.cellWidth * 0.36
+            return (0 ... 32).map { step in
+                let angle = -CGFloat.pi / 2 + CGFloat(step) / 32 * 2 * .pi * 0.93
+                return CGPoint(x: middle.x + cos(angle) * radius, y: middle.y + sin(angle) * radius)
+            }
         }
     }
 }

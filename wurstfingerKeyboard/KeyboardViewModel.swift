@@ -139,11 +139,6 @@ final class KeyboardViewModel: ObservableObject {
         set { layoutSettings.keyAspectRatio = newValue }
     }
 
-    var keySpacing: Double {
-        get { layoutSettings.keySpacing }
-        set { layoutSettings.keySpacing = newValue }
-    }
-
     var keyboardWidth: Double {
         get { layoutSettings.keyboardWidth }
         set { layoutSettings.keyboardWidth = newValue }
@@ -301,12 +296,18 @@ final class KeyboardViewModel: ObservableObject {
     /// view width. The height guard reads the *screen* bounds — the
     /// extension's own window is only keyboard-sized and carries no usable
     /// height information (see `updateWindowBounds`).
-    func layoutMetrics(forContainerWidth width: CGFloat) -> KeyboardLayoutMetrics {
+    /// `keySpacing` comes from the theme; the keyboard's size does not depend on
+    /// it, so callers that only need the size leave it out.
+    func layoutMetrics(
+        forContainerWidth width: CGFloat,
+        keySpacing: CGFloat = KeyboardConstants.Layout.gridHorizontalSpacing
+    ) -> KeyboardLayoutMetrics {
         layoutSettings.resolveMetrics(
             columns: currentArrangement?.columns ?? 4,
             rows: currentArrangement?.rows.count ?? KeyboardConstants.KeyDimensions.totalRows,
             availableWidth: width > 0 ? min(width, keyboardWidthCap) : keyboardWidthCap,
-            screenHeight: DeviceLayout.screenBounds.height
+            screenHeight: DeviceLayout.screenBounds.height,
+            keySpacing: keySpacing
         )
     }
 
