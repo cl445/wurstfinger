@@ -69,7 +69,7 @@ final class ScreenshotTests: XCTestCase {
     /// Does NOT use SCREENSHOT_MODE - shows normal app with TabView
     /// Not part of the shipping set: `scripts/generate-appstore-screenshots.sh`
     /// uploads `testGenerateAppStoreKeyboardScreenshots`, rendered natively on
-    /// iPhone 17 Pro Max (1320x2868, 6.9") and iPhone 16e (1170x2532, 6.1").
+    /// iPhone 18 Pro Max (1320x2868, 6.9") and iPhone 17e (1170x2532, 6.1").
     @MainActor
     func testGenerateAppStoreScreenshots() {
         // Don't use SCREENSHOT_MODE - we want the full app with tabs

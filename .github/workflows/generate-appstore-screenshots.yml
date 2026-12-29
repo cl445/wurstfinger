@@ -14,25 +14,15 @@ permissions:
 
 jobs:
   generate-screenshots:
-    runs-on: macos-latest
+    runs-on: xcode-27
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # The image default (Xcode 16.4 on macos-15) lacks the iPhone 17 / 16e
-      # simulators the script renders on. Select the newest installed Xcode 26.
-      - name: Select Xcode 26
-        run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
-          if [ -z "$XCODE_APP" ]; then
-            echo "::error::No Xcode 26 installation found on the runner image"
-            ls -d /Applications/Xcode*.app
-            exit 1
-          fi
-          echo "Selecting $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          xcodebuild -version
+      # The same Xcode as the release build, so the images show what ships.
+      - name: Select Xcode 27
+        run: ./scripts/select-xcode.sh 27
 
       - name: List available simulators
         run: |
@@ -72,7 +62,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Prefix | Device | Resolution |" >> $GITHUB_STEP_SUMMARY
           echo "|--------|--------|------------|" >> $GITHUB_STEP_SUMMARY
-          echo "| 69 | iPhone 17 Pro Max (6.9\") | 1320 x 2868 |" >> $GITHUB_STEP_SUMMARY
-          echo "| 61 | iPhone 16e (6.1\") | 1170 x 2532 |" >> $GITHUB_STEP_SUMMARY
+          echo "| 69 | iPhone 18 Pro Max (6.9\") | 1320 x 2868 |" >> $GITHUB_STEP_SUMMARY
+          echo "| 61 | iPhone 17e (6.1\") | 1170 x 2532 |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Locales: de-DE, en-US. Download the artifact to review, then commit to fastlane/screenshots/." >> $GITHUB_STEP_SUMMARY

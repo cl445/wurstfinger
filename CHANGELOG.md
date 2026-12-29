@@ -14,6 +14,7 @@
 - The function keys and the space bar of the Gold theme have a slightly different tone than the letter keys
 - Home shows the keyboard, ready to type on before it is enabled in iOS, with shortcuts to the gesture guide, languages and themes. The setup is offered there until the keyboard is enabled and stays reachable under Settings › About, where the GitHub links moved too
 - The key spacing is now part of the theme and set in the theme editor. The setting under Settings › Key Spacing is gone, and a spacing chosen there has to be set again in the theme
+- Releases, tests and screenshots are built with Xcode 27 and the iOS 27 SDK, which App Store Connect requires from April 2027. The minimum stays iOS 17
 
 ### Fixed
 

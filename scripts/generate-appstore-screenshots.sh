@@ -8,8 +8,8 @@
 #
 # Rendered natively per device — no sips scaling, the display classes have
 # slightly different aspect ratios:
-# - 69: iPhone 17 Pro Max (1320 x 2868, 6.9")
-# - 61: iPhone 16e       (1170 x 2532, 6.1")
+# - 69: iPhone 18 Pro Max (1320 x 2868, 6.9")
+# - 61: iPhone 17e       (1170 x 2532, 6.1")
 #
 # One test run captures every locale. Texts, scenes and locales are defined in
 # wurstfingerUITests/AppStoreScreenshotSet.swift; the attachment names carry the
@@ -43,8 +43,8 @@ STAGING_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/wurstfinger-appstore-set.XXXXXX")"
 
 # size-prefix|simulator device name
 TARGETS=(
-    "69|iPhone 17 Pro Max"
-    "61|iPhone 16e"
+    "69|iPhone 18 Pro Max"
+    "61|iPhone 17e"
 )
 
 echo -e "${BLUE}📋 Configuration:${NC}"
