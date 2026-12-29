@@ -823,6 +823,8 @@ extension KeyboardViewModel {
     /// confirms what is missing. A host that lags confirms one at a time, so
     /// the rest stays owed until the next event of the slide.
     private func restoreOwedText() {
+        // Inserting would replace a selection the host made in the meantime.
+        if textInputTarget?.selectedText?.isEmpty == false { startDeletedTextBuffer() }
         while owedRestorationCount > 0 {
             guard let text = deletedTextBuffer?.takeRestorableText(
                 context: textInputTarget?.documentContextBeforeInput

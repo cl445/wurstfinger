@@ -122,6 +122,21 @@ struct DeleteSlideRestoreTests {
         try slide([-1, 2], on: vm)
         #expect(target.events == [.deleteBackward])
     }
+
+    /// Inserting would replace what the host selected while the finger is down.
+    @Test func aSelectionMadeDuringTheSlideIsNotReplaced() throws {
+        let (vm, target) = try slide([-2], before: "hello", after: " world", lift: false)
+        let key = try #require(vm.activeModeFromDefinition?.key(for: UtilitySlot.delete))
+        let step = KeyboardConstants.DeleteGestures.dragStep
+        target.selectedText = " world"
+        vm.handleSlide(key, phase: .changed(deltaX: step))
+        #expect(target.selectedText == " world")
+        // The deleted text is forgotten, and the slide still never deletes forward.
+        target.selectedText = nil
+        vm.handleSlide(key, phase: .changed(deltaX: step * 2))
+        vm.handleSlide(key, phase: .ended)
+        #expect(target.events == [.deleteBackward, .deleteBackward])
+    }
 }
 
 /// Applies edits at once, but reports them only after `catchUp()`.
