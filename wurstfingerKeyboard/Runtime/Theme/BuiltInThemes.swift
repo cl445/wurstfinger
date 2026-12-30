@@ -71,11 +71,14 @@ enum BuiltInThemes {
         id: "dark-gold",
         name: "Gold",
         boardSurface: .glass,
-        // Painted once a copy switches the glass board off.
+        // Painted once the glass board is switched off.
         boardColor: .adaptive(light: "#DFE1E6", dark: "#252A34"),
         keySurface: .color,
         keyColor: .adaptive(light: "#FFFFFF", dark: "#333A48"),
         keyColorActive: .adaptive(light: "#E8DFC4", dark: "#4A5468"),
+        // One step from the letter keys toward the board in light mode, away
+        // from it in dark. Any lighter in dark and a press stops showing.
+        utilityKeyColor: .adaptive(light: "#EDEFF3", dark: "#3D4556"),
         keyBorder: .adaptive(light: "#0000001F", dark: "#FFFFFF1F"),
         keyBorderWidth: 0.5,
         cornerRadius: Double(KeyboardConstants.KeyDimensions.cornerRadius),
@@ -86,7 +89,7 @@ enum BuiltInThemes {
         hintLetter: .adaptive(light: "#333A48E6", dark: "#FFFFFFE6"),
         hintSymbol: .adaptive(light: "#333A48B3", dark: "#FFFFFFB3"),
         hintIconProminent: .adaptive(light: "#333A4899", dark: "#FFFFFF80"),
-        hintIconSubtle: .adaptive(light: "#333A488C", dark: "#FFFFFF73"),
+        hintIconSubtle: .adaptive(light: "#333A4899", dark: "#FFFFFF73"),
         // Gold at 0xA6 (0.65). Measured per WCAG over the slate key: gold at
         // 0.38 reaches only 1.95:1 and disappears under the finger, 0.65
         // reaches 3.06:1. White at 0.38 would give a comparable 3.09:1 but
@@ -94,12 +97,40 @@ enum BuiltInThemes {
         gestureTrail: .adaptive(light: "#8A6700A6", dark: "#D1AA05A6")
     )
 
+    /// Yellow letters on black keys beside utility keys in two grays: the
+    /// MessagEase-inspired look. One palette for light and dark mode, because
+    /// the black keys are what makes it recognizable.
+    static let blackYellow = KeyboardThemeDefinition(
+        id: "black-yellow",
+        name: "Black & Yellow",
+        boardSurface: .color,
+        // Lighter than the keys, so the gaps read as thin grid lines.
+        boardColor: .fixed(hex: "#3A3A3C"),
+        keySurface: .color,
+        keyColor: .fixed(hex: "#000000"),
+        keyColorActive: .fixed(hex: "#637529"),
+        utilityKeyColor: .fixed(hex: "#9A9DA1"),
+        utilityKeyColorAlternate: .fixed(hex: "#C8CBCD"),
+        keyBorder: nil,
+        keyBorderWidth: 0,
+        cornerRadius: 2,
+        keySpacing: 1,
+        mainLabel: .fixed(hex: "#FFF828"),
+        utilityLabel: .fixed(hex: "#2C2C2E"),
+        hintLetter: .fixed(hex: "#FFFFFFE6"),
+        hintSymbol: .fixed(hex: "#5C9BE6"),
+        // These two are only drawn on the light utility keys.
+        hintIconProminent: .fixed(hex: "#2C2C2E"),
+        hintIconSubtle: .fixed(hex: "#2C2C2E"),
+        gestureTrail: .fixed(hex: "#00FF0080")
+    )
+
     /// What a new install starts with, and what a selection naming no existing
     /// theme falls back to. A color that cannot be read falls back to Classic
     /// instead, see `KeyboardThemeDefinition.resolved()`.
     static let defaultTheme = darkGold
 
-    static let all: [KeyboardThemeDefinition] = [darkGold, classic, liquidGlass]
+    static let all: [KeyboardThemeDefinition] = [darkGold, blackYellow, classic, liquidGlass]
 
     static let ids: Set<String> = Set(all.map(\.id))
 
@@ -109,10 +140,23 @@ enum BuiltInThemes {
 }
 
 extension KeyboardThemeDefinition {
-    /// Whether this theme is compiled in. Derived from the id, never trusted
-    /// from persisted data — built-ins are not editable or deletable.
+    /// Whether this theme is compiled in, or a customized version of one that
+    /// is. Derived from the id. Built-ins can be customized but not renamed or
+    /// deleted.
     var isBuiltIn: Bool {
         BuiltInThemes.ids.contains(id)
+    }
+
+    /// Whether this is a built-in the user has changed. A border width without
+    /// a border does not count: switching the border on sets one, and it stays
+    /// behind when the border is switched off again.
+    var isCustomized: Bool {
+        guard let original = BuiltInThemes.theme(id: id) else { return false }
+        var compared = self
+        if keyBorder == nil, original.keyBorder == nil {
+            compared.keyBorderWidth = original.keyBorderWidth
+        }
+        return compared != original
     }
 
     /// Localized display name for built-ins; user themes show their stored
@@ -122,6 +166,7 @@ extension KeyboardThemeDefinition {
         case BuiltInThemes.classic.id: String(localized: "Classic")
         case BuiltInThemes.liquidGlass.id: String(localized: "Liquid Glass")
         case BuiltInThemes.darkGold.id: String(localized: "Gold")
+        case BuiltInThemes.blackYellow.id: String(localized: "Black & Yellow")
         default: name
         }
     }
@@ -132,6 +177,7 @@ extension KeyboardThemeDefinition {
         case BuiltInThemes.classic.id: String(localized: "Traditional opaque keys")
         case BuiltInThemes.liquidGlass.id: String(localized: "Transparent glass effect (iOS 26+)")
         case BuiltInThemes.darkGold.id: String(localized: "Golden letters")
+        case BuiltInThemes.blackYellow.id: String(localized: "Yellow letters, gray function keys")
         default: nil
         }
     }

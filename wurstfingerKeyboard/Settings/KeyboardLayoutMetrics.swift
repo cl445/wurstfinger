@@ -136,7 +136,8 @@ struct KeyboardLayoutMetrics: Equatable {
     ///     part of `wishWidth`, so they double as the minimal side margin.
     ///   - screenHeight: Screen height in the *current* orientation for the
     ///     height guard. Pass `0` to skip the guard (unknown context).
-    ///   - keySpacing: Persisted wish for the gap between the drawn keys.
+    ///   - keySpacing: The theme's gap between the drawn keys, limited here to
+    ///     what the cell size allows.
     static func resolve(
         wishWidth: CGFloat,
         aspectRatio: CGFloat,

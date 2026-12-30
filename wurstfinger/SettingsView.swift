@@ -16,9 +16,6 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.keyAspectRatio.rawValue, store: SharedDefaults.store)
     private var keyAspectRatio = DeviceLayout.defaultKeyAspectRatio
 
-    @AppStorage(SettingsKey.keySpacing.rawValue, store: SharedDefaults.store)
-    private var keySpacing = DeviceLayout.defaultKeySpacing
-
     @AppStorage(SettingsKey.keyboardWidthPoints.rawValue, store: SharedDefaults.store)
     private var keyboardWidth = DeviceLayout.defaultKeyboardWidth
 
@@ -82,6 +79,8 @@ struct SettingsView: View {
 
     @ReportedFullAccess private var fullAccessStatus
 
+    private let githubURL = URL(string: "https://github.com/cl445/wurstfinger")!
+    private let issuesURL = URL(string: "https://github.com/cl445/wurstfinger/issues")!
     private let licenseURL = URL(string: "https://github.com/cl445/wurstfinger/blob/main/LICENSE")!
 
     @AppStorage(SettingsKey.expertModeEnabled.rawValue, store: SharedDefaults.store)
@@ -115,7 +114,7 @@ struct SettingsView: View {
     private var generalSection: some View {
         Section {
             NavigationLink(destination: LanguageSelectionView()) {
-                SettingsRow(icon: "globe", color: .blue, title: "Languages", subtitle: enabledLanguagesSummary)
+                SettingsRow(icon: "globe", color: .blue, title: "Languages", subtitle: Self.enabledLanguagesSummary(for: languageSettings))
             }
 
             Toggle(isOn: $utilityColumnLeading) {
@@ -220,14 +219,6 @@ struct SettingsView: View {
                 )
             }
 
-            NavigationLink(destination: KeySpacingSettingsView()) {
-                SettingsRow(
-                    icon: "square.grid.3x3", color: .teal,
-                    title: "Key Spacing",
-                    subtitle: KeySpacingSettingsView.label(for: effectiveKeySpacing)
-                )
-            }
-
             NavigationLink(destination: KeyboardSizePositionSettingsView(width: $keyboardWidth, position: $keyboardHorizontalPosition)) {
                 SettingsRow(
                     icon: "arrow.up.left.and.arrow.down.right",
@@ -289,6 +280,15 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section {
+            NavigationLink(destination: OnboardingContentView()) {
+                Label {
+                    Text("Setup")
+                } icon: {
+                    Image(systemName: "list.number")
+                        .foregroundColor(.gray)
+                }
+            }
+
             HStack {
                 Label {
                     Text("Version")
@@ -318,6 +318,9 @@ struct SettingsView: View {
                 }
             }
 
+            externalLink("GitHub", icon: "chevron.left.forwardslash.chevron.right", destination: githubURL)
+            externalLink("Issues", icon: "exclamationmark.bubble", destination: issuesURL)
+
             NavigationLink(destination: ImprintView()) {
                 Label {
                     Text("Imprint")
@@ -331,9 +334,26 @@ struct SettingsView: View {
         }
     }
 
+    private func externalLink(_ title: LocalizedStringKey, icon: String, destination: URL) -> some View {
+        Link(destination: destination) {
+            HStack {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: icon)
+                        .foregroundColor(.gray)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.forward")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+
     // MARK: - Helpers
 
-    private var enabledLanguagesSummary: String {
+    static func enabledLanguagesSummary(for languageSettings: LanguageSettings) -> String {
         let names = languageSettings.enabledLanguages.map(\.title)
         let list = if names.count <= 2 {
             names.joined(separator: ", ")
@@ -371,11 +391,6 @@ struct SettingsView: View {
     ///   `ar.lproj` is the only way a test can fail on a revert.
     static func keyAspectRatioSubtitle(for ratio: Double, bundle: Bundle? = nil) -> String {
         String(format: String(localized: "Current: %@:1", bundle: bundle), String(format: "%.2f", ratio))
-    }
-
-    /// The gap the keyboard draws, which a small keyboard limits.
-    private var effectiveKeySpacing: Double {
-        min(keySpacing, Double(SettingsLayoutMetrics.maxKeySpacing(width: keyboardWidth, aspectRatio: keyAspectRatio)))
     }
 
     private var sizePositionDescription: String {

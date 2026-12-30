@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- A gesture guide explains every gesture of the keyboard, reachable from Home
+- A new theme, Black & Yellow: yellow letters on black keys that sit close together, with function keys in two grays, inspired by MessagEase
+- The theme editor can color the function keys and the space bar separately from the letter keys, in one color or two alternating ones
+- The included themes can be customized directly, and restored to their default
+
+### Changed
+
+- The function keys and the space bar of the Gold theme have a slightly different tone than the letter keys
+- Home shows the keyboard, ready to type on before it is enabled in iOS, with shortcuts to the gesture guide, languages and themes. The setup is offered there until the keyboard is enabled and stays reachable under Settings › About, where the GitHub links moved too
+- The key spacing is now part of the theme and set in the theme editor. The setting under Settings › Key Spacing is gone, and a spacing chosen there has to be set again in the theme
+
 ### Fixed
 
 - A setting changed in the app at the moment the keyboard refreshes is no longer overwritten with its old value

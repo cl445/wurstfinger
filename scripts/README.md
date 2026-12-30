@@ -63,7 +63,7 @@ The app enters "screenshot mode" when launched with the `SCREENSHOT_MODE` argume
 - `FORCE_LANGUAGE` - Sets keyboard language (e.g., "en_US")
 - `FORCE_LAYER` - Sets keyboard layer ("lower", "upper", "numbers", "symbols")
 - `FORCE_APPEARANCE` - Sets the system appearance ("light", "dark")
-- `FORCE_THEME` - Sets the keyboard theme by id ("classic", "liquid-glass", "dark-gold")
+- `FORCE_THEME` - Sets the keyboard theme by id ("classic", "liquid-glass", "dark-gold", "black-yellow")
 
 ## check_naming.py
 
