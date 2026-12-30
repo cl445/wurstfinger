@@ -2,7 +2,7 @@ Version 1.6.0
 
 New:
 • Black & Yellow theme: yellow letters on black keys that sit close together, with gray function keys
-• Gesture guide: the app now explains every keyboard gesture. You can find it on the Home tab
+• Gesture guide: the app now explains keyboard gestures. You can find it on the Home tab
 • The included themes can be customized directly and restored to their defaults. You no longer have to duplicate them first
 • The function keys and the space bar can have their own colors in a theme, or two that alternate
 

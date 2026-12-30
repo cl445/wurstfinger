@@ -2,7 +2,7 @@ Version 1.6.0
 
 Neu:
 • Theme „Schwarz-Gelb“: eng beieinanderliegende schwarze Tasten mit gelben Buchstaben, dazu graue Funktionstasten
-• Gesten-Übersicht: Die App erklärt jetzt alle Gesten der Tastatur. Die Übersicht findest du auf der Startseite
+• Gesten-Übersicht: Die App erklärt jetzt Gesten der Tastatur. Die Übersicht findest du auf der Startseite
 • Mitgelieferte Themes lassen sich direkt anpassen und wieder auf den Standard zurücksetzen. Duplizieren ist dafür nicht mehr nötig
 • Funktionstasten und Leertaste können im Theme eigene Farben bekommen, auf Wunsch zwei im Wechsel
 
