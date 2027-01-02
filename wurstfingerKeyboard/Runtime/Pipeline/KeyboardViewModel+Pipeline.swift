@@ -721,6 +721,9 @@ extension KeyboardViewModel {
         return count
     }
 
+    /// Sliding left deletes backward, and sliding back right within the same
+    /// touch restores what the slide deleted. A slide that starts to the right
+    /// deletes forward.
     func handleDeleteSlide(phase: SlidePhase, key: KeyDefinition) {
         switch phase {
         case .began:
@@ -728,16 +731,30 @@ extension KeyboardViewModel {
             deleteDragResidual = 0
             deleteDragDirection = 0
             hasDeleteDragStepped = false
+            deletedTextBuffer = nil
+            owedRestorationCount = 0
         case let .changed(deltaX):
             guard isDeleteDragging, deltaX != 0 else { return }
-            if deleteDragDirection == 0 { deleteDragDirection = deltaX }
+            if deleteDragDirection == 0 {
+                deleteDragDirection = deltaX
+                if deltaX < 0 { startDeletedTextBuffer() }
+            }
+            forgetTextOfAnotherDocument()
             deleteDragResidual += deltaX
             let step = KeyboardConstants.DeleteGestures.dragStep
             while deleteDragResidual <= -step {
-                dispatchAction(.deleteBackward)
-                feedbackDrag()
-                hasDeleteDragStepped = true
+                deleteBackwardInSlide()
                 deleteDragResidual += step
+            }
+            if deletedTextBuffer != nil {
+                while deleteDragResidual >= step {
+                    owedRestorationCount += 1
+                    // Pulling back a whole step also calls off the deletion on lift.
+                    hasDeleteDragStepped = true
+                    deleteDragResidual -= step
+                }
+                restoreOwedText()
+                return
             }
             while deleteDragResidual >= step {
                 dispatchAction(.deleteForward)
@@ -752,8 +769,14 @@ extension KeyboardViewModel {
                 dispatchAction(deleteDragDirection > 0 ? .deleteForward : .deleteBackward)
                 feedbackDrag()
             }
+            if phase == .ended {
+                forgetTextOfAnotherDocument()
+                restoreOwedText()
+            }
             isDeleteDragging = false
             deleteDragResidual = 0
+            deletedTextBuffer = nil
+            owedRestorationCount = 0
         case .holdRepeated:
             dispatchAction(.deleteBackward)
             feedbackDrag()
@@ -764,6 +787,59 @@ extension KeyboardViewModel {
             // space-bar feature. `SlideGestureConfiguration.delete` never
             // classifies one, so this case only keeps the switch exhaustive.
             break
+        }
+    }
+
+    /// One step to the left: deletes a character and remembers it, unless the
+    /// slide has deleted forward before.
+    private func deleteBackwardInSlide() {
+        if !hasDeleteDragStepped, deletedTextBuffer == nil { startDeletedTextBuffer() }
+        // Turning left deletes at once instead of working off the debt.
+        owedRestorationCount = 0
+        deletedTextBuffer?.recordDeletion(
+            context: textInputTarget?.documentContextBeforeInput,
+            selectedText: textInputTarget?.selectedText
+        )
+        dispatchAction(.deleteBackward)
+        feedbackDrag()
+        hasDeleteDragStepped = true
+    }
+
+    private func startDeletedTextBuffer() {
+        deletedTextBuffer = DeletedTextBuffer(documentIdentifier: textInputTarget?.documentIdentifier)
+        owedRestorationCount = 0
+    }
+
+    /// The host can move the focus while the finger is down. What was deleted
+    /// in one field must not turn up in another.
+    private func forgetTextOfAnotherDocument() {
+        guard let buffer = deletedTextBuffer,
+              buffer.documentIdentifier != textInputTarget?.documentIdentifier
+        else { return }
+        startDeletedTextBuffer()
+    }
+
+    /// Restores one deletion per owed step, as far as the host's context
+    /// confirms what is missing. A host that lags confirms one at a time, so
+    /// the rest stays owed until the next event of the slide.
+    private func restoreOwedText() {
+        // Inserting would replace a selection the host made in the meantime.
+        if textInputTarget?.selectedText?.isEmpty == false { startDeletedTextBuffer() }
+        while owedRestorationCount > 0 {
+            guard let text = deletedTextBuffer?.takeRestorableText(
+                context: textInputTarget?.documentContextBeforeInput
+            ) else { break }
+            // Past the pipeline: compose rules must not alter restored text.
+            textInputTarget?.insertText(text)
+            refreshAutoCapitalization()
+            feedbackDrag()
+            owedRestorationCount -= 1
+        }
+        if deletedTextBuffer?.isEmpty != false {
+            // Travel with nothing left to restore counts for nothing, so moving
+            // left again deletes after one step.
+            owedRestorationCount = 0
+            deleteDragResidual = min(deleteDragResidual, 0)
         }
     }
 
