@@ -1,22 +1,15 @@
-Version 1.5.0
+Version 1.6.0
 
 Neu:
-• Themes: Gold, Klassisch und Liquid Glass sind dabei. Jedes lässt sich duplizieren und bearbeiten, mit eigenen Farben, Tastenrand, Eckenradius und Farbe der Wischspur. Für den Dunkelmodus kannst du ein anderes Theme wählen. Nach dem Update sieht deine Tastatur aus wie bisher, bis du ein anderes Theme auswählst
-• Tastenabstand: Die Lücke zwischen den Tasten ist von 0 bis 10 Punkt einstellbar. Die Tasten bleiben an ihrem Platz, und ein Tipp in die Lücke zählt weiter für die nächstgelegene Taste
-• Löschtaste gedrückt halten löscht fortlaufend, bis du loslässt
-• Buchstabentaste gedrückt halten tippt auf Wunsch den Großbuchstaben statt der Ziffer (Einstellungen › Langes Drücken)
-• Westliche Ziffern: Für Arabisch, Persisch, Urdu, Hindi und Thai lassen sich im Ziffernmodus 0–9 statt der eigenen Ziffern einstellen
+• Theme „Schwarz-Gelb“: eng beieinanderliegende schwarze Tasten mit gelben Buchstaben, dazu graue Funktionstasten
+• Gesten-Übersicht: Die App erklärt jetzt Gesten der Tastatur. Die Übersicht findest du auf der Startseite
+• Mitgelieferte Themes lassen sich direkt anpassen und wieder auf den Standard zurücksetzen. Duplizieren ist dafür nicht mehr nötig
+• Funktionstasten und Leertaste können im Theme eigene Farben bekommen, auf Wunsch zwei im Wechsel
 
-Verbessert:
-• Liquid Glass nutzt auf iOS 26 das echte Systemmaterial
-• Die Tastatur sitzt etwas tiefer, auf einer Höhe mit der Systemtastatur
-• Vietnamesisch (Telex): Der Ton landet auf dem richtigen Vokal, auch wenn du ihn erst nach dem Endkonsonanten tippst, und w wirkt auf die ganze Vokalgruppe
-• Die Einstellungen mit Tastaturvorschau sind auch im Querformat bedienbar
+Geändert:
+• Der Tastenabstand gehört jetzt zum Theme und wird dort eingestellt. Hattest du ihn geändert, stelle ihn bitte im Theme neu ein
+• Auf der Startseite der App kannst du die Tastatur sofort ausprobieren, auch bevor du sie in iOS aktiviert hast
+• Im Theme „Gold“ haben Funktionstasten und Leertaste einen etwas anderen Farbton als die Buchstabentasten
 
 Behoben:
-• Wischer, die aus einer leichten Rollbewegung des Fingers starten, werden wieder erkannt, ebenso kurze Wischer auf der Löschtaste und Rückwischer mit ungleichem Tempo
-• Die Leertaste tippt auch dann ein Leerzeichen, wenn der Daumen dabei leicht verrutscht
-• Die Auto-Großschreibung richtet sich nach dem Textfeld und lässt zum Beispiel Anmelde- und E-Mail-Felder klein
-• Die Wischspur braucht deutlich weniger Speicher. Bisher konnte iOS die Tastatur deshalb nach einer Weile durch die Systemtastatur ersetzen
-• Die zuletzt benutzte Sprache bleibt auch ohne Vollzugriff erhalten
-• Bisher nicht tippbare Zeichen: Urdu ہ, ھ und ۔, der katalanische Mittelpunkt, die japanischen 「」, griechisches Ύ sowie ₪, ₴ und ₽
+• Eine Einstellung, die du in der App änderst, wird nicht mehr überschrieben, wenn sich die Tastatur im selben Moment aktualisiert
